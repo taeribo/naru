@@ -1,5 +1,6 @@
 package kr.naru.world;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -35,7 +36,15 @@ public class WorldRooms {
     private final Map<String, Member> connections = new LinkedHashMap<>();
     private final ArrayDeque<Member> queue = new ArrayDeque<>();
 
+    private final Floors floors;
+
+    @Autowired
     public WorldRooms(@Value("${naru.world.max-rooms:2}") int maxRooms) {
+        this(maxRooms, Floors.NONE);
+    }
+
+    WorldRooms(int maxRooms, Floors floors) {
+        this.floors = floors;
         if (maxRooms < 1 || maxRooms > 10) {
             throw new IllegalArgumentException("naru.world.max-rooms must be between 1 and 10");
         }
@@ -86,7 +95,7 @@ public class WorldRooms {
     public synchronized void move(String connection, double x, double z) {
         Member member = connections.get(connection);
         if (member == null || member.room == null || !Double.isFinite(x) || !Double.isFinite(z)) return;
-        if (!walkable(x, z) || insideCherryBed(x, z)) return;
+        if (!walkable(member.floor, x, z) || insideCherryBed(x, z)) return;
         member.targetX = x;
         member.targetZ = z;
     }
@@ -119,7 +128,7 @@ public class WorldRooms {
                     room.dirty = true;
                 }
                 if (advance(member)) room.dirty = true;
-                players.add(new Player(member.id, member.x, member.z));
+                players.add(new Player(member.id, member.x, member.z, member.floor));
             }
             if (room.dirty && !recipients.isEmpty()) {
                 deliveries.add(new Delivery(recipients, new Snapshot("snapshot", players)));
@@ -151,6 +160,7 @@ public class WorldRooms {
 
     private static void placeAtEntrance(Member member, int slot) {
         // 계단과 좌우 건물 앞의 중앙 진입로에 배치한다.
+        member.floor = Floors.GROUND;
         member.x = member.targetX = (slot % 8 - 3.5) * 0.64;
         member.z = member.targetZ = ENTRY_SPAWN_Z + slot / 8 * 0.75;
     }
@@ -195,14 +205,17 @@ public class WorldRooms {
         return Math.hypot(x + 7.8, z - 2.5) < 5.25;
     }
 
-    private static boolean walkable(double x, double z) {
+    // Floor 0 walks AREAS; the upper floor walks only the upper areas. The stair belongs to both.
+    private boolean walkable(int floor, double x, double z) {
+        if (floors.walkable(floor, x, z)) return true;
+        if (floor != Floors.GROUND) return false;
         for (double[] area : AREAS) {
-            if (x >= area[0] && x <= area[1] && z >= area[2] && z <= area[3]) return true;
+            if (Floors.inside(area, x, z)) return true;
         }
         return false;
     }
 
-    private static boolean advance(Member member) {
+    private boolean advance(Member member) {
         double dx = member.targetX - member.x;
         double dz = member.targetZ - member.z;
         double distance = Math.hypot(dx, dz);
@@ -210,11 +223,11 @@ public class WorldRooms {
         double step = Math.min(1, 0.45 / distance);
         double x = member.x + dx * step;
         double z = member.z + dz * step;
-        if (!walkable(x, z)) {
+        if (!walkable(member.floor, x, z)) {
             // Slide along one axis before giving up so corners of the avenue are passable.
-            if (walkable(x, member.z)) {
+            if (walkable(member.floor, x, member.z)) {
                 z = member.z;
-            } else if (walkable(member.x, z)) {
+            } else if (walkable(member.floor, member.x, z)) {
                 x = member.x;
             } else {
                 member.targetX = member.x;
@@ -235,6 +248,7 @@ public class WorldRooms {
         }
         member.x = x;
         member.z = z;
+        member.floor = floors.floorAt(member.floor, x, z);
         return true;
     }
 
@@ -248,6 +262,7 @@ public class WorldRooms {
         int queuePosition;
         double x;
         double z;
+        int floor;
         double targetX;
         double targetZ;
     }
@@ -263,6 +278,6 @@ public class WorldRooms {
     record Delivery(List<String> connections, Object event) {}
     record Waiting(String type, String token, int position) {}
     record Joined(String type, String token, String id, int room) {}
-    record Player(String id, double x, double z) {}
+    record Player(String id, double x, double z, int floor) {}
     record Snapshot(String type, List<Player> players) {}
 }

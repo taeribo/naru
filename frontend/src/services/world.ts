@@ -8,6 +8,8 @@ export interface WorldPlayer {
   id: string
   x: number
   z: number
+  /** 서버가 정한 층(0 = 1층, 1 = 2층). */
+  floor: number
 }
 
 interface WorldState {

@@ -71,7 +71,7 @@ function Visitor({
     // 계단·온천 돌계단을 오르내릴 때 높이가 툭툭 튀지 않게 부드럽게 따라간다.
     const { x, z } = group.current.position
     group.current.position.y +=
-      (Math.max(groundHeight(x, z), onsenGround(x, z)) -
+      (Math.max(groundHeight(x, z, player.floor), onsenGround(x, z)) -
         group.current.position.y) *
       blend
     // 탕 안에서 멈춰 있으면 물속에 앉아 쉬고, 움직이면 일어난다.
@@ -129,6 +129,7 @@ export function PlazaVisitors({
     () => nicknamesFor(players.map((player) => player.id)),
     [players],
   )
+  const ownFloor = players.find((player) => player.id === ownId)?.floor ?? 0
   return (
     <>
       {ownId !== null && (
@@ -141,7 +142,7 @@ export function PlazaVisitors({
           ]}
           onClick={(event) => {
             if (event.delta > 5) return
-            if (!isWalkable(event.point.x, event.point.z)) return
+            if (!isWalkable(event.point.x, event.point.z, ownFloor)) return
             onMove(event.point.x, event.point.z)
           }}
         >
