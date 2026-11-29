@@ -5,10 +5,10 @@ const HEIGHT = 52
 const BASE_RADIUS = 105
 
 function createFujiGeometry() {
-  // 부드럽게 오목한 후지산 단면(아래는 넓고 위는 가파르게 좁아진다).
+  // 오목한 후지산 단면: 윗부분은 가파르게 좁아지고 아래는 능선이 길게 옆으로 퍼진다.
   const profile = Array.from({ length: 36 }, (_, index) => {
     const t = index / 35
-    return new Vector2(9 + (BASE_RADIUS - 9) * Math.pow(1 - t, 1.3), t * HEIGHT)
+    return new Vector2(9 + (BASE_RADIUS - 9) * Math.pow(1 - t, 1.9), t * HEIGHT)
   })
   const geometry = new LatheGeometry(profile, 64)
   const positions = geometry.getAttribute('position')
@@ -53,7 +53,7 @@ export function Fuji() {
   const geometry = useMemo(createFujiGeometry, [])
 
   return (
-    <group position={[173, -2, -430]} scale={[1.7, 2.5, 1.7]}>
+    <group position={[125, -2, -300]} scale={[2.6, 2.1, 2.6]}>
       <mesh geometry={geometry}>
         <meshBasicMaterial vertexColors fog={false} />
       </mesh>
