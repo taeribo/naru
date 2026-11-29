@@ -17,6 +17,7 @@ export const COURTYARD = {
 export const MAP_BOUNDS = { minX: -70, maxX: 100, minZ: -108, maxZ: 46 }
 
 import {
+  APRON,
   AREAS_1F,
   AREAS_2F,
   CASTLE_FLOOR_Y,
@@ -34,8 +35,8 @@ import { WATER_GARDEN_AREAS, gardenHeight } from './waterGardenLayout'
 /** [minX, maxX, minZ, maxZ] */
 export type { Rect }
 
-/** 광장 북쪽 변 왼쪽(11시 쪽) 틈에서 곧게 올라 성 정면에 닿는 참배길(폭 8). */
-export const AVENUE: Rect[] = [[-52, -44, -56.2, -38]]
+/** 광장 북쪽 변 왼쪽(11시 쪽) 틈에서 곧게 올라 성 앞마당 단(APRON)에 닿는 참배길(폭 8). */
+export const AVENUE: Rect[] = [[-52, -44, APRON[3], -38]]
 
 /**
  * 온천 테라스: 광장 동쪽 바깥에 ONSEN_HEIGHT만큼 돋운 판. 광장 동쪽 변에서 돌계단(ONSEN_STAIRS)으로
@@ -79,6 +80,7 @@ export const WALKABLE_AREAS: Rect[] = [
   ...AVENUE,
   ...ONSEN_ACCESS,
   ONSEN_YARD,
+  APRON,
   FORECOURT,
   DOOR_AREA,
   ...AREAS_1F,
@@ -215,7 +217,12 @@ export function groundHeight(
     const index = Math.floor((bottom - z) / run)
     return OUTER_STAIRS.rise * (Math.min(index, OUTER_STAIRS.steps - 1) + 1)
   }
-  if (inRect(x, z, FORECOURT) || inRect(x, z, DOOR_AREA)) return CASTLE_FLOOR_Y
+  if (
+    inRect(x, z, APRON) ||
+    inRect(x, z, FORECOURT) ||
+    inRect(x, z, DOOR_AREA)
+  )
+    return CASTLE_FLOOR_Y
   if (AREAS_1F.some((area) => inRect(x, z, area))) return CASTLE_FLOOR_Y
   if (inRect(x, z, ONSEN_TERRACE)) return ONSEN_HEIGHT
   if (inRect(x, z, ONSEN_ACCESS[0])) {

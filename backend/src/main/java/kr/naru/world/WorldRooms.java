@@ -24,10 +24,11 @@ public class WorldRooms {
     // Walkable areas {minX, maxX, minZ, maxZ}; keep in sync with WALKABLE_AREAS in terrain.ts.
     private static final double[][] AREAS = {
             {-54, 54, -38, FRONT_LIMIT_Z},
-            {-52, -44, -56.2, -38},
+            {-52, -44, -50, -38},
             {54, 60, -17, -11},
             {60, 75, -27, -3},
-            // Castle: forecourt on the stone base, the entrance, and the ground-floor hall around the stair.
+            // Castle: apron in front of the stone base, forecourt on the base, the entrance, and the ground-floor hall around the stair.
+            {-57, -39, -56.2, -50},
             {-67.29, -28.71, -69.34, -56.2},
             {-50, -46, -69.74, -69.24},
             {-64.556, -39.2, -90.12, -69.68},

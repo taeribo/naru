@@ -112,19 +112,24 @@ export const DOOR_HEIGHT = 4.2
 
 /* ------------------------- 바깥: 계단, 문, 앞마당 ------------------------- */
 
-/** 참배길 돌계단: 광장 북쪽 변(z −38)에서 기단 윗면까지 30단. */
+/** 기단 앞으로 내민 앞마당 단의 정면 z. 계단은 여기서 시작해 광장 쪽으로 내려간다. */
+export const APRON_FRONT_Z = -50
+
+/** 참배길 돌계단: 앞마당 단 앞면(z −50)에서 광장 북쪽 변(z −38)까지 30단. */
 export const OUTER_STAIRS = {
-  rect: [-52, -44, -56.2, -38.1] as Rect,
+  rect: [-52, -44, APRON_FRONT_Z, -38.1] as Rect,
   steps: 30,
   rise: CASTLE_FLOOR_Y / 30,
 }
 /** 기단 윗면 앞마당(걸을 수 있는 구역). 계단 끝에서 천수각 현관 앞까지. */
 export const FORECOURT: Rect = [BASE_TOP.x0, BASE_TOP.x1, t1.z1, -56.2]
-/** 약수문: 기둥 네 개, 박공 지붕. */
+/** 기단 앞면에서 계단 쪽으로 내민 석단. 약수문과 계단 시작점이 이 위에 있다. */
+export const APRON: Rect = [-57, -39, -56.2, APRON_FRONT_Z]
+/** 약수문: 기둥 네 개, 박공 지붕. 앞마당 단의 앞쪽에 서서 계단 시작점을 이룬다. */
 export const GATE = {
   x: -48,
-  z0: -58.8,
-  z1: -56.6,
+  z0: -53.2,
+  z1: -51,
   halfWidth: 6.5,
   height: 10,
 }

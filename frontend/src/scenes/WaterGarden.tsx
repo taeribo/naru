@@ -8,7 +8,6 @@ import {
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
-  IcosahedronGeometry,
   SphereGeometry,
   Vector3,
 } from 'three'
@@ -32,7 +31,14 @@ import {
   smoothstep,
 } from './waterGardenLayout'
 import type { Point, Sample } from './waterGardenLayout'
-import { landY, mergeParts, placeInstances, standY } from './waterGardenKit'
+import {
+  jaggedRock,
+  landY,
+  mergeParts,
+  placeInstances,
+  standY,
+  wetIslandPoints,
+} from './waterGardenKit'
 import type { Part, Placement } from './waterGardenKit'
 
 const STONES = ['#7d7b79', '#8b8883', '#6e6c6c', '#938d84', '#777470'].map(
@@ -41,10 +47,7 @@ const STONES = ['#7d7b79', '#8b8883', '#6e6c6c', '#938d84', '#777470'].map(
 
 // ── 호안 석축: 물가선과 섬 둘레에 불규칙하게 쌓은 자연석 ──
 const SOUTH_BANK = SHORE.filter(([x, z]) => z > -72 && x < 47.5)
-const ISLAND_RING: Point[] = [
-  ...islandOutline(0.985, 96),
-  islandOutline(0.985, 96)[0],
-]
+const ISLAND_RING: Point[] = wetIslandPoints(islandOutline(0.985, 96))
 
 function bankRocks() {
   const random = createRandom(7)
@@ -109,32 +112,6 @@ function bankRocks() {
     }
   }
   return items
-}
-
-function jaggedRock() {
-  const geometry = new IcosahedronGeometry(1, 1)
-  const random = createRandom(31)
-  const position = geometry.attributes.position
-  const seen = new Map<string, number>()
-  for (let index = 0; index < position.count; index += 1) {
-    const key = [
-      position.getX(index),
-      position.getY(index),
-      position.getZ(index),
-    ]
-      .map((value) => value.toFixed(3))
-      .join()
-    if (!seen.has(key)) seen.set(key, 0.84 + random() * 0.32)
-    const factor = seen.get(key) ?? 1
-    position.setXYZ(
-      index,
-      position.getX(index) * factor,
-      position.getY(index) * factor,
-      position.getZ(index) * factor,
-    )
-  }
-  geometry.computeVertexNormals()
-  return geometry
 }
 
 // ── 살얼음: 물가를 따라 군데군데 얇게 언 가장자리 ──
@@ -203,7 +180,7 @@ function ShoreIce() {
         1.3,
       ),
       iceRibbon(
-        islandOutline(1.0, 96).concat([islandOutline(1.0, 96)[0]]),
+        wetIslandPoints(islandOutline(1.0, 96)),
         ({ x, z }) => {
           const length = Math.hypot(x - ISLAND.x, z - ISLAND.z)
           return [(x - ISLAND.x) / length, (z - ISLAND.z) / length]
@@ -394,9 +371,16 @@ function steppingStones() {
       0.9 -
       ((STEPPING.shoreZ - STEPPING.islandZ - 1.4) * index) / (count - 1)
     const radius = 0.52 + random() * 0.14
+    const x = STEPPING.x + (random() - 0.5) * 0.4
+    // 물이 깊어져 돌이 뜨지 않게 강바닥까지 기둥처럼 내린다(돌 높이 0.3 기준으로 늘린다).
+    const bed = Math.min(landY(x, z), STEPPING_TOP - 0.15)
     items.push({
-      position: [STEPPING.x + (random() - 0.5) * 0.4, STEPPING_TOP - 0.15, z],
-      scale: [radius * (1 + random() * 0.2), 1, radius],
+      position: [x, (STEPPING_TOP + bed) / 2, z],
+      scale: [
+        radius * (1 + random() * 0.2),
+        (STEPPING_TOP - bed) / 0.3,
+        radius,
+      ],
       yaw: random() * Math.PI,
       color: STONES[Math.floor(random() * STONES.length)],
     })

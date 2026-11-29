@@ -106,6 +106,19 @@ export function islandRadius(x: number, z: number) {
   return Math.hypot(dx, dz) / wobble
 }
 
+/** 섬 윤곽 위 한 점: angle(rad, 0 = 동쪽, 증가하면 남쪽으로 돈다), 반지름 비율 ratio. */
+export function islandPoint(angle: number, ratio = 1): Point {
+  const wobble =
+    1 +
+    0.09 * Math.sin(2 * angle + 1.3) +
+    0.06 * Math.sin(3 * angle + 0.4) +
+    0.035 * Math.sin(5 * angle + 2)
+  return [
+    ISLAND.x + Math.cos(angle) * ISLAND.radiusX * ratio * wobble,
+    ISLAND.z + Math.sin(angle) * ISLAND.radiusZ * ratio * wobble,
+  ]
+}
+
 /** 섬 윤곽을 따라 반지름 비율 ratio 위치의 점들. 호안 석축과 살얼음 둘레에 쓴다. */
 export function islandOutline(ratio: number, count = 72): Point[] {
   return Array.from({ length: count }, (_, index) => {
@@ -231,7 +244,7 @@ export const STONE_LANTERNS: Point[] = [
 /** 물에 비치는 불빛(x, z, 세기). 석등 옆 물 위에 흔들리는 금빛이 번진다. */
 export const WATER_GLOWS: [number, number, number][] = [
   [2.6, -44.6, 0.6],
-  [-3.6, -52.6, 0.55],
+  [-3.6, -50, 0.55],
   [11.2, -44.2, 0.5],
 ]
 

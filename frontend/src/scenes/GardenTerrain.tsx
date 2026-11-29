@@ -11,6 +11,8 @@ import {
 } from 'three'
 import type { InstancedMesh } from 'three'
 import { CastleRiver, bankSnow, riverbedHeight } from './CastleRiver'
+import { RiverStones } from './RiverStones'
+import { STREAM_TREES, isNearWater, waterDepth } from './riverLayout'
 import { GardenPines } from './GardenPines'
 import type { PinePlacement } from './GardenPines'
 import { RIM_SEPARATORS } from './festivalLayout'
@@ -27,18 +29,44 @@ import {
 import { createShrubGeometry } from './shrubGeometry'
 import { getGravelTexture } from './textures'
 
+/** 눈이 덮인 곳은 자갈 무늬를 약하게 섞어 눈밭이 어둡게 죽지 않게 한다. */
+function snowyGround(shader: { vertexShader: string; fragmentShader: string }) {
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      '#include <common>',
+      '#include <common>\nattribute float snowCover;\nvarying float vSnowCover;',
+    )
+    .replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvSnowCover = snowCover;',
+    )
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vSnowCover;')
+    .replace(
+      '#include <map_fragment>',
+      `#ifdef USE_MAP
+        vec4 sampledDiffuseColor = texture2D(map, vMapUv);
+        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, vec3(1.0), smoothstep(0.1, 0.7, vSnowCover) * 0.95);
+        diffuseColor *= sampledDiffuseColor;
+      #endif`,
+    )
+}
+
 function terrainGeometry() {
   const geometry = new PlaneGeometry(292, 252, 224, 204)
   geometry.rotateX(-Math.PI / 2)
   geometry.translate(0, 0, -6)
   const positions = geometry.attributes.position
   const colors = new Float32Array(positions.count * 3)
+  const cover = new Float32Array(positions.count)
   const trail = new Color('#9b8574')
   const earth = new Color('#665c50')
   const moss = new Color('#58654e')
   const color = new Color()
   const frost = new Color('#aeb9c3')
   const snow = new Color('#d9dde0')
+  const pebble = new Color('#8a8479')
+  const wetStone = new Color('#35383a')
   for (let index = 0; index < positions.count; index++) {
     const x = positions.getX(index)
     const z = positions.getZ(index)
@@ -55,10 +83,18 @@ function terrainGeometry() {
       0.6 * Math.sin(x * 0.27 + z * 0.14) + 0.4 * Math.cos(z * 0.43 - x * 0.28),
     )
     color.lerp(frost, shoulder * patch * 0.63)
-    color.lerp(snow, bankSnow(x, z) * 0.9)
+    const snowAmount = bankSnow(x, z)
+    color.lerp(snow, snowAmount * 0.9)
+    cover[index] = snowAmount
+    // 강바닥: 얕은 곳은 밝은 자갈, 깊어질수록 젖은 어두운 돌바닥.
+    const depth = waterDepth(x, z)
+    if (depth > 0) {
+      color.copy(pebble).lerp(wetStone, Math.min(1, depth / 1.4))
+    }
     colors.set([color.r, color.g, color.b], index * 3)
   }
   geometry.setAttribute('color', new BufferAttribute(colors, 3))
+  geometry.setAttribute('snowCover', new BufferAttribute(cover, 1))
   geometry.computeVertexNormals()
   return geometry
 }
@@ -111,6 +147,8 @@ const TREES = [
   ...GARDEN_TREE_GROUPS,
   ...BACKGROUND_GROVES,
   ...RIM_TREES,
+  // 개울 북쪽·동쪽 둑 바깥: 물이 좁아져 비는 땅을 소나무 군집으로 메운다.
+  ...STREAM_TREES,
   // 양옆 숲은 테두리 노점 뒤(x 57 바깥)에서 시작한다.
   ...[-1, 1]
     .flatMap((side) =>
@@ -127,7 +165,8 @@ const TREES = [
     !inRect(x, z, CASTLE_SITE, 2) &&
     !inRect(x, z, ONSEN_SITE, 2) &&
     !ONSEN_ACCESS.some((area) => inRect(x, z, area, 3)) &&
-    !AVENUE.some((area) => inRect(x, z, area, 3)),
+    !AVENUE.some((area) => inRect(x, z, area, 3)) &&
+    !isNearWater(x, z, 2.5),
 )
 
 const UNDERGROWTH = GARDEN_TREE_GROUPS.flatMap(([x, z, s], index) =>
@@ -232,7 +271,13 @@ export function GardenTerrain() {
   return (
     <group name="landscape-beyond-the-courtyard">
       <mesh geometry={geometry}>
-        <meshStandardMaterial map={soil} vertexColors roughness={1} />
+        <meshStandardMaterial
+          map={soil}
+          vertexColors
+          roughness={1}
+          onBeforeCompile={snowyGround}
+          customProgramCacheKey={() => 'snowy-ground'}
+        />
       </mesh>
       <instancedMesh
         args={[bedGeometry, undefined, beds.length]}
@@ -241,6 +286,7 @@ export function GardenTerrain() {
         <meshStandardMaterial roughness={1} />
       </instancedMesh>
       <CastleRiver />
+      <RiverStones />
       <GardenPines placements={pines} />
       <instancedMesh
         args={[shrubGeometry, undefined, shrubs.length]}

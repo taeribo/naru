@@ -153,8 +153,8 @@ class WorldRoomsTest {
 
         WorldRooms.Player last = null;
         long tick = 1;
-        // The avenue leaves the plaza at its north-west corner and climbs the stone base to the forecourt.
-        for (double[] stop : new double[][] {{-48, -38}, {-48, -53}, {-48, -60}}) {
+        // The avenue leaves the plaza at its north-west corner and climbs to the apron and the forecourt.
+        for (double[] stop : new double[][] {{-48, -38}, {-48, -45}, {-48, -50.5}, {-48, -53}, {-48, -60}}) {
             world.move("visitor", stop[0], stop[1]);
             for (int step = 0; step < 600; step++, tick++) {
                 var update = world.tick(now + tick * 100L);
@@ -164,6 +164,9 @@ class WorldRoomsTest {
         }
 
         world.move("visitor", -72, -60);
+        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+        // The apron in front of the base is only 18m wide; beside it the base slope is not walkable.
+        world.move("visitor", -58.5, -53);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
         world.move("visitor", -38, -45);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();

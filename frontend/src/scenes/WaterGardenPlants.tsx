@@ -24,7 +24,8 @@ import {
   shoreGap,
 } from './waterGardenLayout'
 import type { Point, Sample } from './waterGardenLayout'
-import { landY, placeInstances } from './waterGardenKit'
+import { insideOutline } from './riverLayout'
+import { landY, placeInstances, wetIslandPoints } from './waterGardenKit'
 import type { Placement } from './waterGardenKit'
 
 // ── 갈대: 물가 얕은 곳에 선 마른 갈대 무더기 ──
@@ -98,7 +99,7 @@ function reedPlacements() {
     },
     {
       samples: resample(
-        islandOutline(0.99, 96).concat([islandOutline(0.99, 96)[0]]),
+        wetIslandPoints(islandOutline(0.99, 96)),
         1.1,
       ),
       inward: ({ x, z }) => {
@@ -146,6 +147,8 @@ function lotusPlacements() {
       const distance = Math.sqrt(random()) * spread
       const x = cx + Math.cos(angle) * distance
       const z = cz + Math.sin(angle) * distance
+      // 물이 좁아져 둑이 된 곳에는 연잎을 띄우지 않는다.
+      if (!insideOutline(x, z)) continue
       const rise = random() < 0.4 ? 0.35 + random() * 0.65 : 0
       const size = 0.38 + random() * 0.26
       const tilt: [number, number] = [
