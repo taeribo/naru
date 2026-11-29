@@ -19,11 +19,8 @@ export const MAP_BOUNDS = { minX: -70, maxX: 76, minZ: -76, maxZ: 46 }
 /** [minX, maxX, minZ, maxZ] */
 export type Rect = readonly [number, number, number, number]
 
-/** 광장에서 북쪽으로 올라 서쪽 성으로 가는 참배길(폭 8). */
-export const AVENUE: Rect[] = [
-  [-4, 4, -54, -38],
-  [-30, 4, -58, -50],
-]
+/** 광장 북쪽 틈에서 곧게 올라 성 정면에 닿는 참배길(폭 8). */
+export const AVENUE: Rect[] = [[-4, 4, -50, -38]]
 
 /**
  * 온천 구역: 북동쪽 담장 안. 담은 x 38에 서고(두께 1), 서쪽 담의 문(z -54~-46)으로만 드나든다.
@@ -39,7 +36,7 @@ export const ONSEN_ACCESS: Rect[] = [
 const ONSEN_YARD: Rect = [38.5, 76, -58, -41]
 
 /** 지형이 평평하게 유지되는 구역: 광장, 참배길, 성 부지, 온천 구역. */
-export const CASTLE_SITE: Rect = [-70, -30, -72, -38]
+export const CASTLE_SITE: Rect = [-15, 15, -76, -50]
 const FLAT_AREAS: Rect[] = [
   [WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ],
   ...AVENUE,

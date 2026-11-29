@@ -143,30 +143,25 @@ class WorldRoomsTest {
     }
 
     @Test
-    void walksTheAvenueToTheCastleForecourtAndRejectsTheForestBeyondIt() {
+    void walksTheStraightAvenueToTheCastleAndRejectsTheForestBeyondIt() {
         world.join("visitor", null);
         long now = System.currentTimeMillis();
         var visitor = joined(world.tick(now), "visitor");
 
-        world.move("visitor", 0, -54);
+        world.move("visitor", 0, -50);
         WorldRooms.Player last = null;
         long tick = 1;
         for (; tick <= 400; tick++) {
             var update = world.tick(now + tick * 100L);
             if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
         }
-        assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), 0, -54, 0));
+        assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), 0, -50, 0));
 
-        world.move("visitor", -29, -54);
-        for (int step = 0; step < 100; step++, tick++) {
-            var update = world.tick(now + tick * 100L);
-            if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
-        }
-        assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), -29, -54, 0));
-
-        world.move("visitor", -29, -58.1);
+        world.move("visitor", 0, -50.1);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
-        world.move("visitor", -45, -54);
+        world.move("visitor", -29, -50);
+        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+        world.move("visitor", 4.1, -45);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
         world.move("visitor", 20, -60);
         assertThat(world.tick(now + tick * 100L)).isEmpty();
@@ -202,6 +197,25 @@ class WorldRoomsTest {
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
         world.move("visitor", 77, -50);
         assertThat(world.tick(now + tick * 100L)).isEmpty();
+    }
+
+    @Test
+    void walksOneStepPerTickByDefaultAndMoreWhenConfigured() {
+        double normal = distanceWalkedInOneTick(new WorldRooms(2));
+        double fast = distanceWalkedInOneTick(new WorldRooms(2, 5));
+
+        assertThat(fast).isCloseTo(normal * 5, org.assertj.core.data.Offset.offset(1e-6));
+    }
+
+    private static double distanceWalkedInOneTick(WorldRooms rooms) {
+        rooms.join("visitor", null);
+        long now = System.currentTimeMillis();
+        var joinedTick = rooms.tick(now);
+        var visitor = joined(joinedTick, "visitor");
+        var before = player(joinedTick, "visitor", visitor.id());
+        rooms.move("visitor", 0, 0);
+        var after = player(rooms.tick(now + 200), "visitor", visitor.id());
+        return Math.hypot(after.x() - before.x(), after.z() - before.z());
     }
 
     private static WorldRooms.Joined joined(List<WorldRooms.Delivery> messages, String connection) {

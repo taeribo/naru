@@ -24,8 +24,7 @@ public class WorldRooms {
     // Walkable areas {minX, maxX, minZ, maxZ}; keep in sync with WALKABLE_AREAS in terrain.ts.
     private static final double[][] AREAS = {
             {-54, 54, -38, FRONT_LIMIT_Z},
-            {-4, 4, -54, -38},
-            {-30, 4, -58, -50},
+            {-4, 4, -50, -38},
             {30, 37.5, -54, -38},
             {37.5, 38.5, -54, -46},
             {38.5, 76, -58, -41},
@@ -38,12 +37,29 @@ public class WorldRooms {
 
     private final Floors floors;
 
+    // Walking steps taken per 100 ms tick. 1 is the real speed; raise it only in test environments.
+    private final int stepsPerTick;
+
     @Autowired
-    public WorldRooms(@Value("${naru.world.max-rooms:2}") int maxRooms) {
-        this(maxRooms, Floors.NONE);
+    public WorldRooms(
+            @Value("${naru.world.max-rooms:2}") int maxRooms,
+            @Value("${naru.world.move-steps-per-tick:1}") int stepsPerTick) {
+        this(maxRooms, Floors.NONE, stepsPerTick);
+    }
+
+    public WorldRooms(int maxRooms) {
+        this(maxRooms, Floors.NONE, 1);
     }
 
     WorldRooms(int maxRooms, Floors floors) {
+        this(maxRooms, floors, 1);
+    }
+
+    private WorldRooms(int maxRooms, Floors floors, int stepsPerTick) {
+        if (stepsPerTick < 1 || stepsPerTick > 20) {
+            throw new IllegalArgumentException("naru.world.move-steps-per-tick must be between 1 and 20");
+        }
+        this.stepsPerTick = stepsPerTick;
         this.floors = floors;
         if (maxRooms < 1 || maxRooms > 10) {
             throw new IllegalArgumentException("naru.world.max-rooms must be between 1 and 10");
@@ -127,7 +143,10 @@ public class WorldRooms {
                     member.needsWelcome = false;
                     room.dirty = true;
                 }
-                if (advance(member)) room.dirty = true;
+                // Take the extra steps one at a time so walls are still checked at every step.
+                for (int step = 0; step < stepsPerTick; step++) {
+                    if (advance(member)) room.dirty = true;
+                }
                 players.add(new Player(member.id, member.x, member.z, member.floor));
             }
             if (room.dirty && !recipients.isEmpty()) {
