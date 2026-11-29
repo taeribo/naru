@@ -4,25 +4,22 @@
  */
 type Stop = () => void
 
-const MIX = { wind: 0.8, furin: 0.7, fire: 0.35 }
-const VOLUME = 0.6
+/**
+ * 층별 크기와 전체 크기. 종소리(최고 약 0.36)보다 작되 노트북·휴대폰 스피커에서도 들리도록,
+ * 바람은 평균 약 0.06, 풍경·불티는 최고 0.1~0.15 안팎이 되게 맞췄다(OfflineAudioContext로 측정).
+ */
+const MIX = { wind: 0.9, furin: 0.8, fire: 0.5 }
+const VOLUME = 0.8
 
-function noiseSource(context: AudioContext, seconds: number, brown = false) {
+function noiseSource(context: AudioContext, seconds: number) {
   const buffer = context.createBuffer(
     1,
     Math.floor(context.sampleRate * seconds),
     context.sampleRate,
   )
   const data = buffer.getChannelData(0)
-  let last = 0
   for (let index = 0; index < data.length; index += 1) {
-    const white = Math.random() * 2 - 1
-    if (brown) {
-      last = (last + 0.02 * white) / 1.02
-      data[index] = last * 3.5
-    } else {
-      data[index] = white
-    }
+    data[index] = Math.random() * 2 - 1
   }
   const source = context.createBufferSource()
   source.buffer = buffer
@@ -30,21 +27,27 @@ function noiseSource(context: AudioContext, seconds: number, brown = false) {
   return source
 }
 
-/** 숲 위를 천천히 지나가는 바람. 세기와 결이 2초마다 조금씩 바뀐다. */
+/**
+ * 숲 위를 천천히 지나가는 바람. 세기와 결이 2초마다 조금씩 바뀐다.
+ * 작은 스피커는 낮은 소리를 거의 못 내므로 쉬익 하는 중음역(약 400~1100Hz)에 둔다.
+ */
 function wind(context: AudioContext, out: AudioNode): Stop {
-  const source = noiseSource(context, 6, true)
+  const source = noiseSource(context, 6)
+  const soften = context.createBiquadFilter()
   const filter = context.createBiquadFilter()
   const gain = context.createGain()
+  soften.type = 'lowpass'
+  soften.frequency.value = 1200
   filter.type = 'bandpass'
-  filter.frequency.value = 420
-  filter.Q.value = 0.6
-  gain.gain.value = 0.35
-  source.connect(filter).connect(gain).connect(out)
+  filter.frequency.value = 650
+  filter.Q.value = 0.5
+  gain.gain.value = 0.55
+  source.connect(soften).connect(filter).connect(gain).connect(out)
   source.start()
   const timer = window.setInterval(() => {
     const now = context.currentTime
-    filter.frequency.setTargetAtTime(250 + Math.random() * 650, now, 1.6)
-    gain.gain.setTargetAtTime(0.18 + Math.random() * 0.4, now, 1.8)
+    filter.frequency.setTargetAtTime(400 + Math.random() * 700, now, 1.6)
+    gain.gain.setTargetAtTime(0.35 + Math.random() * 0.45, now, 1.8)
   }, 2200)
   return () => {
     window.clearInterval(timer)
@@ -58,9 +61,9 @@ function furin(context: AudioContext, out: AudioNode): Stop {
     const now = context.currentTime
     const base = [1568, 1760, 2093, 2349][Math.floor(Math.random() * 4)]
     for (const [ratio, level] of [
-      [1, 0.09],
-      [2.76, 0.035],
-      [5.4, 0.015],
+      [1, 0.22],
+      [2.76, 0.08],
+      [5.4, 0.035],
     ]) {
       const tone = context.createOscillator()
       const gain = context.createGain()
@@ -85,12 +88,12 @@ function furin(context: AudioContext, out: AudioNode): Stop {
 
 /** 낮게 웅웅거리다 가끔 타닥 튀는 화톳불. */
 function fire(context: AudioContext, out: AudioNode): Stop {
-  const source = noiseSource(context, 5, true)
+  const source = noiseSource(context, 5)
   const filter = context.createBiquadFilter()
   const gain = context.createGain()
   filter.type = 'lowpass'
-  filter.frequency.value = 260
-  gain.gain.value = 0.22
+  filter.frequency.value = 500
+  gain.gain.value = 0.27
   source.connect(filter).connect(gain).connect(out)
   source.start()
   const crack = () => {
@@ -100,7 +103,7 @@ function fire(context: AudioContext, out: AudioNode): Stop {
     const level = context.createGain()
     high.type = 'highpass'
     high.frequency.value = 1800 + Math.random() * 2500
-    level.gain.setValueAtTime(0.06 + Math.random() * 0.2, now)
+    level.gain.setValueAtTime(0.12 + Math.random() * 0.25, now)
     level.gain.exponentialRampToValueAtTime(
       0.0001,
       now + 0.01 + Math.random() * 0.03,
