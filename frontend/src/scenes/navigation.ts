@@ -26,7 +26,7 @@ const PLAZA_ROWS = (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ) / CELL
 /** 몸 둘레 여유: 막힌 칸에서 이만큼(칸 수) 떨어져 걷는다. */
 const BODY_CELLS = 1.5
 /** 서버가 막는 벚나무 화단 반경(WorldRooms.insideCherryBed와 같다). */
-const CHERRY_BED_RADIUS = 5.25
+const CHERRY_BED_RADIUS = 6.5
 /** 정해진 자리(의자, 우물 앞)가 막힌 칸이어도 마지막에 이 거리까지는 곧장 걸어 들어간다. */
 const FINAL_STEP = 1.8
 

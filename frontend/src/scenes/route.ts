@@ -1,7 +1,7 @@
 import { CHERRY_POSITION } from './terrain'
 
 /** 서버가 막는 벚나무 화단 반경(WorldRooms.insideCherryBed와 같다). */
-const CHERRY_BED_RADIUS = 5.25
+const CHERRY_BED_RADIUS = 6.5
 /** 화단 가장자리에서 띄워 걷는 여유. */
 const CLEARANCE = 1.1
 
