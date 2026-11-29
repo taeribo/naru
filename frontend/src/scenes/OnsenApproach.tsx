@@ -15,12 +15,12 @@ import { SnowCap } from './SnowCap'
 import { SteamPlume } from './SteamPlume'
 import { roofGeometry } from './shapes'
 import { projectSurfaceUvs, useSurface } from './surfaces'
-import { ONSEN_HEIGHT, ONSEN_WALL_X, ZONES } from './terrain'
+import { ONSEN_HEIGHT, ONSEN_STAIRS, ONSEN_WALL_X } from './terrain'
 import { getEmaTexture } from './textures'
 
-const [BATH_X, PATH_Z] = ZONES.rest
+const PATH_Z = (ONSEN_STAIRS.z0 + ONSEN_STAIRS.z1) / 2
 /** 문(시메나와)에서 탕까지의 거리. 향로·석등·에마 걸이는 이 구간에 같은 비율로 놓인다. */
-const REACH = BATH_X - ONSEN_WALL_X
+const REACH = 3
 const along = (fraction: number) => ONSEN_WALL_X + REACH * fraction
 /** 지붕을 얹은 향로(조코로): 청동 향로와 석재 받침, 피어오르는 연기. */
 function Jokoro({ position }: { position: [number, number, number] }) {
@@ -225,7 +225,7 @@ export function OnsenApproach() {
           yaw={dz > 0 ? Math.PI : 0}
         />
       ))}
-      <EmaHanger position={[along(0.64), 0, PATH_Z - 5.2]} />
+      <EmaHanger position={[along(0.64), 0, PATH_Z + 4.9]} />
     </group>
   )
 }

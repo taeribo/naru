@@ -1,3 +1,4 @@
+import { INNER_2F } from './castleLayout'
 import { onsenOpen } from './onsenEntry'
 import { detourAroundCherry } from './route'
 import {
@@ -84,7 +85,7 @@ function growBody(solid: Uint8Array) {
 }
 
 /**
- * 성 2층에서 걸을 수 있는 칸(서버의 upperAreas). 계단은 막아 둔다:
+ * 성 2층에서 걸을 수 있는 칸(서버의 upperAreas). 위쪽 착지 지점을 제외한 계단은 막아 둔다:
  * 2층 안에서 가려는데 계단을 지름길로 쓰면 1층으로 내려가 버린다.
  */
 function upperGrid() {
@@ -94,7 +95,9 @@ function upperGrid() {
     const { x, z } = centerOf(index)
     if (
       !isWalkable(x, z, 1) ||
-      (CASTLE_FLOORS && inRect(x, z, CASTLE_FLOORS.stair))
+      (CASTLE_FLOORS &&
+        inRect(x, z, CASTLE_FLOORS.stair) &&
+        !inRect(x, z, CASTLE_FLOORS.upperLanding))
     )
       solid[index] = 1
   }
@@ -171,10 +174,30 @@ export function loadWalkableMap() {
 }
 
 /** 두 점 사이를 막힌 칸 없이 곧장 걸을 수 있는지. */
-export function canWalkStraight(from: Point, to: Point) {
-  if (!blocked) return !detourAroundCherry(from, to)
+export function canWalkStraight(from: Point & { floor?: number }, to: Point) {
   const length = Math.hypot(to.x - from.x, to.z - from.z)
   const steps = Math.max(1, Math.ceil(length / (CELL * 0.4)))
+  if (from.floor === 1 && CASTLE_FLOORS) {
+    const { stair, upperLanding } = CASTLE_FLOORS
+    const onFlight = (point: Point) =>
+      inRect(point.x, point.z, stair) && !inRect(point.x, point.z, upperLanding)
+    let previous = from
+    for (let step = 1; step <= steps; step += 1) {
+      const t = step / steps
+      const point = {
+        x: from.x + (to.x - from.x) * t,
+        z: from.z + (to.z - from.z) * t,
+      }
+      if (!isWalkable(point.x, point.z, 1)) return false
+      if (onFlight(previous) !== onFlight(point)) {
+        const landingSide = onFlight(point) ? previous : point
+        if (!inRect(landingSide.x, landingSide.z, upperLanding)) return false
+      }
+      previous = point
+    }
+    return true
+  }
+  if (!blocked) return !detourAroundCherry(from, to)
   // 의자·우물 앞처럼 막힌 칸 안에 서 있으면, 빠져나오는 동안은 막힌 칸을 지나도 된다.
   let leaving = blockedAt(from)
   for (let step = 1; step <= steps; step += 1) {
@@ -342,8 +365,22 @@ export function planRoute(
     const onUpper = CASTLE_FLOORS.upperAreas.some((area) =>
       inRect(to.x, to.z, area),
     )
+    if (onUpper && canWalkStraight(from, to)) return [to]
     const upper = upperGrid()
-    if (onUpper) return withGrid(upper, () => planRoute(here, to, exact))
+    if (onUpper) {
+      if (inRect(here.x, here.z, CASTLE_FLOORS.stair)) {
+        // Step off the flight before turning, so the first diagonal never crosses the rail.
+        const landing = {
+          x: here.x,
+          z: (INNER_2F.z0 + CASTLE_FLOORS.stair[2]) / 2,
+        }
+        return [
+          landing,
+          ...withGrid(upper, () => planRoute(landing, to, exact)),
+        ]
+      }
+      return withGrid(upper, () => planRoute(here, to, exact))
+    }
     // 2층 밖이 목표면 계단 위 끝으로 간 뒤 곧게 내려가고, 1층 길로 이어 간다.
     const middle = (rect: readonly [number, number, number, number]) => ({
       x: (rect[0] + rect[1]) / 2,
@@ -351,7 +388,16 @@ export function planRoute(
     })
     const top = middle(CASTLE_FLOORS.upperLanding)
     const landing = middle(CASTLE_FLOORS.lowerLanding)
-    const toTop = withGrid(upper, () => planRoute(here, top, false))
+    if (
+      inRect(here.x, here.z, CASTLE_FLOORS.stair) &&
+      !inRect(here.x, here.z, CASTLE_FLOORS.upperLanding)
+    ) {
+      const below = { x: here.x, z: landing.z }
+      return [below, ...planRoute(below, to, exact)]
+    }
+    const toTop = canWalkStraight(from, top)
+      ? []
+      : withGrid(upper, () => planRoute(here, top, false))
     return [...toTop, top, landing, ...planRoute(landing, to, exact)]
   }
   const target = {

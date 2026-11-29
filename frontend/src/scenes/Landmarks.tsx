@@ -224,6 +224,8 @@ function buildVillage() {
       continue
     // 광장 뒤쪽 멀리에 마을을 둔다.
     if (Math.abs(x) < 27 || z > WORLD_BOUNDS.minZ - 12) continue
+    // 전망대에서 온천으로 이어지는 북동쪽 원경에 장식 집을 두지 않는다.
+    if (x > 0) continue
     // 성 부지와 참배길은 비워 둔다.
     if (
       inRect(x, z, CASTLE_SITE, 6) ||

@@ -11,7 +11,7 @@ import type { ReactNode } from 'react'
 import { BellHall, EmaRack, OmikujiBox, OmikujiRack } from './Halls'
 import { OnsenBath } from './OnsenBath'
 import { OnsenHouse } from './OnsenHouse'
-import { ONSEN_HEIGHT, ZONES } from './terrain'
+import { ONSEN_BATH_YAW, ONSEN_HEIGHT, ONSEN_HOUSE, ZONES } from './terrain'
 import { getDoorTextures, getDoorTexturesAlt, getSignTexture } from './textures'
 
 export const ZONE_LABELS = {
@@ -237,7 +237,10 @@ export function Zones({
   return (
     <>
       {/* 탕은 클릭을 가로채지 않아, 물속도 바닥처럼 눌러 걸어 들어갈 수 있다. */}
-      <group position={[ZONES.rest[0], ONSEN_HEIGHT, ZONES.rest[1]]}>
+      <group
+        position={[ZONES.rest[0], ONSEN_HEIGHT, ZONES.rest[1]]}
+        rotation-y={ONSEN_BATH_YAW}
+      >
         <OnsenBath />
       </group>
       <Zone
@@ -290,10 +293,17 @@ export function Zones({
         accent="#738879"
         padColor="#6b756a"
         bare
-        labelAt={[-9.5, 1.6, 4]}
+        labelAt={[0, 1.6, 11]}
         onSelect={() => onSelect('rest')}
       >
-        <group position={[4, 0, -16.5]}>
+        <group
+          position={[
+            ONSEN_HOUSE.x - ZONES.rest[0],
+            0,
+            ONSEN_HOUSE.z - ZONES.rest[1],
+          ]}
+          rotation-y={ONSEN_HOUSE.yaw}
+        >
           <OnsenHouse />
         </group>
       </Zone>

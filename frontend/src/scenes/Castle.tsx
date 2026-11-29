@@ -1,20 +1,12 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import type { Ref } from 'react'
-import {
-  BackSide,
-  BoxGeometry,
-  DoubleSide,
-  FrontSide,
-  MeshStandardMaterial,
-} from 'three'
+import { BoxGeometry, DoubleSide, MeshStandardMaterial } from 'three'
 import type { BufferGeometry, Group, Mesh } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { GardenPines } from './GardenPines'
-import type { PinePlacement } from './GardenPines'
 import { CastleApproach } from './CastleApproach'
-import { CastleInterior } from './CastleInterior'
-import { CastleUpper } from './CastleUpper'
+import { CastleInterior, CastleInteriorLights } from './CastleInterior'
+import { CastleUpper, CastleUpperLights } from './CastleUpper'
 import {
   CASTLE_BASE_CENTER,
   CASTLE_FLOOR_Y,
@@ -22,6 +14,7 @@ import {
   CASTLE_TIER_BOXES,
   CASTLE_TOP_Y,
   CASTLE_TOWER,
+  DOOR_AREA,
   DOOR_HEIGHT,
   DOOR_WIDTH,
   INNER_1F,
@@ -56,12 +49,6 @@ const STONE_BASE = CASTLE_FLOOR_Y / CASTLE_SCALE
 
 /** 이 거리 안에 있을 때만 1층 실내를 그린다(m). */
 const INTERIOR_DRAW_RANGE = 75
-
-const castlePines: PinePlacement[] = [
-  [[-30, 0, 18], 1.05],
-  [[32, 0, 16], 1.2],
-  [[-36, 0, -4], 0.88],
-]
 
 const [TX, TZ] = CASTLE_TOWER
 
@@ -140,7 +127,7 @@ function groundWalls() {
   return mergeGeometries(parts)
 }
 
-/** 2층 벽: 북·서쪽만 회벽이고 남·동쪽은 CastleUpper의 쇼지가 맡는다. */
+/** 2층 벽: 북·서쪽 고정 외벽. */
 function upperWalls() {
   const box = CASTLE_TIER_BOXES[1]
   return mergeGeometries([
@@ -150,6 +137,23 @@ function upperWalls() {
       box.x0,
       box.z0 + WALL_2F,
       box.x0 + WALL_2F,
+      box.z1 - WALL_2F,
+      box.y0,
+      box.y1,
+    ),
+  ])
+}
+
+/** 남·동쪽은 전망층에 오르면 열리는 외벽이다. */
+function upperFacade() {
+  const box = CASTLE_TIER_BOXES[1]
+  return mergeGeometries([
+    wallBlock(box, box.x0, box.z1 - WALL_2F, box.x1, box.z1, box.y0, box.y1),
+    wallBlock(
+      box,
+      box.x1 - WALL_2F,
+      box.z0 + WALL_2F,
+      box.x1,
       box.z1 - WALL_2F,
       box.y0,
       box.y1,
@@ -191,7 +195,7 @@ function viewModeOf(visitor: WorldPlayer | undefined): 0 | 1 | 2 | 3 {
     INNER_1F.z0 - 0.1,
     INNER_1F.z1 + 0.05,
   ])
-  return inside ? 1 : 0
+  return inside || inRect(visitor.x, visitor.z, DOOR_AREA) ? 1 : 0
 }
 
 /**
@@ -204,18 +208,28 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
   const roofSurface = useSurface('roof')
   const sign = useMemo(getCastleSignTexture, [])
 
-  const wallMaterial = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        map: wall,
-        emissiveMap: glow,
-        emissive: '#ffffff',
-        emissiveIntensity: 1.1,
-        roughness: 1,
-        side: FrontSide,
-      }),
-    [wall, glow],
-  )
+  const insideWall = useMemo(() => ({ value: false }), [])
+  const wallMaterial = useMemo(() => {
+    const material = new MeshStandardMaterial({
+      map: wall,
+      emissiveMap: glow,
+      emissive: '#ffffff',
+      emissiveIntensity: 1.1,
+      roughness: 1,
+      side: DoubleSide,
+    })
+    // Use the same shader on both sides of the doorway.
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.insideWall = insideWall
+      shader.fragmentShader =
+        'uniform bool insideWall;\n' +
+        shader.fragmentShader.replace(
+          '#include <clipping_planes_fragment>',
+          '#include <clipping_planes_fragment>\nif (gl_FrontFacing == insideWall) discard;',
+        )
+    }
+    return material
+  }, [wall, glow, insideWall])
   const solidMaterial = useMemo(
     () =>
       new MeshStandardMaterial({
@@ -229,6 +243,7 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
   )
   const walls0 = useMemo(groundWalls, [])
   const walls1 = useMemo(upperWalls, [])
+  const facade1 = useMemo(upperFacade, [])
   const corners1 = useMemo(upperCorners, [])
   const roofs = useMemo(
     () =>
@@ -243,37 +258,35 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
     [],
   )
 
-  const roof0 = useRef<Mesh>(null)
+  const lowerRoof = useRef<Group>(null)
   const roof1 = useRef<Mesh>(null)
-  const upper = useRef<Group>(null)
+  const facade = useRef<Mesh>(null)
   const crown = useRef<Group>(null)
   const interior = useRef<Group>(null)
   const visitorRef = useRef(visitor)
   visitorRef.current = visitor
-  const sideRef = useRef<0 | 1>(0)
 
   useFrame(() => {
     const mode = viewModeOf(visitorRef.current)
     castleView.mode = mode
     // 멀리서는 열린 현관 틈으로만 보이는 1층 실내를 그리지 않는다.
     const v = visitorRef.current
+    const onStair = v !== undefined && inRect(v.x, v.z, INNER_STAIR)
+    castleView.onStair = onStair
     const near =
       !v ||
       Math.hypot(v.x - CASTLE_POSITION[0], v.z - CASTLE_POSITION[1]) <
         INTERIOR_DRAW_RANGE
     if (interior.current) interior.current.visible = mode > 0 || near
-    if (roof0.current) roof0.current.visible = mode !== 1
-    if (upper.current) upper.current.visible = mode !== 1
+    // The first roof crosses the upper floor and stair opening in the cutaway.
+    if (lowerRoof.current) lowerRoof.current.visible = mode === 0
+    if (facade.current) facade.current.visible = mode < 2
     if (roof1.current) roof1.current.visible = mode === 0
     if (crown.current) crown.current.visible = mode === 0
-    // 안에 있을 때는 벽 안쪽 면만 그려, 벽 밖에 놓인 카메라가 벽에 막히지 않는다.
-    const side = mode === 0 ? 0 : 1
-    if (side !== sideRef.current) {
-      sideRef.current = side
-      wallMaterial.side = side ? BackSide : FrontSide
-      wallMaterial.needsUpdate = true
-    }
-  })
+    // 2층 전망에서는 카메라가 회랑을 자유롭게 돌 수 있다.
+    wallMaterial.emissiveIntensity = mode === 0 ? 1.1 : 0.32
+    insideWall.value = mode >= 2
+  }, -2)
 
   const [t0, t1, t2, t3] = CASTLE_TIER_BOXES
   const roofMaterial = (
@@ -330,16 +343,20 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
           <cylinderGeometry args={[31, 41, STONE_BASE, 4]} />
           <meshStandardMaterial color="#8d869c" roughness={1} />
         </mesh>
-        <GardenPines placements={castlePines} />
       </group>
       <CastleApproach />
+      {/* Keep the scene's light count stable when the floor meshes are hidden. */}
+      <CastleInteriorLights />
+      <CastleUpperLights />
 
       {/* 1층: 속이 빈 벽과 현관 */}
       <mesh geometry={walls0}>
         <primitive object={wallMaterial} attach="material" />
       </mesh>
-      {roofAt(t0, 0, roof0)}
-      {beam(t0)}
+      <group ref={lowerRoof}>
+        {roofAt(t0, 0)}
+        {beam(t0)}
+      </group>
       <group ref={interior}>
         <CastleInterior />
       </group>
@@ -368,8 +385,11 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
       ))}
 
       {/* 2층: 전망층 */}
-      <group ref={upper}>
+      <group>
         <mesh geometry={walls1}>
+          <primitive object={wallMaterial} attach="material" />
+        </mesh>
+        <mesh ref={facade} geometry={facade1}>
           <primitive object={wallMaterial} attach="material" />
         </mesh>
         <mesh geometry={corners1}>

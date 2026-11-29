@@ -144,15 +144,6 @@ lay({
   seed: 11,
   kindOffset: 0,
 })
-// 북쪽 변 동쪽 끝.
-lay({
-  from: [40, minZ + INSET],
-  to: [maxX - 4, minZ + INSET],
-  inward: [0, 1],
-  yaw: 0,
-  seed: 51,
-  kindOffset: 2,
-})
 // 서쪽 변: 북쪽 모서리 아래부터 스폰 옆까지.
 lay({
   from: [minX + INSET, minZ + 8],

@@ -8,19 +8,15 @@ import {
   CASTLE_TIER_BOXES,
   CASTLE_TOWER,
   CASTLE_UPPER_Y,
-  DAIS_RISE,
   DOOR_WIDTH,
   HALL_X1 as HALL_WORLD_X1,
   INNER_1F,
   INNER_STAIR,
   INNER_STAIR_STEPS,
-  ROOM_Z,
-  STAIR_CAP_Z,
   STAIR_ENTRY_Z,
-  STAIR_WALL,
 } from './castleLayout'
 import type { Segment } from './castleWalls'
-import { WallRun, fitSegments, useCastleMaterials } from './castleWalls'
+import { PlainWallRun, fitSegments, useCastleMaterials } from './castleWalls'
 import { castleView } from './castleView'
 
 /** 천수각 중심을 원점으로 한 로컬 좌표. y는 1층 바닥(기단 윗면)이 0이다. */
@@ -29,28 +25,24 @@ const LX1 = INNER_1F.x1 - CASTLE_TOWER[0]
 const LZ0 = INNER_1F.z0 - CASTLE_TOWER[1]
 const LZ1 = INNER_1F.z1 - CASTLE_TOWER[1]
 const HEIGHT = CASTLE_TIER_BOXES[0].y1 - CASTLE_FLOOR_Y - 0.04
-const DAIS_Z = ROOM_Z.dais[1] - CASTLE_TOWER[1]
-const MIDDLE_Z = ROOM_Z.middle[1] - CASTLE_TOWER[1]
 const STAIR_LX0 = INNER_STAIR[0] - CASTLE_TOWER[0]
 const STAIR_LX1 = INNER_STAIR[1] - CASTLE_TOWER[0]
 const STAIR_LZ0 = INNER_STAIR[2] - CASTLE_TOWER[1]
 const STAIR_LZ1 = INNER_STAIR[3] - CASTLE_TOWER[1]
-/** 계단통 서쪽 벽이 시작하는 z(이 북쪽은 입구로 열려 있다)와 위 끝벽의 남쪽 면. */
+/** 계단통 서쪽 벽의 남쪽 끝. */
 const ENTRY_LZ = STAIR_ENTRY_Z - CASTLE_TOWER[1]
-const CAP_LZ = STAIR_CAP_Z - CASTLE_TOWER[1]
-/** 계단통 동쪽 벽의 바깥 면. */
-const STAIR_EAST = STAIR_LX1 + STAIR_WALL
 /** 방(일지간·이지간·삼지간)의 동쪽 끝: 계단통 서쪽 벽의 방 쪽 면. */
 const HALL_X1 = HALL_WORLD_X1 - CASTLE_TOWER[0]
 const RISE_TOTAL = CASTLE_UPPER_Y - CASTLE_FLOOR_Y
 
 const FLOOR_Y = 0.02
 /** 실내 점광 세 개의 켜진 밝기. 방이 넓어 멀리까지 비춘다. */
-const LIGHT_INTENSITY = [40, 34, 26]
-const TOKO_FROM = -4.0
-const TOKO_TO = -0.2
-const CHIGAI_TO = 2.0
-const RANMA_TOP = 3.4
+const LIGHT_INTENSITY = [24, 20, 16]
+const NORTH_SHOJI_BAY = 2.4
+const TOKO_FROM = -4 - NORTH_SHOJI_BAY
+const TOKO_TO = -0.2 + NORTH_SHOJI_BAY
+const CHIGAI_TO = 2 + NORTH_SHOJI_BAY
+const CEILING_EDGE_Y = HEIGHT - 0.55
 
 function floorPlane(
   x0: number,
@@ -78,12 +70,12 @@ function floorPlane(
   return plane
 }
 
-/** 천장: 가장자리는 낮은 격천장, 가운데는 한 단 올린 절상 격천장. 아래에서만 보인다. */
+/** 천장: 가장자리는 낮고 가운데는 한 단 높다. 아래에서만 보인다. */
 function ceilingParts(x0: number, z0: number, x1: number, z1: number) {
   const rim = 0.9
-  const low = RANMA_TOP
+  const low = CEILING_EDGE_Y
   const high = HEIGHT - 0.35
-  const coffer = (
+  const surface = (
     ax0: number,
     az0: number,
     ax1: number,
@@ -94,25 +86,17 @@ function ceilingParts(x0: number, z0: number, x1: number, z1: number) {
     const depth = az1 - az0
     const plane = new PlaneGeometry(width, depth)
     plane.rotateX(Math.PI / 2)
-    const uv = plane.attributes.uv
-    for (let index = 0; index < uv.count; index += 1) {
-      uv.setXY(
-        index,
-        (uv.getX(index) * width) / 0.6,
-        (uv.getY(index) * depth) / 0.6,
-      )
-    }
     plane.translate((ax0 + ax1) / 2, y, (az0 + az1) / 2)
     return plane
   }
   const rims: BufferGeometry[] = [
-    coffer(x0, z0, x1, z0 + rim, low),
-    coffer(x0, z1 - rim, x1, z1, low),
-    coffer(x0, z0 + rim, x0 + rim, z1 - rim, low),
-    coffer(x1 - rim, z0 + rim, x1, z1 - rim, low),
+    surface(x0, z0, x1, z0 + rim, low),
+    surface(x0, z1 - rim, x1, z1, low),
+    surface(x0, z0 + rim, x0 + rim, z1 - rim, low),
+    surface(x1 - rim, z0 + rim, x1, z1 - rim, low),
   ]
-  const center = coffer(x0 + rim, z0 + rim, x1 - rim, z1 - rim, high)
-  // 가운데 올린 부분 둘레의 옻칠 세로 면(절상)
+  const center = surface(x0 + rim, z0 + rim, x1 - rim, z1 - rim, high)
+  // 가운데 올린 부분 둘레의 세로 면
   const cove: BufferGeometry[] = []
   const wallOf = (a: [number, number], b: [number, number]) => {
     const geometry = new PlaneGeometry(1, 1)
@@ -138,12 +122,19 @@ function ceilingParts(x0: number, z0: number, x1: number, z1: number) {
 }
 
 function Tokonoma({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
+  const openingTop = 3.75
+  const muralBottom = 0.15
+  const muralHeight = openingTop - muralBottom
+  const muralWidth = TOKO_TO - TOKO_FROM - 0.3
+  const panelCount = 4
+  const panelWidth = muralWidth / panelCount
+  const muralLeft = TOKO_FROM + 0.15
   const parts = useMemo(() => {
     const frame: BufferGeometry[] = []
     const floorTop: BufferGeometry[] = []
     const sides: BufferGeometry[] = []
     const depth = 0.7
-    const y0 = DAIS_RISE
+    const y0 = 0
     // 도코 바닥(옻칠)과 앞의 가로 틀, 위의 오토시가케 보
     floorTop.push(block(TOKO_FROM, LZ0, TOKO_TO, LZ0 + depth, y0, 0.12))
     frame.push(
@@ -160,24 +151,67 @@ function Tokonoma({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
         LZ0 + depth - 0.1,
         TOKO_TO,
         LZ0 + depth + 0.06,
-        y0 + 2.18,
+        openingTop,
         0.2,
       ),
-      block(TOKO_FROM - 0.1, LZ0, TOKO_FROM + 0.1, LZ0 + depth + 0.06, y0, 2.4),
-      block(TOKO_TO - 0.1, LZ0, TOKO_TO + 0.1, LZ0 + depth + 0.06, y0, 2.4),
+      block(
+        TOKO_FROM - 0.1,
+        LZ0,
+        TOKO_FROM + 0.1,
+        LZ0 + depth + 0.06,
+        y0,
+        openingTop + 0.2,
+      ),
+      block(
+        TOKO_TO - 0.1,
+        LZ0,
+        TOKO_TO + 0.1,
+        LZ0 + depth + 0.06,
+        y0,
+        openingTop + 0.2,
+      ),
     )
     // 옆면 벽
     sides.push(
-      block(TOKO_FROM + 0.1, LZ0, TOKO_FROM + 0.16, LZ0 + depth, y0, 2.2),
-      block(TOKO_TO - 0.16, LZ0, TOKO_TO - 0.1, LZ0 + depth, y0, 2.2),
-      block(TOKO_FROM, LZ0, TOKO_TO, LZ0 + depth, y0 + 2.2, 0.05),
+      block(
+        TOKO_FROM + 0.1,
+        LZ0,
+        TOKO_FROM + 0.16,
+        LZ0 + depth,
+        y0,
+        openingTop,
+      ),
+      block(TOKO_TO - 0.16, LZ0, TOKO_TO - 0.1, LZ0 + depth, y0, openingTop),
+      block(TOKO_FROM, LZ0, TOKO_TO, LZ0 + depth, openingTop, 0.05),
     )
+    const mullions = Array.from({ length: panelCount - 1 }, (_, index) => {
+      const x = muralLeft + (index + 1) * panelWidth
+      return block(
+        x - 0.026,
+        LZ0 + 0.07,
+        x + 0.026,
+        LZ0 + 0.1,
+        muralBottom,
+        muralHeight,
+      )
+    })
     return {
       frame: merge(frame),
       floorTop: merge(floorTop),
       sides: merge(sides),
+      mullions: merge(mullions),
     }
-  }, [])
+  }, [openingTop, muralLeft, panelWidth, panelCount, muralBottom, muralHeight])
+  const mural = useMemo(() => {
+    // 가로 틀에 맞춰 원본의 상하 여백을 줄이고 그림의 비율은 유지한다.
+    const geometry = new PlaneGeometry(muralWidth, muralHeight)
+    const uv = geometry.attributes.uv
+    const visibleHeight = muralHeight / muralWidth
+    for (let index = 0; index < uv.count; index += 1) {
+      uv.setY(index, 0.5 + (uv.getY(index) - 0.5) * visibleHeight)
+    }
+    return geometry
+  }, [muralWidth, muralHeight])
   return (
     <group>
       <mesh geometry={parts.floorTop}>
@@ -189,20 +223,34 @@ function Tokonoma({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
       <mesh geometry={parts.sides}>
         <primitive object={mats.plaster} attach="material" />
       </mesh>
-      {/* 설중매 주벽: 벽 면에 붙은 큰 그림 */}
+      {/* 하나의 그림이 후스마 네 짝을 가로질러 이어진다. */}
       <mesh
-        geometry={panel(
-          TOKO_TO - TOKO_FROM - 0.3,
-          2.1,
+        position={[
           (TOKO_FROM + TOKO_TO) / 2,
-          DAIS_RISE + 1.15,
-          LZ0 + 0.02,
-        )}
-      >
-        <primitive object={mats.arts.plum} attach="material" />
-      </mesh>
+          muralBottom + muralHeight / 2,
+          LZ0 + 0.06,
+        ]}
+        material={mats.arts.sakura}
+        geometry={mural}
+      />
+      <mesh geometry={parts.mullions} material={mats.lacquer} />
+      {Array.from({ length: panelCount }, (_, index) => (
+        <mesh
+          key={index}
+          position={[
+            muralLeft +
+              (index + 0.5) * panelWidth +
+              (index % 2 === 0 ? 0.65 : -0.65),
+            0.95,
+            LZ0 + 0.105,
+          ]}
+          material={mats.lacquer}
+        >
+          <circleGeometry args={[0.06, 16]} />
+        </mesh>
+      ))}
       {/* 꽃병과 매화 가지 */}
-      <group position={[-2.1, DAIS_RISE + 0.12, LZ0 + 0.4]}>
+      <group position={[-2.1, FLOOR_Y, LZ0 + 0.4]}>
         <mesh position-y={0.2}>
           <cylinderGeometry args={[0.1, 0.14, 0.4, 14]} />
           <meshStandardMaterial
@@ -240,7 +288,7 @@ function Chigaidana({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
     const x0 = TOKO_TO + 0.1
     const x1 = CHIGAI_TO - 0.1
     const depth = 0.5
-    const y0 = DAIS_RISE
+    const y0 = 0
     // 어긋난 선반 두 장과 중간 기둥
     parts.push(
       block(x0, LZ0, x0 + 1.1, LZ0 + depth, y0 + 1.85, 0.05),
@@ -253,8 +301,7 @@ function Chigaidana({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
     return merge(parts)
   }, [])
   const cabinet = useMemo(
-    () =>
-      block(TOKO_TO + 0.15, LZ0, CHIGAI_TO - 0.15, LZ0 + 0.46, DAIS_RISE, 0.9),
+    () => block(TOKO_TO + 0.15, LZ0, CHIGAI_TO - 0.15, LZ0 + 0.46, 0, 0.9),
     [],
   )
   return (
@@ -267,21 +314,10 @@ function Chigaidana({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
       </mesh>
       <mesh
         geometry={panel(
-          0.8,
-          0.7,
-          (TOKO_TO + CHIGAI_TO) / 2,
-          DAIS_RISE + 0.45,
-          LZ0 + 0.47,
-        )}
-      >
-        <primitive object={mats.arts.gold} attach="material" />
-      </mesh>
-      <mesh
-        geometry={panel(
           CHIGAI_TO - TOKO_TO - 0.2,
           2.0,
           (TOKO_TO + CHIGAI_TO) / 2,
-          DAIS_RISE + 1.15,
+          1.15,
           LZ0 + 0.025,
         )}
       >
@@ -291,27 +327,27 @@ function Chigaidana({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
   )
 }
 
-/** 안쪽 계단: 30단과 양옆 벽. 아래(입구)는 북쪽, 위는 남쪽이다. */
+/** 안쪽 계단은 현관 오른쪽에서 북쪽으로 오른다. */
 function Stairwell({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
   const parts = useMemo(() => {
     const treads: BufferGeometry[] = []
     const walls: BufferGeometry[] = []
     // 계단 높이는 terrain.ts의 stairHeight와 같은 직선(아래 착지 중심 → 위 착지 중심)을 따른다.
-    const fromZ = STAIR_LZ0 + 0.3
-    const toZ = STAIR_LZ1 - 0.3
-    const run = (toZ - fromZ) / INNER_STAIR_STEPS
+    const fromZ = STAIR_LZ1 - 0.3
+    const toZ = STAIR_LZ0 + 0.3
+    const run = (fromZ - toZ) / INNER_STAIR_STEPS
     for (let index = 0; index < INNER_STAIR_STEPS; index += 1) {
-      const zNear = fromZ + index * run
-      const zFar = fromZ + (index + 1) * run
+      const zNear = fromZ - index * run
+      const zFar = fromZ - (index + 1) * run
       const top = (RISE_TOTAL * (index + 0.5)) / INNER_STAIR_STEPS + 0.07
-      treads.push(block(STAIR_LX0, zNear, STAIR_LX1, zFar, 0, top))
+      treads.push(block(STAIR_LX0, zFar, STAIR_LX1, zNear, 0, top))
     }
     const wallTop = RISE_TOTAL
-    // 북쪽 끝(계단 아래)은 사람이 드나들도록 열어 둔다.
+    // 남쪽 끝(계단 아래)은 사람이 드나들도록 열어 둔다.
     walls.push(
-      block(STAIR_LX0 - 0.6, ENTRY_LZ, STAIR_LX0, CAP_LZ, 0, wallTop),
-      block(STAIR_LX1, ENTRY_LZ, STAIR_EAST, CAP_LZ, 0, wallTop),
-      block(STAIR_LX0 - 0.6, STAIR_LZ1, STAIR_EAST, CAP_LZ, 0, wallTop),
+      block(HALL_X1, LZ0, STAIR_LX0, ENTRY_LZ, 0, wallTop),
+      block(STAIR_LX1, LZ0, LX1, STAIR_LZ1, 0, wallTop),
+      block(STAIR_LX0, LZ0, STAIR_LX1, STAIR_LZ0, 0, wallTop),
     )
     return { treads: merge(treads), walls: merge(walls) }
   }, [])
@@ -327,52 +363,118 @@ function Stairwell({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
   )
 }
 
-/** 성 1층: 3실 연결 대청(일지간 상단, 이지간, 삼지간), 장벽화, 도코노마, 계단통. */
+/** 성 1층: 3실 연결 대청(일지간 상단, 이지간, 삼지간), 쇼지, 도코노마, 계단통. */
 export function CastleInterior() {
   const mats = useCastleMaterials()
-  const lights = useRef<(PointLight | null)[]>([])
 
-  const geometry = useMemo(() => {
-    const dais: BufferGeometry[] = []
-    const tatami: BufferGeometry[] = []
-    const board: BufferGeometry[] = []
-    const lacquerTrim: BufferGeometry[] = []
-    // 일지간 상단(한 단 높은 마루 위 다다미)
-    dais.push(block(LX0, LZ0, HALL_X1, DAIS_Z, 0, DAIS_RISE))
-    tatami.push(
-      floorPlane(LX0, LZ0, HALL_X1, DAIS_Z, DAIS_RISE + 0.12 + 0.002, true),
-      floorPlane(LX0, DAIS_Z, HALL_X1, LZ1, FLOOR_Y, true),
-    )
-    // 계단통과 동쪽 복도는 마루 한 장
-    board.push(floorPlane(HALL_X1, LZ0, LX1, LZ1, FLOOR_Y, false))
-    lacquerTrim.push(
-      block(LX0, DAIS_Z - 0.05, HALL_X1, DAIS_Z + 0.04, 0, DAIS_RISE + 0.02),
-    )
-    return {
-      dais: merge(dais),
-      tatami: merge(tatami),
-      board: merge(board),
-      trim: merge(lacquerTrim),
-    }
-  }, [])
+  const geometry = useMemo(
+    () => ({
+      tatami: floorPlane(LX0, LZ0, HALL_X1, LZ1, FLOOR_Y, true),
+      board: floorPlane(HALL_X1, ENTRY_LZ, LX1, LZ1, FLOOR_Y, false),
+    }),
+    [],
+  )
 
   const ceiling = useMemo(() => ceilingParts(LX0, LZ0, HALL_X1, LZ1), [])
   const plankCeiling = useMemo(() => {
-    const parts: BufferGeometry[] = []
     const plank = (x0: number, z0: number, x1: number, z1: number) => {
       const plane = new PlaneGeometry(x1 - x0, z1 - z0)
       plane.rotateX(Math.PI / 2)
-      plane.translate((x0 + x1) / 2, RANMA_TOP, (z0 + z1) / 2)
+      plane.translate((x0 + x1) / 2, CEILING_EDGE_Y, (z0 + z1) / 2)
       return plane
     }
-    parts.push(
-      plank(HALL_X1, LZ0, LX1, ENTRY_LZ),
-      plank(STAIR_EAST, ENTRY_LZ, LX1, LZ1),
-      plank(HALL_X1, CAP_LZ, STAIR_EAST, LZ1),
-    )
-    return merge(parts)
+    return merge([
+      plank(HALL_X1, STAIR_LZ1, LX1, LZ1),
+      plank(HALL_X1, ENTRY_LZ, STAIR_LX0, STAIR_LZ1),
+    ])
   }, [])
 
+  const west = useMemo(() => fitSegments(LZ1 - LZ0, [{ kind: 'shoji' }]), [])
+  const north: Segment[] = useMemo(
+    () => [
+      ...fitSegments(TOKO_FROM - LX0, [{ kind: 'shoji' }], NORTH_SHOJI_BAY),
+      { w: TOKO_TO - TOKO_FROM, kind: 'plaster' },
+      { w: CHIGAI_TO - TOKO_TO, kind: 'plaster' },
+      ...fitSegments(LX1 - CHIGAI_TO, [{ kind: 'shoji' }], NORTH_SHOJI_BAY),
+    ],
+    [],
+  )
+  const east = useMemo(
+    () => fitSegments(LZ1 - LZ0, [{ kind: 'shoji' }], 1.7),
+    [],
+  )
+  const stairWest = useMemo(
+    () => [{ w: ENTRY_LZ - LZ0, kind: 'plaster' }] satisfies Segment[],
+    [],
+  )
+  // 현관 양쪽은 같은 간격의 창호로 마감한다.
+  const south = useMemo(
+    () => fitSegments(LX1 - DOOR_WIDTH / 2, [{ kind: 'shoji' }]),
+    [],
+  )
+
+  return (
+    <group position={[CASTLE_TOWER[0], CASTLE_FLOOR_Y, CASTLE_TOWER[1]]}>
+      {/* 바닥 */}
+      <mesh geometry={geometry.tatami}>
+        <primitive object={mats.tatami} attach="material" />
+      </mesh>
+      <mesh geometry={geometry.board}>
+        <primitive object={mats.board} attach="material" />
+      </mesh>
+
+      {/* 천장 */}
+      {[ceiling.rims, ceiling.center, ceiling.cove, plankCeiling].map(
+        (surface) => (
+          <mesh key={surface.id} geometry={surface}>
+            <meshStandardMaterial
+              color="#b99570"
+              roughness={0.9}
+              side={surface === ceiling.cove ? DoubleSide : undefined}
+            />
+          </mesh>
+        ),
+      )}
+
+      {/* 북벽(도코노마 벽): 쓰케쇼인, 도코노마, 치가이다나, 후스마 */}
+      <group position={[LX0, 0, LZ0]}>
+        <PlainWallRun segments={north} height={CEILING_EDGE_Y} mats={mats} />
+      </group>
+      <Tokonoma mats={mats} />
+      <Chigaidana mats={mats} />
+
+      <group position={[LX0, 0, LZ1]} rotation-y={Math.PI / 2}>
+        <PlainWallRun segments={west} height={CEILING_EDGE_Y} mats={mats} />
+      </group>
+
+      {/* 남벽: 현관 양쪽 */}
+      <group position={[-DOOR_WIDTH / 2, 0, LZ1]} rotation-y={Math.PI}>
+        <PlainWallRun segments={south} height={CEILING_EDGE_Y} mats={mats} />
+      </group>
+      <group position={[LX1, 0, LZ1]} rotation-y={Math.PI}>
+        <PlainWallRun segments={south} height={CEILING_EDGE_Y} mats={mats} />
+      </group>
+
+      {/* 동벽: 쇼지 창 */}
+      <group position={[LX1, 0, LZ0]} rotation-y={-Math.PI / 2}>
+        <PlainWallRun segments={east} height={CEILING_EDGE_Y} mats={mats} />
+      </group>
+
+      {/* 계단통의 서쪽 면(방에서 보이는 벽) */}
+      <group position={[HALL_X1, 0, LZ0]} rotation-y={-Math.PI / 2}>
+        <PlainWallRun
+          segments={stairWest}
+          height={CEILING_EDGE_Y}
+          mats={mats}
+        />
+      </group>
+      <Stairwell mats={mats} />
+    </group>
+  )
+}
+
+export function CastleInteriorLights() {
+  const lights = useRef<(PointLight | null)[]>([])
   useFrame(() => {
     const on = castleView.mode === 1 ? 1 : 0
     lights.current.forEach((light, index) => {
@@ -381,193 +483,8 @@ export function CastleInterior() {
           (on * LIGHT_INTENSITY[index] - light.intensity) * 0.12
     })
   })
-
-  const dividerBeam = useMemo(() => {
-    const parts: BufferGeometry[] = []
-    ;[DAIS_Z, MIDDLE_Z].forEach((z) => {
-      // 후스마 사이 문틀: 가로 보와 란마 띠
-      parts.push(block(LX0, z - 0.1, HALL_X1, z + 0.1, 2.4, 0.16))
-      parts.push(
-        block(LX0, z - 0.08, HALL_X1, z + 0.08, RANMA_TOP - 0.12, 0.12),
-      )
-    })
-    return merge(parts)
-  }, [])
-  const dividerRanma = useMemo(() => {
-    const parts: BufferGeometry[] = []
-    ;[DAIS_Z, MIDDLE_Z].forEach((z) => {
-      const width = HALL_X1 - LX0
-      const plane = panel(
-        width,
-        RANMA_TOP - 2.56,
-        (LX0 + HALL_X1) / 2,
-        (2.56 + RANMA_TOP) / 2,
-        z,
-        width / 2.56,
-        1,
-      )
-      parts.push(plane)
-    })
-    return merge(parts)
-  }, [])
-
-  const westSouth: Segment[] = useMemo(
-    () =>
-      fitSegments(
-        LZ1 - DAIS_Z,
-        [
-          { kind: 'art', art: 'tiger' },
-          { kind: 'art', art: 'bamboo' },
-          { kind: 'art', art: 'bamboo' },
-        ],
-        2.3,
-      ),
-    [],
-  )
-  const westNorth: Segment[] = useMemo(
-    () => fitSegments(DAIS_Z - LZ0, [{ kind: 'art', art: 'sakura' }], 2.3),
-    [],
-  )
-  const north: Segment[] = useMemo(
-    () => [
-      ...fitSegments(TOKO_FROM - LX0, [{ kind: 'shoji' }], 2.4),
-      { w: TOKO_TO - TOKO_FROM, kind: 'plaster' },
-      { w: CHIGAI_TO - TOKO_TO, kind: 'plaster' },
-      ...fitSegments(
-        LX1 - CHIGAI_TO,
-        [
-          { kind: 'art', art: 'pine' },
-          { kind: 'art', art: 'gold' },
-          { kind: 'art', art: 'sakura' },
-        ],
-        2.3,
-      ),
-    ],
-    [],
-  )
-  const east: Segment[] = useMemo(
-    () => fitSegments(LZ1 - LZ0, [{ kind: 'shoji' }], 1.7),
-    [],
-  )
-  const stairWest: Segment[] = useMemo(
-    () =>
-      fitSegments(
-        CAP_LZ - ENTRY_LZ,
-        [
-          { kind: 'art', art: 'pine' },
-          { kind: 'art', art: 'gold' },
-          { kind: 'art', art: 'sakura' },
-        ],
-        2.3,
-      ),
-    [],
-  )
-  // 남쪽 벽은 문(폭 DOOR_WIDTH)을 가운데 틈으로 두고 두 줄로 나눈다.
-  const southLeft: Segment[] = useMemo(
-    () =>
-      fitSegments(
-        LX1 - DOOR_WIDTH / 2,
-        [
-          { kind: 'art', art: 'bamboo' },
-          { kind: 'art', art: 'bamboo' },
-          { kind: 'art', art: 'tiger' },
-        ],
-        2.3,
-      ),
-    [],
-  )
-  const southEast: Segment[] = useMemo(
-    () =>
-      fitSegments(
-        LX1 - DOOR_WIDTH / 2,
-        [
-          { kind: 'art', art: 'bamboo' },
-          { kind: 'art', art: 'gold' },
-          { kind: 'art', art: 'bamboo' },
-        ],
-        2.3,
-      ),
-    [],
-  )
-
   return (
     <group position={[CASTLE_TOWER[0], CASTLE_FLOOR_Y, CASTLE_TOWER[1]]}>
-      {/* 바닥 */}
-      <mesh geometry={geometry.dais} receiveShadow>
-        <primitive object={mats.hinokiDark} attach="material" />
-      </mesh>
-      <mesh geometry={geometry.tatami}>
-        <primitive object={mats.tatami} attach="material" />
-      </mesh>
-      <mesh geometry={geometry.board}>
-        <primitive object={mats.board} attach="material" />
-      </mesh>
-      <mesh geometry={geometry.trim}>
-        <primitive object={mats.lacquer} attach="material" />
-      </mesh>
-
-      {/* 천장: 아래에서만 보인다 */}
-      <mesh geometry={ceiling.rims}>
-        <primitive object={mats.coffer} attach="material" />
-      </mesh>
-      <mesh geometry={ceiling.center}>
-        <primitive object={mats.coffer} attach="material" />
-      </mesh>
-      <mesh geometry={ceiling.cove}>
-        <meshStandardMaterial
-          color="#7a2f1f"
-          roughness={0.45}
-          metalness={0.2}
-          side={DoubleSide}
-        />
-      </mesh>
-      <mesh geometry={plankCeiling}>
-        <primitive object={mats.hinoki} attach="material" />
-      </mesh>
-      <mesh geometry={dividerBeam}>
-        <primitive object={mats.hinoki} attach="material" />
-      </mesh>
-      <mesh geometry={dividerRanma}>
-        <primitive object={mats.ranma} attach="material" />
-      </mesh>
-
-      {/* 북벽(도코노마 벽): 쓰케쇼인, 도코노마, 치가이다나, 후스마 */}
-      <group position={[LX0, DAIS_RISE, LZ0]}>
-        <WallRun segments={north} height={HEIGHT - DAIS_RISE} mats={mats} />
-      </group>
-      <Tokonoma mats={mats} />
-      <Chigaidana mats={mats} />
-
-      {/* 서벽: 삼지간·이지간은 호랑이와 대나무, 상단은 벚꽃과 새 */}
-      <group position={[LX0, 0, LZ1]} rotation-y={Math.PI / 2}>
-        <WallRun segments={westSouth} height={HEIGHT} mats={mats} />
-      </group>
-      <group position={[LX0, DAIS_RISE, DAIS_Z]} rotation-y={Math.PI / 2}>
-        <WallRun segments={westNorth} height={HEIGHT - DAIS_RISE} mats={mats} />
-      </group>
-
-      {/* 남벽: 문(가운데 2.6m)을 사이에 두고 */}
-      <group position={[-DOOR_WIDTH / 2, 0, LZ1]} rotation-y={Math.PI}>
-        <WallRun segments={southLeft} height={HEIGHT} mats={mats} />
-      </group>
-      <group position={[LX1, 0, LZ1]} rotation-y={Math.PI}>
-        <WallRun segments={southEast} height={HEIGHT} mats={mats} />
-      </group>
-
-      {/* 동벽: 쇼지 창 */}
-      <group position={[LX1, 0, LZ0]} rotation-y={-Math.PI / 2}>
-        <WallRun segments={east} height={HEIGHT} mats={mats} />
-      </group>
-
-      {/* 계단통의 서쪽 면(방에서 보이는 벽) */}
-      <group
-        position={[STAIR_LX0 - 0.6, 0, ENTRY_LZ]}
-        rotation-y={-Math.PI / 2}
-      >
-        <WallRun segments={stairWest} height={HEIGHT} mats={mats} />
-      </group>
-      <Stairwell mats={mats} />
-
       {/* 따뜻한 실내 조명(안에 있을 때만 켠다) */}
       {[
         [-4, 4.2, -5.5, '#ffcf8a', 24],

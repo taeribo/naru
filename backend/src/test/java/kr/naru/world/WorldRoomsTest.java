@@ -180,8 +180,8 @@ class WorldRoomsTest {
         WorldRooms.Player last = null;
 
         double[][] route = {
-            {-48, -38}, {-48, -53}, {-48, -60}, {-48, -66}, {-48, -72},
-            {-48, -85}, {-44, -89}, {-39, -89},
+            {-48, -38}, {-48, -53}, {-48, -60}, {-48, -66}, {-48, -70.5},
+            {-37, -70.5}, {-37, -72.5},
         };
         for (double[] stop : route) {
             world.move("visitor", stop[0], stop[1]);
@@ -192,11 +192,20 @@ class WorldRoomsTest {
             assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), stop[0], stop[1], 0));
         }
 
-        // The stairwell wall closes the stair off from the hall except at its foot in the north-east corner.
-        world.move("visitor", -41.1, -80);
+        // The stairwell wall closes the stair off from the hall except at its foot just right of the entrance.
+        world.move("visitor", -39.0, -80);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
 
-        for (double[] stop : new double[][] {{-39, -74.8}, {-39, -73}, {-50, -73}, {-50, -70}}) {
+        world.move("visitor", -37, -85.4);
+        for (int step = 0; step < 600 && last.floor() == 0; step++, tick++) {
+            var update = world.tick(now + tick * 100L);
+            if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
+        }
+        assertThat(last.floor()).isEqualTo(1);
+
+        for (double[] stop : new double[][] {
+                {-34, last.z()}, {-34, -80}, {-34, -70}, {-50, -70}, {-50, -80},
+        }) {
             world.move("visitor", stop[0], stop[1]);
             for (int step = 0; step < 600; step++, tick++) {
                 var update = world.tick(now + tick * 100L);
@@ -218,21 +227,23 @@ class WorldRoomsTest {
         long tick = 1;
         WorldRooms.Player last = null;
 
-        for (double[] stop : new double[][] {{50, -14}, {57, -14}, {76, -14}}) {
+        for (double[] stop : new double[][] {{50, -14}, {57, -14}, {67, -14}, {67, -5}}) {
             world.move("visitor", stop[0], stop[1]);
             for (int step = 0; step < 500; step++, tick++) {
                 var update = world.tick(now + tick * 100L);
                 if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
             }
-            assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), stop[0], stop[1], 0));
+            assertThat(last.id()).isEqualTo(visitor.id());
+            assertThat(last.floor()).isZero();
+            assertThat(Math.hypot(last.x() - stop[0], last.z() - stop[1])).isLessThan(0.001);
         }
 
         // Beside the stairs the terrace is closed off by its rail, and the house strip is not walkable.
         world.move("visitor", 57, -20);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
-        world.move("visitor", 76, -23);
+        world.move("visitor", 83, -21);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
-        world.move("visitor", 76, -4);
+        world.move("visitor", 67, -2);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
         world.move("visitor", 93, -14);
         assertThat(world.tick(now + tick * 100L)).isEmpty();

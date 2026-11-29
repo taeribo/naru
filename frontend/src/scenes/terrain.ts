@@ -21,14 +21,12 @@ import {
   AREAS_2F,
   CASTLE_FLOOR_Y,
   CASTLE_UPPER_Y,
-  DAIS_RISE,
   DOOR_AREA,
   FORECOURT,
   INNER_STAIR,
   INNER_STAIR_LOWER,
   INNER_STAIR_UPPER,
   OUTER_STAIRS,
-  ROOM_Z,
 } from './castleLayout'
 import type { Rect } from './castleLayout'
 
@@ -57,8 +55,8 @@ export const ONSEN_STAIRS = {
 export const ONSEN_ACCESS: Rect[] = [
   [ONSEN_STAIRS.x0, ONSEN_STAIRS.x1, ONSEN_STAIRS.z0, ONSEN_STAIRS.z1],
 ]
-/** 걸을 수 있는 테라스 앞마당(탕·돌계단 앞). 본채가 선 북쪽 띠는 뺀다. */
-const ONSEN_YARD: Rect = [60, 92, -22, -5]
+/** 걸을 수 있는 온천 앞마당. 동쪽 본채의 기단과 현관은 제외한다. */
+const ONSEN_YARD: Rect = [60, 75, -27, -3]
 /** 지형·나무·마을 배치에서 비우는 온천 구역(계단 포함). */
 export const ONSEN_SITE: Rect = [ONSEN_STAIRS.x0, 92, -40, -2]
 
@@ -168,8 +166,16 @@ export const ZONES = {
   fortune: [-24, 5],
   wish: [-31, -17],
   bell: [24, 6],
-  rest: [76, -14],
+  rest: [68, -16],
 } as const
+
+export const ONSEN_HOUSE = { x: 83, z: -21, yaw: -Math.PI / 2 }
+export const ONSEN_BATH_YAW = Math.PI / 2
+// 남쪽 돌계단 앞에서 멈추고, 탕으로는 직접 걸어 들어간다.
+export const ONSEN_ENTRY_APPROACH = {
+  x: ZONES.rest[0] - 1,
+  z: ZONES.rest[1] + 11,
+}
 
 /** (x, z) 지점에서 걷는 사람 발밑의 높이: 계단 위면 계단 높이, 아니면 바닥. */
 function center([x0, x1, z0, z1]: Rect) {
@@ -208,12 +214,7 @@ export function groundHeight(
     return OUTER_STAIRS.rise * (Math.min(index, OUTER_STAIRS.steps - 1) + 1)
   }
   if (inRect(x, z, FORECOURT) || inRect(x, z, DOOR_AREA)) return CASTLE_FLOOR_Y
-  if (AREAS_1F.some((area) => inRect(x, z, area))) {
-    // 안쪽 상단(일지간)은 한 단 높다. 계단통 북쪽 끝까지 이어진다.
-    const dais =
-      z <= ROOM_Z.dais[1] && (x <= INNER_STAIR[0] - 0.6 || z <= INNER_STAIR[2])
-    return CASTLE_FLOOR_Y + (dais ? DAIS_RISE : 0)
-  }
+  if (AREAS_1F.some((area) => inRect(x, z, area))) return CASTLE_FLOOR_Y
   if (inRect(x, z, ONSEN_TERRACE)) return ONSEN_HEIGHT
   if (inRect(x, z, ONSEN_ACCESS[0])) {
     const { x0, x1, steps } = ONSEN_STAIRS

@@ -1,16 +1,11 @@
-import { SnowCap } from './SnowCap'
-import { pineSnow, propSnow, roofSnow, snowProgramKey } from './snow'
+import { pineSnow, propSnow, snowProgramKey } from './snow'
 import { useMemo } from 'react'
 import { BoxGeometry, ConeGeometry, CylinderGeometry, DoubleSide } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { ContactShade } from './ContactShade'
 import { createShrubGeometry } from './shrubGeometry'
-import { roofGeometry } from './shapes'
 import { useSurface } from './surfaces'
-import { getFacadeGlowTexture, getFacadeTexture } from './textures'
-import { STAIRS, WORLD_BOUNDS, ZONES } from './terrain'
-
-export const SANCTUARY_Z = WORLD_BOUNDS.minZ + 7
+import { STAIRS, ZONES } from './terrain'
 
 const GARDEN_GROUPS = [
   [-8.6, STAIRS.bottomZ + 6.6],
@@ -53,104 +48,11 @@ function buildGarden() {
 }
 
 export function CourtyardLandmarks() {
-  const wood = useSurface('wood')
   const stone = useSurface('stone')
-  const tile = useSurface('roof')
-  const roof = useMemo(() => roofGeometry(8.8, 5.2, 2.9, 0.7), [])
-  const upperRoof = useMemo(() => roofGeometry(5.0, 3.15, 2.0, 0.36), [])
-  const porch = useMemo(() => roofGeometry(4.3, 3.3, 1.8, 0.5), [])
-  const facade = useMemo(getFacadeTexture, [])
-  const facadeGlow = useMemo(getFacadeGlowTexture, [])
   const garden = useMemo(buildGarden, [])
 
   return (
     <>
-      <group position={[18.4, 0, SANCTUARY_Z]} scale={[1.57, 1.74, 1.24]}>
-        <ContactShade width={23} depth={12} />
-        <mesh position-y={0.63}>
-          <boxGeometry args={[16, 1.24, 8.8]} />
-          <meshStandardMaterial {...stone} color="#a49aa4" roughness={1} />
-        </mesh>
-        <mesh position={[0, 3.2, -0.65]}>
-          <boxGeometry args={[13.8, 4.04, 6.2]} />
-          <meshStandardMaterial {...wood} color="#a57a66" roughness={1} />
-        </mesh>
-        {[-5.1, -2.55, 0, 2.55, 5.1].map((x) => (
-          <mesh key={x} position={[x, 3.17, 2.49]}>
-            <planeGeometry args={[x === 0 ? 2.6 : 2.15, 2.55]} />
-            <meshStandardMaterial
-              map={facade}
-              emissiveMap={facadeGlow}
-              emissive="#ffd397"
-              emissiveIntensity={1.55}
-              roughness={0.88}
-            />
-          </mesh>
-        ))}
-        {[-6.65, -2.3, 2.3, 6.65].map((x) => (
-          <mesh key={x} position={[x, 3.17, 3.77]}>
-            <cylinderGeometry args={[0.19, 0.24, 3.86, 8]} />
-            <meshStandardMaterial
-              normalMap={wood.normalMap}
-              roughnessMap={wood.roughnessMap}
-              color="#a3503b"
-              roughness={1}
-            />
-          </mesh>
-        ))}
-        <mesh geometry={roof} position-y={5.25}>
-          <meshStandardMaterial
-            onBeforeCompile={roofSnow}
-            customProgramCacheKey={snowProgramKey}
-            {...tile}
-            color="#8e929c"
-            roughness={1}
-            side={DoubleSide}
-          />
-          <SnowCap source={roof} />
-        </mesh>
-        <mesh position={[0, 7.85, -0.4]}>
-          <boxGeometry args={[7.15, 1.55, 4.3]} />
-          <meshStandardMaterial
-            map={facade}
-            emissiveMap={facadeGlow}
-            emissive="#ffd397"
-            emissiveIntensity={1.06}
-            roughness={1}
-          />
-        </mesh>
-        <mesh geometry={upperRoof} position={[0, 8.63, -0.4]}>
-          <meshStandardMaterial
-            onBeforeCompile={roofSnow}
-            customProgramCacheKey={snowProgramKey}
-            {...tile}
-            color="#8e929c"
-            roughness={1}
-            side={DoubleSide}
-          />
-          <SnowCap source={upperRoof} />
-        </mesh>
-        <mesh geometry={porch} position={[0, 4.63, 3.62]}>
-          <meshStandardMaterial
-            onBeforeCompile={roofSnow}
-            customProgramCacheKey={snowProgramKey}
-            {...tile}
-            color="#8e929c"
-            roughness={1}
-            side={DoubleSide}
-          />
-          <SnowCap source={porch} />
-        </mesh>
-        {[0, 1, 2, 3, 4].map((step) => {
-          const rise = (5 - step) * 0.24
-          return (
-            <mesh key={step} position={[0, rise / 2, 4.68 + step * 0.56]}>
-              <boxGeometry args={[6, rise, 0.57]} />
-              <meshStandardMaterial {...stone} color="#b2a9ae" roughness={1} />
-            </mesh>
-          )
-        })}
-      </group>
       {GARDEN_GROUPS.map(([x, z]) => (
         <group key={x} position={[x, 0, z]}>
           <ContactShade width={5} depth={4.1} />

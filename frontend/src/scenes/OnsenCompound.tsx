@@ -3,7 +3,12 @@ import { BoxGeometry, PlaneGeometry, Vector2 } from 'three'
 import type { BufferGeometry } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { projectSurfaceUvs, useSurface } from './surfaces'
-import { ONSEN_HEIGHT, ONSEN_STAIRS, ONSEN_TERRACE, ZONES } from './terrain'
+import {
+  ONSEN_ENTRY_APPROACH,
+  ONSEN_HEIGHT,
+  ONSEN_STAIRS,
+  ONSEN_TERRACE,
+} from './terrain'
 
 const [X0, X1, Z0, Z1] = ONSEN_TERRACE
 const TILE = 3.4
@@ -141,13 +146,8 @@ export function OnsenCompound() {
       (
         [
           [X0, X1, Z0, Z1, '#a39b93'],
-          [
-            ONSEN_STAIRS.x1,
-            ZONES.rest[0] - 8.4,
-            ZONES.rest[1] - 3,
-            ZONES.rest[1] + 3,
-            '#c0b8ad',
-          ],
+          [ONSEN_STAIRS.x1, 62, ONSEN_STAIRS.z0, -4, '#c0b8ad'],
+          [62, ONSEN_ENTRY_APPROACH.x + 1, -7, -4, '#c0b8ad'],
         ] as const
       ).map(([x0, x1, z0, z1, color]) => {
         const width = x1 - x0

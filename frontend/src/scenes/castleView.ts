@@ -6,4 +6,5 @@
 export const castleView = {
   mode: 0 as 0 | 1 | 2 | 3,
   firstPerson: false,
+  onStair: false,
 }
