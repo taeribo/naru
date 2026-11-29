@@ -11,7 +11,8 @@ import {
   getCastleWallTexture,
 } from './textures'
 
-export const CASTLE_POSITION: [number, number] = [-56, -54]
+// 참배길 끝(z -50)에 돌담 앞면이 닿도록 앉힌다. 정면은 +z(광장) 쪽이다.
+export const CASTLE_POSITION: [number, number] = [0, -62.8]
 
 const GOLD = '#e8b84a'
 const ROOF_TINT = '#90949b'
@@ -59,11 +60,7 @@ export function Castle() {
   const topY = top.base + top.height + 2.6
 
   return (
-    <group
-      position={[CASTLE_POSITION[0], 0, CASTLE_POSITION[1]]}
-      rotation-y={0.34}
-      scale={0.88}
-    >
+    <group position={[CASTLE_POSITION[0], 0, CASTLE_POSITION[1]]} scale={0.88}>
       {/* 돌담(이시가키): 아래가 넓은 사각뿔대 */}
       <mesh position-y={STONE_BASE / 2} rotation-y={Math.PI / 4}>
         <cylinderGeometry args={[15.5, 20.5, STONE_BASE, 4]} />

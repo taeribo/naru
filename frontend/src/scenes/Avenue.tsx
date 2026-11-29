@@ -5,7 +5,7 @@ import { useSurface } from './surfaces'
 
 const TILE = 3.4
 
-/** 광장 북쪽 틈에서 서쪽 성 앞까지 이어지는 돌 참배길. */
+/** 광장 북쪽 틈에서 성 정면까지 곧게 이어지는 돌 참배길. */
 export function Avenue() {
   const stone = useSurface('stone')
   const relief = useMemo(() => new Vector2(0.46, 0.46), [])
