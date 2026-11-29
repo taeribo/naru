@@ -292,3 +292,62 @@ export function WallRun({
     </group>
   )
 }
+
+/** 바닥부터 천장까지 이어지는 1층 쇼지와 회벽. */
+export function PlainWallRun({
+  segments,
+  height,
+  mats,
+}: {
+  segments: Segment[]
+  height: number
+  mats: ReturnType<typeof useCastleMaterials>
+}) {
+  const built = useMemo(() => {
+    const rail = 0.12
+    const paperHeight = height - 2 * rail
+    const frame = [block(-POST / 2, 0, POST / 2, 0.2, 0, height)]
+    const shoji: BufferGeometry[] = []
+    const plaster: BufferGeometry[] = []
+    let x = 0
+
+    for (const segment of segments) {
+      const end = x + segment.w
+      const width = segment.w - POST
+      const isShoji = segment.kind === 'shoji'
+      const panels = isShoji ? shoji : plaster
+      panels.push(
+        panel(
+          width,
+          paperHeight,
+          (x + end) / 2,
+          height / 2,
+          0.04,
+          Math.max(1, Math.round(width / 1.15)),
+          Math.max(1, Math.round(paperHeight / 1.65)),
+        ),
+      )
+      frame.push(block(end - POST / 2, 0, end + POST / 2, 0.2, 0, height))
+      x = end
+    }
+    frame.push(
+      block(0, 0, x, 0.14, 0, rail),
+      block(0, 0, x, 0.14, height - rail, rail),
+    )
+    return {
+      frame: merge(frame),
+      shoji: shoji.length ? merge(shoji) : null,
+      plaster: plaster.length ? merge(plaster) : null,
+    }
+  }, [segments, height])
+
+  return (
+    <group>
+      <mesh geometry={built.frame} material={mats.hinoki} />
+      {built.shoji && <mesh geometry={built.shoji} material={mats.shoji} />}
+      {built.plaster && (
+        <mesh geometry={built.plaster} material={mats.plaster} />
+      )}
+    </group>
+  )
+}

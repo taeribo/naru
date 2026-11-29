@@ -10,6 +10,7 @@ import {
   Vector3,
 } from 'three'
 import type { InstancedMesh } from 'three'
+import { CastleRiver, riverbedHeight } from './CastleRiver'
 import { GardenPines } from './GardenPines'
 import type { PinePlacement } from './GardenPines'
 import { RIM_SEPARATORS } from './festivalLayout'
@@ -42,7 +43,7 @@ function terrainGeometry() {
     const z = positions.getZ(index)
     const texture =
       0.5 + 0.5 * Math.sin(x * 0.32 + Math.sin(z * 0.1)) * Math.cos(z * 0.27)
-    positions.setY(index, elevation(x, z))
+    positions.setY(index, riverbedHeight(x, z, elevation(x, z)))
     color.copy(earth).lerp(moss, texture * 0.72)
     const apron =
       Math.max(0, 1 - Math.abs(x) / 11) * Math.max(0, 1 - Math.abs(z - 53) / 36)
@@ -94,16 +95,9 @@ const BACKGROUND_GROVES: [number, number, number][] = [
   [-43.8, -69.2, 1.35],
   [58.8, -24.8, 1.18],
   [65.4, -34.7, 1.31],
-  [56.4, -46.8, 1.12],
-  [61.2, -55.6, 1.41],
-  [51.4, -65.5, 1.24],
-  [44.8, -68.2, 1.5],
   [-38.5, -72.1, 1.51],
   [-29.9, -74.5, 1.28],
   [-20.6, -70.3, 1.32],
-  [21.8, -72.6, 1.52],
-  [29.6, -75.2, 1.12],
-  [38.8, -72.3, 1.46],
 ]
 
 // 테두리 노점 거리 군집 사이의 소나무: 가게 뒤쪽 숲과 이어진다.
@@ -244,6 +238,7 @@ export function GardenTerrain() {
       >
         <meshStandardMaterial roughness={1} />
       </instancedMesh>
+      <CastleRiver />
       <GardenPines placements={pines} />
       <instancedMesh
         args={[shrubGeometry, undefined, shrubs.length]}

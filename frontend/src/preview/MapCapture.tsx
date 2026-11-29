@@ -11,7 +11,7 @@ import { Fuji } from '../scenes/Fuji'
 import { GardenTerrain } from '../scenes/GardenTerrain'
 import { Hills } from '../scenes/Hills'
 import { Japan } from '../scenes/Japan'
-import { FlowerBed, Ground, Village } from '../scenes/Landmarks'
+import { FlowerBed, Ground } from '../scenes/Landmarks'
 import { OnsenApproach } from '../scenes/OnsenApproach'
 import { OnsenTamago } from '../scenes/OnsenTamago'
 import { Sky } from '../scenes/Sky'
@@ -305,7 +305,6 @@ createRoot(document.getElementById('root')!).render(
       <FestivalRim />
       <Ground />
       <CourtyardLandmarks />
-      <Village />
       <Fuji />
       <Hills />
       <Castle />

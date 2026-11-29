@@ -26,14 +26,13 @@ public class WorldRooms {
             {-54, 54, -38, FRONT_LIMIT_Z},
             {-52, -44, -56.2, -38},
             {54, 60, -17, -11},
-            {60, 92, -22, -5},
+            {60, 75, -27, -3},
             // Castle: forecourt on the stone base, the entrance, and the ground-floor hall around the stair.
             {-67.29, -28.71, -69.34, -56.2},
             {-50, -46, -69.74, -69.24},
-            {-61.74, -41.4, -90.12, -69.68},
-            {-41.4, -34.26, -90.12, -87.7},
-            {-37, -34.26, -87.7, -69.68},
-            {-41.4, -37, -73.9, -69.68},
+            {-64.556, -39.2, -90.12, -69.68},
+            {-39.2, -35.2, -73.6, -69.68},
+            {-35.2, -31.444, -72.2, -69.68},
     };
 
     private final Map<Integer, Room> rooms = new LinkedHashMap<>();
@@ -240,6 +239,11 @@ public class WorldRooms {
         return false;
     }
 
+    private boolean canStep(Member member, double x, double z) {
+        return walkable(member.floor, x, z)
+                && !floors.crossesStairRail(member.floor, member.x, member.z, x, z);
+    }
+
     private boolean advance(Member member) {
         double dx = member.targetX - member.x;
         double dz = member.targetZ - member.z;
@@ -248,11 +252,11 @@ public class WorldRooms {
         double step = Math.min(1, 0.45 / distance);
         double x = member.x + dx * step;
         double z = member.z + dz * step;
-        if (!walkable(member.floor, x, z)) {
+        if (!canStep(member, x, z)) {
             // Slide along one axis before giving up so corners of the avenue are passable.
-            if (walkable(member.floor, x, member.z)) {
+            if (canStep(member, x, member.z)) {
                 z = member.z;
-            } else if (walkable(member.floor, member.x, z)) {
+            } else if (canStep(member, member.x, z)) {
                 x = member.x;
             } else {
                 member.targetX = member.x;

@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { DoubleSide, MeshStandardMaterial, PlaneGeometry } from 'three'
-import type { BufferGeometry, Group, PointLight } from 'three'
+import type { BufferGeometry, PointLight } from 'three'
 import { useFrame } from '@react-three/fiber'
 import { block, merge } from './castleBlocks'
 import {
@@ -9,10 +9,8 @@ import {
   CASTLE_TOWER,
   CASTLE_UPPER_Y,
   DECK_OUT,
-  HALL_X1,
   INNER_2F,
   INNER_STAIR,
-  UPPER_HOLE_Z,
 } from './castleLayout'
 import type { Segment } from './castleWalls'
 import { WallRun, fitSegments, useCastleMaterials } from './castleWalls'
@@ -24,15 +22,14 @@ const LX1 = INNER_2F.x1 - CASTLE_TOWER[0]
 const LZ0 = INNER_2F.z0 - CASTLE_TOWER[1]
 const LZ1 = INNER_2F.z1 - CASTLE_TOWER[1]
 const HEIGHT = tier.y1 - tier.y0 - 0.04
+const FLOOR_SURFACE_Y = 0.02
 /** 계단이 2층 바닥을 뚫는 자리(안쪽 계단 평면 기준). */
 const HOLE = {
   x0: INNER_STAIR[0] - CASTLE_TOWER[0],
   x1: INNER_STAIR[1] - CASTLE_TOWER[0],
-  z0: UPPER_HOLE_Z[0] - CASTLE_TOWER[1],
-  z1: UPPER_HOLE_Z[1] - CASTLE_TOWER[1],
+  z0: INNER_STAIR[2] - CASTLE_TOWER[1],
+  z1: INNER_STAIR[3] - CASTLE_TOWER[1],
 }
-/** 방과 계단 쪽 띠의 경계(2층 걷기 구역의 동쪽 끝). */
-const ROOM_X1 = HALL_X1 - CASTLE_TOWER[0]
 /** 낮은 탁자와 2층 점광 두 개의 위치. */
 const LAMPS: [number, number][] = [
   [-6, 0],
@@ -65,7 +62,7 @@ function floorPlane(
   return plane
 }
 
-/** 성 2층: 전망층. 남·동쪽은 쇼지로 열리고 붉은 난간 회랑이 ㄱ자로 돈다. */
+/** 성 2층 전망층과 남·동쪽의 붉은 난간 회랑. */
 export function CastleUpper() {
   const base = useCastleMaterials()
   // 바깥에서도 보이는 쇼지·소벽은 양면으로 그린다.
@@ -96,8 +93,6 @@ export function CastleUpper() {
       }),
     [],
   )
-  const lamps = useRef<(PointLight | null)[]>([])
-  const shojiWalls = useRef<Group>(null)
 
   const floor = useMemo(() => {
     const slab: BufferGeometry[] = [
@@ -106,13 +101,14 @@ export function CastleUpper() {
       block(HOLE.x1, HOLE.z0, LX1 + 0.3, HOLE.z1, -0.3, 0.3),
       block(HOLE.x0, HOLE.z1, LX1 + 0.3, LZ1 + 0.3, -0.3, 0.3),
     ]
-    // 계단 위 끝의 남쪽 띠는 다다미, 그 북쪽(계단 위 바닥)은 걸을 수 없는 마루
+    // 계단 위 끝의 북쪽 띠는 다다미, 남쪽은 난간 너머의 마루
     const tatami: BufferGeometry[] = [
-      floorPlane(LX0, LZ0, ROOM_X1, LZ1, 0.02, true),
-      floorPlane(ROOM_X1, HOLE.z1, LX1, LZ1, 0.02, true),
+      floorPlane(LX0, LZ0, HOLE.x0, LZ1, FLOOR_SURFACE_Y, true),
+      floorPlane(HOLE.x0, LZ0, LX1, HOLE.z0, FLOOR_SURFACE_Y, true),
     ]
     const board: BufferGeometry[] = [
-      floorPlane(ROOM_X1, LZ0, LX1, HOLE.z0, 0.02, false),
+      floorPlane(HOLE.x0, HOLE.z1, LX1, LZ1, FLOOR_SURFACE_Y, false),
+      floorPlane(HOLE.x1, HOLE.z0, LX1, HOLE.z1, FLOOR_SURFACE_Y, false),
     ]
     // 남·동쪽 회랑 바닥과 받침 보
     const deck: BufferGeometry[] = [
@@ -120,8 +116,15 @@ export function CastleUpper() {
       block(LX1, LZ0, BALCONY_X, LZ1, -0.25, 0.25),
     ]
     const deckTop = [
-      floorPlane(-BALCONY_X, LZ1, BALCONY_X, LZ1 + DECK_OUT, 0.01, false),
-      floorPlane(LX1, LZ0, BALCONY_X, LZ1, 0.01, false),
+      floorPlane(
+        -BALCONY_X,
+        LZ1,
+        BALCONY_X,
+        LZ1 + DECK_OUT,
+        FLOOR_SURFACE_Y,
+        false,
+      ),
+      floorPlane(LX1, LZ0, BALCONY_X, LZ1, FLOOR_SURFACE_Y, false),
     ]
     const corbels: BufferGeometry[] = []
     for (let x = -BALCONY_X + 0.6; x < BALCONY_X; x += 1.4) {
@@ -170,8 +173,11 @@ export function CastleUpper() {
     const east = BALCONY_X - 0.08
     run([-BALCONY_X + 0.08, south], [east, south])
     run([east, south], [east, LZ0])
-    // 계단 위 바닥 옆 낮은 난간
-    run([ROOM_X1 + 0.05, LZ0 + 0.1], [ROOM_X1 + 0.05, HOLE.z1 - 0.05])
+    // 착지 공간 양옆은 열고 계단 개구부 둘레에는 난간을 둔다.
+    const stairRailStart = HOLE.z0 + 0.6
+    run([HOLE.x0, stairRailStart], [HOLE.x0, HOLE.z1])
+    run([HOLE.x1, stairRailStart], [HOLE.x1, HOLE.z1])
+    run([HOLE.x0, HOLE.z1], [HOLE.x1, HOLE.z1])
     return { posts: merge(posts), bars: merge(bars) }
   }, [])
 
@@ -209,28 +215,6 @@ export function CastleUpper() {
       ]),
     [],
   )
-  // 남·동쪽은 가운데 소벽 한 칸을 두고 양쪽을 쇼지로 채운다.
-  const shojiWithPier = (total: number): Segment[] => {
-    const pier = 4.4
-    const side = (total - pier) / 2
-    return [
-      ...fitSegments(side, [{ kind: 'shoji' }], 2),
-      { w: pier, kind: 'plaster' },
-      ...fitSegments(side, [{ kind: 'shoji' }], 2),
-    ]
-  }
-  const south: Segment[] = useMemo(() => shojiWithPier(LX1 - LX0), [])
-  const east: Segment[] = useMemo(() => shojiWithPier(LZ1 - LZ0), [])
-
-  useFrame(() => {
-    // 회랑에서는 쇼지 벽을 숨겨, 방 쪽에 놓인 카메라가 바깥 전망을 가리지 않게 한다.
-    if (shojiWalls.current) shojiWalls.current.visible = castleView.mode !== 3
-    const target = castleView.mode >= 2 ? 24 : 0
-    lamps.current.forEach((light) => {
-      if (light) light.intensity += (target - light.intensity) * 0.12
-    })
-  })
-
   return (
     <group position={[CASTLE_TOWER[0], CASTLE_UPPER_Y, CASTLE_TOWER[1]]}>
       <mesh geometry={floor.slab}>
@@ -267,15 +251,6 @@ export function CastleUpper() {
       <group position={[LX0, 0, LZ1]} rotation-y={Math.PI / 2}>
         <WallRun segments={west} height={HEIGHT} mats={mats} />
       </group>
-      <group ref={shojiWalls}>
-        <group position={[LX1, 0, LZ1]} rotation-y={Math.PI}>
-          <WallRun segments={south} height={HEIGHT} mats={mats} />
-        </group>
-        <group position={[LX1, 0, LZ0]} rotation-y={-Math.PI / 2}>
-          <WallRun segments={east} height={HEIGHT} mats={mats} />
-        </group>
-      </group>
-
       {/* 낮은 탁자와 방석 */}
       <group position={[-2.2, 0, 0.6]}>
         <mesh position-y={0.2}>
@@ -297,7 +272,20 @@ export function CastleUpper() {
           </mesh>
         ))}
       </group>
+    </group>
+  )
+}
 
+export function CastleUpperLights() {
+  const lamps = useRef<(PointLight | null)[]>([])
+  useFrame(() => {
+    const target = castleView.mode === 2 || castleView.onStair ? 14 : 0
+    lamps.current.forEach((light) => {
+      if (light) light.intensity += (target - light.intensity) * 0.12
+    })
+  })
+  return (
+    <group position={[CASTLE_TOWER[0], CASTLE_UPPER_Y, CASTLE_TOWER[1]]}>
       {LAMPS.map(([x, z], index) => (
         <pointLight
           key={index}

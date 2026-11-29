@@ -1,3 +1,5 @@
+import { useFrame } from '@react-three/fiber'
+import { castleView } from './castleView'
 import { Environment, useEnvironment } from '@react-three/drei'
 import { useMemo } from 'react'
 import { BackSide } from 'three'
@@ -61,6 +63,11 @@ export function Sky() {
     }),
     [panorama],
   )
+
+  useFrame(({ scene }) => {
+    scene.environmentIntensity =
+      castleView.mode === 1 ? 0 : ENVIRONMENT_INTENSITY
+  })
 
   return (
     <>

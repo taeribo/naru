@@ -16,19 +16,19 @@ record Floors(double[] stair, double[] lowerLanding, double[] upperLanding, List
     static final Floors NONE = new Floors(null, null, null, List.of());
 
     /**
-     * The castle: a straight stair climbing south along the east side of the ground-floor hall (its
-     * foot is in the north-east corner), and the upper hall with its south and east balcony.
+     * The castle: a straight stair climbing north from the right of the ground-floor entrance, and the upper hall with its south and east balcony.
      * Mirrors castleLayout.ts and terrain.ts.
      */
     static final Floors CASTLE = new Floors(
-            new double[] {-40.8, -37.4, -89.8, -74.5},
-            new double[] {-40.8, -37.4, -89.8, -89.2},
-            new double[] {-40.8, -37.4, -75.1, -74.5},
+            new double[] {-38.6, -35.2, -85.7, -72.2},
+            new double[] {-38.6, -35.2, -72.8, -72.2},
+            new double[] {-38.6, -35.2, -85.7, -85.1},
             List.of(
-                    new double[] {-58.7, -41.4, -87.96, -71.84},
-                    new double[] {-41.4, -37.3, -74.5, -71.84},
-                    new double[] {-61, -35, -71.84, -68.84},
-                    new double[] {-37.3, -35, -87.96, -71.84}));
+                    new double[] {-60.9, -38.6, -87.96, -71.84},
+                    new double[] {-38.6, -35.2, -87.96, -85.1},
+                    new double[] {-38.6, -35.2, -72.2, -71.84},
+                    new double[] {-63.2, -32.8, -71.84, -68.84},
+                    new double[] {-35.2, -32.8, -87.96, -71.84}));
 
     boolean enabled() {
         return stair != null;
@@ -37,6 +37,16 @@ record Floors(double[] stair, double[] lowerLanding, double[] upperLanding, List
     boolean walkable(int floor, double x, double z) {
         if (enabled() && inside(stair, x, z)) return true;
         return floor == UPPER && upperAreas.stream().anyMatch(area -> inside(area, x, z));
+    }
+
+    boolean crossesStairRail(int floor, double fromX, double fromZ, double toX, double toZ) {
+        if (!enabled() || floor != UPPER) return false;
+        boolean fromFlight = inside(stair, fromX, fromZ) && !inside(upperLanding, fromX, fromZ);
+        boolean toFlight = inside(stair, toX, toZ) && !inside(upperLanding, toX, toZ);
+        if (fromFlight == toFlight) return false;
+        return toFlight
+                ? !inside(upperLanding, fromX, fromZ)
+                : !inside(upperLanding, toX, toZ);
     }
 
     /** The floor a visitor standing at (x, z) is on after stepping there from {@code floor}. */

@@ -66,7 +66,7 @@ const PLACES: Place[] = [
   { name: '운세뽑기', sub: '오미쿠지', photo: 'fortune', x: -24, z: 5, r: 5 },
   { name: '소원패', sub: '에마 걸이', photo: 'wish', x: -31, z: -17, r: 5 },
   { name: '종울리기', sub: '종각', photo: 'bell', x: 24, z: 6, r: 5.5 },
-  { name: '온천', sub: '노천탕', photo: 'onsen', x: 34, z: -14, r: 7 },
+  { name: '온천', sub: '노천탕', photo: 'onsen', x: 68, z: -16, r: 7 },
   {
     name: '온천 달걀',
     sub: '우물과 쉼터',

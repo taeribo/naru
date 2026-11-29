@@ -14,7 +14,7 @@ import {
   loadWalkableMap,
   planRoute,
 } from '../scenes/navigation'
-import { MAP_BOUNDS, ZONES } from '../scenes/terrain'
+import { MAP_BOUNDS, ONSEN_ENTRY_APPROACH, ZONES } from '../scenes/terrain'
 import { ZONE_LABELS } from '../scenes/Zones'
 import type { ZoneId } from '../scenes/Zones'
 import './app.css'
@@ -111,12 +111,16 @@ export function App() {
 
   function moveToZone(zone: ZoneId) {
     if (world.status !== 'joined' || !ownPlayer || panel) return
+    if (zone === 'rest') {
+      walkTo(ONSEN_ENTRY_APPROACH.x, ONSEN_ENTRY_APPROACH.z)
+      return
+    }
     const [x, z] = ZONES[zone]
-    walkTo(x, z + (zone === 'rest' ? 2.5 : 4.5))
+    walkTo(x, z + 4.5)
   }
 
   function visitRestArea() {
-    walkTo(ZONES.rest[0], ZONES.rest[1] + 2.5)
+    walkTo(ONSEN_ENTRY_APPROACH.x, ONSEN_ENTRY_APPROACH.z)
     setPanel(null)
   }
 
@@ -137,10 +141,13 @@ export function App() {
       { x: dx * 0.5, z: dz * 0.5 },
       { x: dx, z: 0 },
       { x: 0, z: dz },
+      { x: dx * 0.2, z: dz * 0.2 },
+      { x: dx * 0.2, z: 0 },
+      { x: 0, z: dz * 0.2 },
     ]
     route.current = []
     for (const step of tries) {
-      if (Math.hypot(step.x, step.z) < 0.2) continue
+      if (Math.hypot(step.x, step.z) < 0.1) continue
       const target = {
         x: clampX(ownPlayer.x + step.x),
         z: clampZ(ownPlayer.z + step.z),

@@ -3,7 +3,15 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef, useState } from 'react'
 import type { Group } from 'three'
 import type { WorldPlayer } from '../services/world'
-import { CASTLE_FLOOR_Y, CASTLE_UPPER_Y } from './castleLayout'
+import {
+  BALCONY_X,
+  BASE_TOP,
+  CASTLE_FLOOR_Y,
+  CASTLE_TOWER,
+  CASTLE_UPPER_Y,
+  DECK_OUT,
+  INNER_2F,
+} from './castleLayout'
 import { castleView } from './castleView'
 import {
   MAP_BOUNDS,
@@ -129,14 +137,26 @@ function Visitor({
  * 클릭을 받는 보이지 않는 바닥들. 높이가 다른 바닥(온천 테라스, 성 기단·1층, 2층)마다 한 장씩 깔아
  * 위에서 내려다본 클릭이 실제 바닥 위치에 닿게 한다. 가까운 바닥이 먼저 받는다.
  */
-const CLICK_LEVELS: { rect: Rect; y: number }[] = [
+const CLICK_LEVELS: { rect: Rect; y: number; upper?: boolean }[] = [
   {
     rect: [MAP_BOUNDS.minX, MAP_BOUNDS.maxX, MAP_BOUNDS.minZ, MAP_BOUNDS.maxZ],
     y: 0.015,
   },
   { rect: ONSEN_TERRACE, y: ONSEN_HEIGHT + 0.015 },
-  { rect: [-57.6, -38.4, -72.44, -53.16], y: CASTLE_FLOOR_Y + 0.015 },
-  { rect: [-55, -41, -69.2, -59.3], y: CASTLE_UPPER_Y + 0.015 },
+  {
+    rect: [BASE_TOP.x0, BASE_TOP.x1, BASE_TOP.z0, BASE_TOP.z1],
+    y: CASTLE_FLOOR_Y + 0.015,
+  },
+  {
+    rect: [
+      CASTLE_TOWER[0] - BALCONY_X,
+      CASTLE_TOWER[0] + BALCONY_X,
+      INNER_2F.z0,
+      INNER_2F.z1 + DECK_OUT,
+    ],
+    y: CASTLE_UPPER_Y + 0.015,
+    upper: true,
+  },
 ]
 
 export function PlazaVisitors({
@@ -158,7 +178,8 @@ export function PlazaVisitors({
   return (
     <>
       {ownId !== null &&
-        CLICK_LEVELS.map(({ rect, y }, index) => {
+        CLICK_LEVELS.map(({ rect, y, upper }, index) => {
+          if (upper && ownFloor === 0) return null
           const [x0, x1, z0, z1] = rect
           return (
             <mesh

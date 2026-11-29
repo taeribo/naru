@@ -1,4 +1,14 @@
 import { Castle } from './Castle'
+import {
+  BALCONY_X,
+  CASTLE_FLOOR_Y,
+  CASTLE_TIER_BOXES,
+  CASTLE_TOWER,
+  CASTLE_UPPER_Y,
+  DECK_OUT,
+  INNER_1F,
+  INNER_2F,
+} from './castleLayout'
 import { CherryPetals } from './CherryPetals'
 import { castleView } from './castleView'
 import { CherryFence } from './CherryFence'
@@ -7,7 +17,7 @@ import { EntranceArchitecture } from './EntranceArchitecture'
 import { CourtyardLandmarks } from './CourtyardLandmarks'
 import { Avenue } from './Avenue'
 import { OnsenCompound } from './OnsenCompound'
-import { FlowerBed, Ground, Village } from './Landmarks'
+import { FlowerBed, Ground } from './Landmarks'
 import { Fuji } from './Fuji'
 import { GardenTerrain } from './GardenTerrain'
 import { Hills } from './Hills'
@@ -29,8 +39,8 @@ import type { ZoneId } from './Zones'
 import type { WorldPlayer } from '../services/world'
 import { OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useRef, useState } from 'react'
-import { PerspectiveCamera } from 'three'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Box3, PerspectiveCamera, Ray, Vector3 } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 
 const PLAZA_TREE_SCALE = 1.9
@@ -43,6 +53,36 @@ const CAMERA_MIN = 4.2
 const CAMERA_FIRST_PERSON = 0.45
 const CAMERA_INDOOR_MAX = 5.4
 const CAMERA_INDOOR_DROP = 1.7
+const CAMERA_WALL_MARGIN = 0.25
+const GROUND_CAMERA_BOUNDS = new Box3(
+  new Vector3(
+    INNER_1F.x0 + CAMERA_WALL_MARGIN,
+    CASTLE_FLOOR_Y + CAMERA_WALL_MARGIN,
+    INNER_1F.z0 + CAMERA_WALL_MARGIN,
+  ),
+  new Vector3(
+    INNER_1F.x1 - CAMERA_WALL_MARGIN,
+    CASTLE_TIER_BOXES[0].y1 - 0.65,
+    INNER_1F.z1 - CAMERA_WALL_MARGIN,
+  ),
+)
+
+const UPPER_CAMERA_BOUNDS = new Box3(
+  new Vector3(
+    INNER_2F.x0 + CAMERA_WALL_MARGIN,
+    CASTLE_UPPER_Y + CAMERA_WALL_MARGIN,
+    INNER_2F.z0 + CAMERA_WALL_MARGIN,
+  ),
+  new Vector3(
+    INNER_2F.x1 - CAMERA_WALL_MARGIN,
+    CASTLE_TIER_BOXES[1].y1 - CAMERA_WALL_MARGIN,
+    INNER_2F.z1 - CAMERA_WALL_MARGIN,
+  ),
+)
+const BALCONY_CAMERA_BOUNDS = UPPER_CAMERA_BOUNDS.clone()
+BALCONY_CAMERA_BOUNDS.min.x = CASTLE_TOWER[0] - BALCONY_X + CAMERA_WALL_MARGIN
+BALCONY_CAMERA_BOUNDS.max.x = CASTLE_TOWER[0] + BALCONY_X - CAMERA_WALL_MARGIN
+BALCONY_CAMERA_BOUNDS.max.z = INNER_2F.z1 + DECK_OUT - CAMERA_WALL_MARGIN
 
 const PLAZA_CAMERA = {
   position: [0, CAMERA_HEIGHT, ENTRY_POSITION[2] + CAMERA_DISTANCE] as [
@@ -67,11 +107,24 @@ function VisitorCamera({
   visitor: WorldPlayer | undefined
   onBearing: (bearing: number) => void
 }) {
+  const viewCamera = useThree((state) => state.camera)
+  const orbitCamera = useMemo(() => viewCamera.clone(), [viewCamera])
   const controls = useRef<OrbitControlsImpl>(null)
   const followed = useRef<{ x: number; y: number; z: number } | null>(null)
   const lowered = useRef(0)
+  const wallClip = useMemo(
+    () => ({
+      bounds: GROUND_CAMERA_BOUNDS.clone(),
+      ray: new Ray(),
+      hit: new Vector3(),
+      gaze: new Vector3(),
+    }),
+    [],
+  )
 
-  useFrame(({ camera }, delta) => {
+  useFrame((_, delta) => {
+    const camera = orbitCamera
+    const mode = castleView.mode
     const orbit = controls.current
     if (!visitor || !orbit) return
     const anchor = (followed.current ??= {
@@ -93,18 +146,15 @@ function VisitorCamera({
     camera.position.z += dz
     orbit.target.x += dx
     orbit.target.z += dz
-    // 성 안(회랑 포함)에서는 카메라를 눈높이로 낮춰 천장 장식과 란마 아래에서 본다.
-    const mode = castleView.mode
-    const wanted = mode === 0 ? 0 : -CAMERA_INDOOR_DROP
+    const indoor = mode === 1 || mode === 2
+    const wanted = indoor ? -CAMERA_INDOOR_DROP : 0
     const drop = (wanted - lowered.current) * blend
     lowered.current += drop
     camera.position.y += drop
     orbit.target.y += drop
-    // 성 안에서는 카메라를 방 안에 가까이 붙인다(벽 밖으로 빠지지 않게).
-    // 회랑은 바깥을 보는 자리라 멀리까지, 가까이는 1인칭에 가깝게 다가갈 수 있다.
-    const limit = mode === 0 || mode === 3 ? CAMERA_MAX : CAMERA_INDOOR_MAX
+    const limit = indoor ? CAMERA_INDOOR_MAX : CAMERA_MAX
     orbit.maxDistance = limit
-    orbit.minDistance = mode >= 2 ? CAMERA_FIRST_PERSON : CAMERA_MIN
+    orbit.minDistance = mode !== 0 ? CAMERA_FIRST_PERSON : CAMERA_MIN
     const distance = camera.position.distanceTo(orbit.target)
     if (distance > limit + 0.05) {
       const pull = (distance - limit) * blend
@@ -112,13 +162,49 @@ function VisitorCamera({
       camera.position.setLength(distance - pull)
       camera.position.add(orbit.target)
     }
-    castleView.firstPerson =
-      mode >= 2 && camera.position.distanceTo(orbit.target) < 1.6
+    viewCamera.position.copy(camera.position)
+    viewCamera.quaternion.copy(camera.quaternion)
+    if (mode !== 0) {
+      const { bounds, ray, hit, gaze } = wallClip
+      bounds.copy(
+        mode === 1
+          ? GROUND_CAMERA_BOUNDS
+          : mode === 2
+            ? UPPER_CAMERA_BOUNDS
+            : BALCONY_CAMERA_BOUNDS,
+      )
+      if (mode === 1 && castleView.onStair)
+        bounds.max.y = UPPER_CAMERA_BOUNDS.max.y
+      if (mode === 3 && camera.position.z < INNER_2F.z1) {
+        bounds.min.x = UPPER_CAMERA_BOUNDS.min.x
+      }
+      bounds.clampPoint(orbit.target, gaze)
+      ray.origin.copy(gaze)
+      ray.direction.subVectors(camera.position, gaze)
+      const reach = ray.direction.length()
+      if (reach > 0.001) {
+        ray.direction.divideScalar(reach)
+        const exit = ray.intersectBox(bounds, hit)
+        const offset = Math.min(reach, exit ? gaze.distanceTo(exit) : 0, limit)
+        viewCamera.position.copy(gaze).addScaledVector(ray.direction, offset)
+        if (offset > 0.001) viewCamera.lookAt(gaze)
+      } else {
+        viewCamera.position.copy(gaze)
+      }
+      castleView.firstPerson =
+        Math.hypot(
+          viewCamera.position.x - anchor.x,
+          viewCamera.position.z - anchor.z,
+        ) < 1.15
+    } else {
+      castleView.firstPerson = false
+    }
   })
 
   return (
     <OrbitControls
       ref={controls}
+      camera={orbitCamera}
       target={CAMERA_TARGET}
       onChange={(event) => {
         if (event) onBearing(event.target.getAzimuthalAngle())
@@ -322,18 +408,10 @@ export function PlazaScene({
         <Avenue />
         <OnsenCompound />
         <CourtyardLandmarks />
-        <Village />
         <Fuji />
         <Hills />
-        <Castle visitor={visitor} />
         <Japan />
         <Zones onSelect={onOpenZone} visitor={visitor} />
-        <PlazaVisitors
-          players={world.players}
-          ownId={world.id}
-          onMove={world.move}
-          snack={snack}
-        />
         <group position={CHERRY_POSITION}>
           <group scale={PLAZA_TREE_SCALE / 1.3}>
             <FlowerBed />
@@ -344,6 +422,13 @@ export function PlazaScene({
             <CherryPetals />
           </group>
         </group>
+        <Castle visitor={visitor} />
+        <PlazaVisitors
+          players={world.players}
+          ownId={world.id}
+          onMove={world.move}
+          snack={snack}
+        />
       </Suspense>
       <VisitorCamera visitor={visitor} onBearing={onCameraBearing} />
     </Canvas>
