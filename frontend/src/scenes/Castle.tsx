@@ -1,180 +1,420 @@
-import { roofSnow, snowProgramKey } from './snow'
+import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef } from 'react'
+import type { Ref } from 'react'
+import {
+  BackSide,
+  BoxGeometry,
+  DoubleSide,
+  FrontSide,
+  MeshStandardMaterial,
+} from 'three'
+import type { BufferGeometry, Group, Mesh } from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { GardenPines } from './GardenPines'
 import type { PinePlacement } from './GardenPines'
-import { useSurface } from './surfaces'
-import { useMemo } from 'react'
-import { DoubleSide } from 'three'
+import { CastleApproach } from './CastleApproach'
+import { CastleInterior } from './CastleInterior'
+import { CastleUpper } from './CastleUpper'
+import {
+  CASTLE_BASE_CENTER,
+  CASTLE_FLOOR_Y,
+  CASTLE_SCALE,
+  CASTLE_TIER_BOXES,
+  CASTLE_TOP_Y,
+  CASTLE_TOWER,
+  DOOR_HEIGHT,
+  DOOR_WIDTH,
+  INNER_1F,
+  INNER_2F,
+  INNER_STAIR,
+  WALL_1F,
+  WALL_2F,
+} from './castleLayout'
+import type { TierBox } from './castleLayout'
+import { castleView } from './castleView'
 import { roofGeometry } from './shapes'
+import { roofSnow, snowProgramKey } from './snow'
+import { useSurface } from './surfaces'
+import { inRect } from './terrain'
+import type { WorldPlayer } from '../services/world'
 import {
   getCastleGlowTexture,
   getCastleSignTexture,
   getCastleWallTexture,
 } from './textures'
 
-// 광장 북서쪽(입구에서 왼쪽 약 24°). 참배길 끝(z -50)에 돌담 앞면이 닿도록 앉힌다. 정면은 +z(광장) 쪽이다.
-export const CASTLE_POSITION: [number, number] = [-48, -62.8]
+/** 기단 중심. 광장 쪽 앞면이 참배길 끝에 닿는다. 정면은 +z(광장) 쪽이다. */
+export const CASTLE_POSITION: [number, number] = [
+  CASTLE_BASE_CENTER[0],
+  CASTLE_BASE_CENTER[1],
+]
 
 const GOLD = '#e8b84a'
 const ROOF_TINT = '#90949b'
+/** 원래 모델 단위로 잡은 돌담(이시가키) 높이. 월드 높이가 CASTLE_FLOOR_Y가 된다. */
+const STONE_BASE = CASTLE_FLOOR_Y / CASTLE_SCALE
 
-// 아래에서 위로 쌓이는 층: 벽 크기와 높이.
-const TIERS = [
-  { width: 16, depth: 12, height: 5.5 },
-  { width: 12.5, depth: 9.5, height: 4.5 },
-  { width: 9.5, depth: 7.5, height: 4 },
-  { width: 6.5, depth: 5.5, height: 3.6 },
-]
-const CASTLE_SCALE = 0.88
-/** 돌담(기단)의 월드 높이가 5m가 되도록 그룹 스케일을 나눈다. */
-const STONE_BASE = 5 / CASTLE_SCALE
+/** 이 거리 안에 있을 때만 1층 실내를 그린다(m). */
+const INTERIOR_DRAW_RANGE = 75
 
 const castlePines: PinePlacement[] = [
-  [[-15, 0, 9], 1.05],
-  [[16, 0, 8], 1.2],
-  [[-18, 0, -2], 0.88],
+  [[-30, 0, 18], 1.05],
+  [[32, 0, 16], 1.2],
+  [[-36, 0, -4], 0.88],
 ]
 
-/** 흰 회반죽 벽, 검은 기와, 금 장식의 일본 성(천수각). */
-export function Castle() {
+const [TX, TZ] = CASTLE_TOWER
+
+/**
+ * 벽 상자 하나. 텍스처는 벽 전체 면 기준으로 이어지게 UV를 다시 계산한다
+ * (벽을 여러 조각으로 나눠도 창 무늬가 어긋나지 않는다).
+ */
+function wallBlock(
+  box: TierBox,
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  y0: number,
+  y1: number,
+) {
+  const geometry = new BoxGeometry(x1 - x0, y1 - y0, z1 - z0)
+  geometry.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+  const position = geometry.attributes.position
+  const normal = geometry.attributes.normal
+  const uv = geometry.attributes.uv
+  for (let index = 0; index < position.count; index += 1) {
+    const x = position.getX(index)
+    const y = position.getY(index)
+    const z = position.getZ(index)
+    const v = (y - box.y0) / (box.y1 - box.y0)
+    if (Math.abs(normal.getZ(index)) > 0.5) {
+      uv.setXY(index, (x - box.x0) / box.width, v)
+    } else if (Math.abs(normal.getX(index)) > 0.5) {
+      uv.setXY(index, (z - box.z0) / box.depth, v)
+    } else {
+      uv.setXY(index, (x - box.x0) / box.width, (z - box.z0) / box.depth)
+    }
+  }
+  return geometry
+}
+
+/** 1층 벽: 현관 문 자리가 뚫려 있다. */
+function groundWalls() {
+  const box = CASTLE_TIER_BOXES[0]
+  const doorLeft = TX - DOOR_WIDTH / 2
+  const doorRight = TX + DOOR_WIDTH / 2
+  const front = box.z1 - WALL_1F
+  const parts: BufferGeometry[] = [
+    wallBlock(box, box.x0, box.z0, box.x1, box.z0 + WALL_1F, box.y0, box.y1),
+    wallBlock(box, box.x0, front, doorLeft, box.z1, box.y0, box.y1),
+    wallBlock(box, doorRight, front, box.x1, box.z1, box.y0, box.y1),
+    wallBlock(
+      box,
+      doorLeft,
+      front,
+      doorRight,
+      box.z1,
+      box.y0 + DOOR_HEIGHT,
+      box.y1,
+    ),
+    wallBlock(
+      box,
+      box.x0,
+      box.z0 + WALL_1F,
+      box.x0 + WALL_1F,
+      front,
+      box.y0,
+      box.y1,
+    ),
+    wallBlock(
+      box,
+      box.x1 - WALL_1F,
+      box.z0 + WALL_1F,
+      box.x1,
+      front,
+      box.y0,
+      box.y1,
+    ),
+  ]
+  return mergeGeometries(parts)
+}
+
+/** 2층 벽: 북·서쪽만 회벽이고 남·동쪽은 CastleUpper의 쇼지가 맡는다. */
+function upperWalls() {
+  const box = CASTLE_TIER_BOXES[1]
+  return mergeGeometries([
+    wallBlock(box, box.x0, box.z0, box.x1, box.z0 + WALL_2F, box.y0, box.y1),
+    wallBlock(
+      box,
+      box.x0,
+      box.z0 + WALL_2F,
+      box.x0 + WALL_2F,
+      box.z1 - WALL_2F,
+      box.y0,
+      box.y1,
+    ),
+  ])
+}
+
+function upperCorners() {
+  const box = CASTLE_TIER_BOXES[1]
+  const s = 0.3
+  const post = (x: number, z: number) => {
+    const geometry = new BoxGeometry(s, box.y1 - box.y0, s)
+    geometry.translate(x, (box.y0 + box.y1) / 2, z)
+    return geometry
+  }
+  return mergeGeometries([
+    post(box.x1 - s / 2, box.z1 - s / 2),
+    post(box.x1 - s / 2, box.z0 + s / 2),
+    post(box.x0 + s / 2, box.z1 - s / 2),
+  ])
+}
+
+function viewModeOf(visitor: WorldPlayer | undefined): 0 | 1 | 2 | 3 {
+  if (!visitor) return 0
+  if (visitor.floor > 0) {
+    // 계단 위는 방 안, 2층 방 바깥(남·동쪽 회랑)은 전망 모드다.
+    if (inRect(visitor.x, visitor.z, INNER_STAIR)) return 2
+    const room = inRect(visitor.x, visitor.z, [
+      INNER_2F.x0 - 0.1,
+      INNER_2F.x1 + 0.1,
+      INNER_2F.z0 - 0.1,
+      INNER_2F.z1 + 0.1,
+    ])
+    return room ? 2 : 3
+  }
+  const inside = inRect(visitor.x, visitor.z, [
+    INNER_1F.x0 - 0.2,
+    INNER_1F.x1 + 0.2,
+    INNER_1F.z0 - 0.1,
+    INNER_1F.z1 + 0.05,
+  ])
+  return inside ? 1 : 0
+}
+
+/**
+ * 흰 회반죽 벽, 검은 기와, 금 장식의 일본 성(천수각). 1층 대청과 2층 전망층은 걸어 들어갈 수 있다.
+ * visitor가 성 안에 있으면 안쪽에서만 보이는 벽과 위층 숨김(절개)으로 카메라가 막히지 않게 한다.
+ */
+export function Castle({ visitor }: { visitor?: WorldPlayer }) {
   const wall = useMemo(getCastleWallTexture, [])
   const glow = useMemo(getCastleGlowTexture, [])
   const roofSurface = useSurface('roof')
   const sign = useMemo(getCastleSignTexture, [])
 
-  const layout = useMemo(() => {
-    let base = STONE_BASE
-    return TIERS.map((tier) => {
-      const entry = {
-        ...tier,
-        base,
-        roof: roofGeometry(
-          (tier.width + 6) / 2,
-          (tier.depth + 6) / 2,
-          2.3,
-          0.7,
+  const wallMaterial = useMemo(
+    () =>
+      new MeshStandardMaterial({
+        map: wall,
+        emissiveMap: glow,
+        emissive: '#ffffff',
+        emissiveIntensity: 1.1,
+        roughness: 1,
+        side: FrontSide,
+      }),
+    [wall, glow],
+  )
+  const solidMaterial = useMemo(
+    () =>
+      new MeshStandardMaterial({
+        map: wall,
+        emissiveMap: glow,
+        emissive: '#ffffff',
+        emissiveIntensity: 1.1,
+        roughness: 1,
+      }),
+    [wall, glow],
+  )
+  const walls0 = useMemo(groundWalls, [])
+  const walls1 = useMemo(upperWalls, [])
+  const corners1 = useMemo(upperCorners, [])
+  const roofs = useMemo(
+    () =>
+      CASTLE_TIER_BOXES.map((box) =>
+        roofGeometry(
+          box.roofHalfWidth / CASTLE_SCALE,
+          box.roofHalfDepth / CASTLE_SCALE,
+          3.2,
+          0.9,
         ),
-      }
-      base += tier.height + 1.5
-      return entry
-    })
-  }, [])
-  const top = layout[layout.length - 1]
-  const topY = top.base + top.height + 2.6
+      ),
+    [],
+  )
 
-  return (
-    <group
-      position={[CASTLE_POSITION[0], 0, CASTLE_POSITION[1]]}
+  const roof0 = useRef<Mesh>(null)
+  const roof1 = useRef<Mesh>(null)
+  const upper = useRef<Group>(null)
+  const crown = useRef<Group>(null)
+  const interior = useRef<Group>(null)
+  const visitorRef = useRef(visitor)
+  visitorRef.current = visitor
+  const sideRef = useRef<0 | 1>(0)
+
+  useFrame(() => {
+    const mode = viewModeOf(visitorRef.current)
+    castleView.mode = mode
+    // 멀리서는 열린 현관 틈으로만 보이는 1층 실내를 그리지 않는다.
+    const v = visitorRef.current
+    const near =
+      !v ||
+      Math.hypot(v.x - CASTLE_POSITION[0], v.z - CASTLE_POSITION[1]) <
+        INTERIOR_DRAW_RANGE
+    if (interior.current) interior.current.visible = mode > 0 || near
+    if (roof0.current) roof0.current.visible = mode !== 1
+    if (upper.current) upper.current.visible = mode !== 1
+    if (roof1.current) roof1.current.visible = mode === 0
+    if (crown.current) crown.current.visible = mode === 0
+    // 안에 있을 때는 벽 안쪽 면만 그려, 벽 밖에 놓인 카메라가 벽에 막히지 않는다.
+    const side = mode === 0 ? 0 : 1
+    if (side !== sideRef.current) {
+      sideRef.current = side
+      wallMaterial.side = side ? BackSide : FrontSide
+      wallMaterial.needsUpdate = true
+    }
+  })
+
+  const [t0, t1, t2, t3] = CASTLE_TIER_BOXES
+  const roofMaterial = (
+    <meshStandardMaterial
+      onBeforeCompile={roofSnow}
+      customProgramCacheKey={snowProgramKey}
+      {...roofSurface}
+      color={ROOF_TINT}
+      roughness={0.7}
+      side={DoubleSide}
+    />
+  )
+  const beam = (box: TierBox) => (
+    <mesh
+      position={[TX, box.y1 + 0.05 * CASTLE_SCALE, TZ]}
       scale={CASTLE_SCALE}
     >
+      <boxGeometry
+        args={[
+          box.width / CASTLE_SCALE + 0.5,
+          0.22,
+          box.depth / CASTLE_SCALE + 0.5,
+        ]}
+      />
+      <meshStandardMaterial color="#23232c" />
+    </mesh>
+  )
+  const solidTier = (box: TierBox) => (
+    <mesh position={[TX, (box.y0 + box.y1) / 2, TZ]}>
+      <boxGeometry args={[box.width, box.y1 - box.y0, box.depth]} />
+      <primitive object={solidMaterial} attach="material" />
+    </mesh>
+  )
+  const roofAt = (box: TierBox, index: number, ref?: Ref<Mesh>) => (
+    <mesh
+      ref={ref}
+      geometry={roofs[index]}
+      position={[TX, box.y1 - 0.1 * CASTLE_SCALE, TZ]}
+      scale={CASTLE_SCALE}
+    >
+      {roofMaterial}
+    </mesh>
+  )
+  const topY = CASTLE_TOP_Y
+
+  return (
+    <group>
       {/* 돌담(이시가키): 아래가 넓은 사각뿔대 */}
-      <mesh position-y={STONE_BASE / 2} rotation-y={Math.PI / 4}>
-        <cylinderGeometry args={[15.5, 20.5, STONE_BASE, 4]} />
-        <meshStandardMaterial color="#8d869c" roughness={1} />
-      </mesh>
-      {layout.map(({ width, depth, height, base, roof }, index) => (
-        <group key={index}>
-          <mesh position-y={base + height / 2}>
-            <boxGeometry args={[width, height, depth]} />
-            <meshStandardMaterial
-              map={wall}
-              emissiveMap={glow}
-              emissive="#ffffff"
-              emissiveIntensity={1.1}
-              roughness={1}
-            />
-          </mesh>
-          <mesh geometry={roof} position-y={base + height - 0.1}>
-            <meshStandardMaterial
-              onBeforeCompile={roofSnow}
-              customProgramCacheKey={snowProgramKey}
-              {...roofSurface}
-              color={ROOF_TINT}
-              roughness={0.7}
-              side={DoubleSide}
-            />
-          </mesh>
-          <mesh position-y={base + height + 0.05}>
-            <boxGeometry args={[width + 0.5, 0.22, depth + 0.5]} />
-            <meshStandardMaterial color="#23232c" />
-          </mesh>
-        </group>
-      ))}
-      {/* 정면 지붕(카라하후) · 현관 · 간판 */}
-      <mesh
-        geometry={layout[0].roof}
-        position={[0, STONE_BASE + 2.8, 6.4]}
-        scale={[0.4, 0.5, 0.28]}
+      <group
+        position={[CASTLE_POSITION[0], 0, CASTLE_POSITION[1]]}
+        scale={CASTLE_SCALE}
       >
-        <meshStandardMaterial
-          onBeforeCompile={roofSnow}
-          customProgramCacheKey={snowProgramKey}
-          {...roofSurface}
-          color={ROOF_TINT}
-          roughness={0.7}
-          side={DoubleSide}
-        />
+        <mesh position-y={STONE_BASE / 2} rotation-y={Math.PI / 4}>
+          <cylinderGeometry args={[31, 41, STONE_BASE, 4]} />
+          <meshStandardMaterial color="#8d869c" roughness={1} />
+        </mesh>
+        <GardenPines placements={castlePines} />
+      </group>
+      <CastleApproach />
+
+      {/* 1층: 속이 빈 벽과 현관 */}
+      <mesh geometry={walls0}>
+        <primitive object={wallMaterial} attach="material" />
       </mesh>
-      <mesh position={[0, STONE_BASE + 4.6, 6.05]}>
-        <boxGeometry args={[4.4, 1.5, 0.3]} />
+      {roofAt(t0, 0, roof0)}
+      {beam(t0)}
+      <group ref={interior}>
+        <CastleInterior />
+      </group>
+      {/* 현관 위 편액 */}
+      <mesh position={[TX, t0.y0 + DOOR_HEIGHT + 1.15, t0.z1 + 0.04]}>
+        <boxGeometry args={[5.2, 1.6, 0.12]} />
         <meshStandardMaterial color="#1a1416" />
       </mesh>
-      <mesh position={[0, STONE_BASE + 4.6, 6.22]}>
-        <planeGeometry args={[4.2, 1.3]} />
+      <mesh position={[TX, t0.y0 + DOOR_HEIGHT + 1.15, t0.z1 + 0.11]}>
+        <planeGeometry args={[4.9, 1.4]} />
         <meshBasicMaterial map={sign} toneMapped={false} />
       </mesh>
-      <mesh position={[0, STONE_BASE + 2.2, 6.02]}>
-        <boxGeometry args={[2.6, 2.6, 0.2]} />
-        <meshStandardMaterial
-          color="#3a2418"
-          emissive="#ff9a3c"
-          emissiveIntensity={0.5}
-        />
-      </mesh>
-      {/* 치도리 박공: 흰 삼각 벽에 금 문장 */}
-      <group
-        position={[
-          0,
-          layout[1].base + layout[1].height + 1.2,
-          layout[1].depth / 2 + 0.3,
-        ]}
-      >
-        <mesh rotation-z={Math.PI / 2 + Math.PI} scale={[1, 1, 0.12]}>
-          <coneGeometry args={[2.7, 2.6, 3]} />
-          <meshStandardMaterial color="#f2efe8" />
-        </mesh>
-        <mesh position={[0, -0.2, 0.12]}>
-          <circleGeometry args={[0.55, 24]} />
-          <meshStandardMaterial
-            color={GOLD}
-            emissive={GOLD}
-            emissiveIntensity={0.5}
-          />
-        </mesh>
-      </group>
-      {/* 꼭대기 금 샤치호코 */}
-      <mesh position-y={topY + 0.4}>
-        <coneGeometry args={[0.35, 1.8, 8]} />
-        <meshStandardMaterial
-          color={GOLD}
-          emissive={GOLD}
-          emissiveIntensity={0.7}
-        />
-      </mesh>
+      {/* 현관 문틀 */}
       {[-1, 1].map((side) => (
         <mesh
           key={side}
-          position={[side * 3.7, topY - 1.5, 0]}
-          rotation-z={-side * 0.5}
+          position={[
+            TX + side * (DOOR_WIDTH / 2 + 0.11),
+            t0.y0 + DOOR_HEIGHT / 2,
+            t0.z1 - WALL_1F / 2,
+          ]}
         >
-          <coneGeometry args={[0.35, 1.6, 6]} />
+          <boxGeometry args={[0.22, DOOR_HEIGHT, WALL_1F + 0.1]} />
+          <meshStandardMaterial color="#8a4a30" roughness={0.85} />
+        </mesh>
+      ))}
+
+      {/* 2층: 전망층 */}
+      <group ref={upper}>
+        <mesh geometry={walls1}>
+          <primitive object={wallMaterial} attach="material" />
+        </mesh>
+        <mesh geometry={corners1}>
+          <meshStandardMaterial color="#c99f66" roughness={0.75} />
+        </mesh>
+        <CastleUpper />
+        {roofAt(t1, 1, roof1)}
+        {beam(t1)}
+      </group>
+
+      {/* 3·4층과 꼭대기 장식(속이 빈 방은 없다) */}
+      <group ref={crown}>
+        {solidTier(t2)}
+        {roofAt(t2, 2)}
+        {beam(t2)}
+        {solidTier(t3)}
+        {roofAt(t3, 3)}
+        {beam(t3)}
+        <mesh position={[TX, topY + 0.4 * CASTLE_SCALE, TZ]}>
+          <coneGeometry args={[0.35, 1.8, 8]} />
           <meshStandardMaterial
             color={GOLD}
             emissive={GOLD}
-            emissiveIntensity={0.6}
+            emissiveIntensity={0.7}
           />
         </mesh>
-      ))}
-      <GardenPines placements={castlePines} />
+        {[-1, 1].map((side) => (
+          <mesh
+            key={side}
+            position={[
+              TX + side * 6.9 * CASTLE_SCALE,
+              topY - 1.5 * CASTLE_SCALE,
+              TZ,
+            ]}
+            rotation-z={-side * 0.5}
+          >
+            <coneGeometry args={[0.35, 1.6, 6]} />
+            <meshStandardMaterial
+              color={GOLD}
+              emissive={GOLD}
+              emissiveIntensity={0.6}
+            />
+          </mesh>
+        ))}
+      </group>
     </group>
   )
 }

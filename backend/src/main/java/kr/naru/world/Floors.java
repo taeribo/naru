@@ -15,6 +15,21 @@ record Floors(double[] stair, double[] lowerLanding, double[] upperLanding, List
     /** No upper floor: every visitor stays on floor 0. */
     static final Floors NONE = new Floors(null, null, null, List.of());
 
+    /**
+     * The castle: a straight stair climbing south along the east side of the ground-floor hall (its
+     * foot is in the north-east corner), and the upper hall with its south and east balcony.
+     * Mirrors castleLayout.ts and terrain.ts.
+     */
+    static final Floors CASTLE = new Floors(
+            new double[] {-40.8, -37.4, -89.8, -74.5},
+            new double[] {-40.8, -37.4, -89.8, -89.2},
+            new double[] {-40.8, -37.4, -75.1, -74.5},
+            List.of(
+                    new double[] {-58.7, -41.4, -87.96, -71.84},
+                    new double[] {-41.4, -37.3, -74.5, -71.84},
+                    new double[] {-61, -35, -71.84, -68.84},
+                    new double[] {-37.3, -35, -87.96, -71.84}));
+
     boolean enabled() {
         return stair != null;
     }

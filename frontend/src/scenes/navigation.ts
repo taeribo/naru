@@ -1,9 +1,11 @@
 import { onsenOpen } from './onsenEntry'
 import { detourAroundCherry } from './route'
 import {
+  CASTLE_FLOORS,
   CHERRY_POSITION,
   MAP_BOUNDS,
   WORLD_BOUNDS,
+  inRect,
   isWalkable,
 } from './terrain'
 
@@ -31,6 +33,8 @@ const CHERRY_BED_RADIUS = 6.5
 const FINAL_STEP = 1.8
 
 let blocked: Uint8Array | null = null
+/** 성 2층 격자. 2층에 있는 사람의 길찾기에만 쓴다(처음 쓸 때 만든다). */
+let blockedUpper: Uint8Array | null = null
 
 function cellOf({ x, z }: Point) {
   return {
@@ -56,6 +60,56 @@ function isBlocked(column: number, row: number) {
 function blockedAt(point: Point) {
   const { column, row } = cellOf(point)
   return isBlocked(column, row)
+}
+
+/** 몸 둘레만큼 막힌 칸을 넓힌다. */
+function growBody(solid: Uint8Array) {
+  const grown = new Uint8Array(solid)
+  const reach = Math.ceil(BODY_CELLS)
+  for (let row = 0; row < ROWS; row += 1) {
+    for (let column = 0; column < COLUMNS; column += 1) {
+      if (!solid[row * COLUMNS + column]) continue
+      for (let dy = -reach; dy <= reach; dy += 1) {
+        for (let dx = -reach; dx <= reach; dx += 1) {
+          if (dx * dx + dy * dy > BODY_CELLS * BODY_CELLS) continue
+          const r = row + dy
+          const c = column + dx
+          if (r >= 0 && c >= 0 && r < ROWS && c < COLUMNS)
+            grown[r * COLUMNS + c] = 1
+        }
+      }
+    }
+  }
+  return grown
+}
+
+/**
+ * 성 2층에서 걸을 수 있는 칸(서버의 upperAreas). 계단은 막아 둔다:
+ * 2층 안에서 가려는데 계단을 지름길로 쓰면 1층으로 내려가 버린다.
+ */
+function upperGrid() {
+  if (blockedUpper) return blockedUpper
+  const solid = new Uint8Array(COLUMNS * ROWS)
+  for (let index = 0; index < solid.length; index += 1) {
+    const { x, z } = centerOf(index)
+    if (
+      !isWalkable(x, z, 1) ||
+      (CASTLE_FLOORS && inRect(x, z, CASTLE_FLOORS.stair))
+    )
+      solid[index] = 1
+  }
+  blockedUpper = growBody(solid)
+  return blockedUpper
+}
+
+function withGrid<T>(grid: Uint8Array | null, run: () => T): T {
+  const saved = blocked
+  blocked = grid
+  try {
+    return run()
+  } finally {
+    blocked = saved
+  }
 }
 
 /** 걸을 수 있는 곳 지도를 불러와 길찾기용 칸으로 바꾼다. 한 번만 불린다. */
@@ -106,23 +160,7 @@ export function loadWalkableMap() {
         if (hit || cherry < CHERRY_BED_RADIUS) solid[row * COLUMNS + column] = 1
       }
     }
-    // 몸 둘레만큼 막힌 칸을 넓힌다.
-    const grown = new Uint8Array(solid)
-    const reach = Math.ceil(BODY_CELLS)
-    for (let row = 0; row < ROWS; row += 1) {
-      for (let column = 0; column < COLUMNS; column += 1) {
-        if (!solid[row * COLUMNS + column]) continue
-        for (let dy = -reach; dy <= reach; dy += 1) {
-          for (let dx = -reach; dx <= reach; dx += 1) {
-            if (dx * dx + dy * dy > BODY_CELLS * BODY_CELLS) continue
-            const r = row + dy
-            const c = column + dx
-            if (r >= 0 && c >= 0 && r < ROWS && c < COLUMNS)
-              grown[r * COLUMNS + c] = 1
-          }
-        }
-      }
-    }
+    const grown = growBody(solid)
     // 노천탕 돌계단과 탕 안은 찍은 지도에서 테두리·바위에 막혀 있으므로 길을 열어 둔다.
     for (let index = 0; index < grown.length; index += 1) {
       const { x, z } = centerOf(index)
@@ -294,7 +332,28 @@ function searchCells(start: number, goal: number) {
  * from에서 to까지 건물·노점·나무를 피해 가는 경유지 목록(출발점 제외).
  * exact이면 to가 막힌 칸이어도 마지막에 짧게 곧장 걸어 들어간다(의자, 우물 앞처럼 정해진 자리).
  */
-export function planRoute(from: Point, to: Point, exact = false): Point[] {
+export function planRoute(
+  from: Point & { floor?: number },
+  to: Point,
+  exact = false,
+): Point[] {
+  if ((from.floor ?? 0) > 0 && CASTLE_FLOORS) {
+    const here = { x: from.x, z: from.z }
+    const onUpper = CASTLE_FLOORS.upperAreas.some((area) =>
+      inRect(to.x, to.z, area),
+    )
+    const upper = upperGrid()
+    if (onUpper) return withGrid(upper, () => planRoute(here, to, exact))
+    // 2층 밖이 목표면 계단 위 끝으로 간 뒤 곧게 내려가고, 1층 길로 이어 간다.
+    const middle = (rect: readonly [number, number, number, number]) => ({
+      x: (rect[0] + rect[1]) / 2,
+      z: (rect[2] + rect[3]) / 2,
+    })
+    const top = middle(CASTLE_FLOORS.upperLanding)
+    const landing = middle(CASTLE_FLOORS.lowerLanding)
+    const toTop = withGrid(upper, () => planRoute(here, top, false))
+    return [...toTop, top, landing, ...planRoute(landing, to, exact)]
+  }
   const target = {
     x: Math.max(MAP_BOUNDS.minX, Math.min(MAP_BOUNDS.maxX, to.x)),
     z: Math.max(MAP_BOUNDS.minZ, Math.min(MAP_BOUNDS.maxZ, to.z)),

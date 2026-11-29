@@ -146,30 +146,67 @@ class WorldRoomsTest {
     }
 
     @Test
-    void walksTheStraightAvenueToTheCastleAndRejectsTheForestBeyondIt() {
+    void walksTheAvenueStairsToTheForecourtAndRejectsTheForestAround() {
         world.join("visitor", null);
         long now = System.currentTimeMillis();
         var visitor = joined(world.tick(now), "visitor");
 
         WorldRooms.Player last = null;
         long tick = 1;
-        // The avenue leaves the plaza at its north-west corner, so walk to its mouth first.
-        for (double[] stop : new double[][] {{-48, -38}, {-48, -50}}) {
+        // The avenue leaves the plaza at its north-west corner and climbs the stone base to the forecourt.
+        for (double[] stop : new double[][] {{-48, -38}, {-48, -53}, {-48, -60}}) {
             world.move("visitor", stop[0], stop[1]);
-            for (int step = 0; step < 500; step++, tick++) {
+            for (int step = 0; step < 600; step++, tick++) {
                 var update = world.tick(now + tick * 100L);
                 if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
             }
             assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), stop[0], stop[1], 0));
         }
 
-        world.move("visitor", -48, -50.1);
+        world.move("visitor", -72, -60);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
-        world.move("visitor", -29, -50);
+        world.move("visitor", -38, -45);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
-        world.move("visitor", -43.9, -45);
+        world.move("visitor", -48, -100);
+        assertThat(world.tick(now + tick * 100L)).isEmpty();
+    }
+
+    @Test
+    void entersTheCastleAndClimbsItsStairToTheUpperHallAndBalcony() {
+        world.join("visitor", null);
+        long now = System.currentTimeMillis();
+        var visitor = joined(world.tick(now), "visitor");
+        long tick = 1;
+        WorldRooms.Player last = null;
+
+        double[][] route = {
+            {-48, -38}, {-48, -53}, {-48, -60}, {-48, -66}, {-48, -72},
+            {-48, -85}, {-44, -89}, {-39, -89},
+        };
+        for (double[] stop : route) {
+            world.move("visitor", stop[0], stop[1]);
+            for (int step = 0; step < 600; step++, tick++) {
+                var update = world.tick(now + tick * 100L);
+                if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
+            }
+            assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), stop[0], stop[1], 0));
+        }
+
+        // The stairwell wall closes the stair off from the hall except at its foot in the north-east corner.
+        world.move("visitor", -41.1, -80);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
-        world.move("visitor", -20, -60);
+
+        for (double[] stop : new double[][] {{-39, -74.8}, {-39, -73}, {-50, -73}, {-50, -70}}) {
+            world.move("visitor", stop[0], stop[1]);
+            for (int step = 0; step < 600; step++, tick++) {
+                var update = world.tick(now + tick * 100L);
+                if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
+            }
+            assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), stop[0], stop[1], 1));
+        }
+
+        // The balcony ends at its rail.
+        world.move("visitor", -50, -67);
         assertThat(world.tick(now + tick * 100L)).isEmpty();
     }
 
