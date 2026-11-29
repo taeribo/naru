@@ -139,7 +139,7 @@ class WorldRoomsTest {
             var update = world.tick(now + tick * 100L);
             if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
         }
-        assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), 0, 0));
+        assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), 0, 0, 0));
     }
 
     @Test
@@ -155,14 +155,14 @@ class WorldRoomsTest {
             var update = world.tick(now + tick * 100L);
             if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
         }
-        assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), 0, -54));
+        assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), 0, -54, 0));
 
         world.move("visitor", -29, -54);
         for (int step = 0; step < 100; step++, tick++) {
             var update = world.tick(now + tick * 100L);
             if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
         }
-        assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), -29, -54));
+        assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), -29, -54, 0));
 
         world.move("visitor", -29, -58.1);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
@@ -186,7 +186,7 @@ class WorldRoomsTest {
                 var update = world.tick(now + tick * 100L);
                 if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
             }
-            assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), stop[0], stop[1]));
+            assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), stop[0], stop[1], 0));
         }
 
         // The wall blocks the way back at any height but the gate, and the yard has no other exits.

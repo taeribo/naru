@@ -59,6 +59,21 @@ export const WALKABLE_AREAS: Rect[] = [
   ONSEN_YARD,
 ]
 
+/**
+ * 성의 2층 구성. 서버(Floors.java)와 같아야 하고 docs/NARU_FLOORS.md의 규칙을 따른다.
+ * 성 내부 설계가 확정되기 전에는 null이며, 이때 모든 방문자는 1층(floor 0)에 있다.
+ * stair는 두 층에서 모두 걸을 수 있고, 아래·위 끝(landing)에 닿으면 층이 바뀐다.
+ */
+export interface Floors {
+  stair: Rect
+  lowerLanding: Rect
+  upperLanding: Rect
+  upperAreas: Rect[]
+  /** 2층 바닥의 높이. */
+  height: number
+}
+export const CASTLE_FLOORS: Floors | null = null
+
 export function inRect(
   x: number,
   z: number,
@@ -70,7 +85,14 @@ export function inRect(
   )
 }
 
-export function isWalkable(x: number, z: number) {
+export function isWalkable(
+  x: number,
+  z: number,
+  floor = 0,
+  floors: Floors | null = CASTLE_FLOORS,
+) {
+  if (floors && inRect(x, z, floors.stair)) return true
+  if (floor > 0) return !!floors?.upperAreas.some((area) => inRect(x, z, area))
   return WALKABLE_AREAS.some((area) => inRect(x, z, area))
 }
 
@@ -118,7 +140,32 @@ export const ZONES = {
 } as const
 
 /** (x, z) 지점에서 걷는 사람 발밑의 높이: 계단 위면 계단 높이, 아니면 바닥. */
-export function groundHeight(x: number, z: number) {
+function center([x0, x1, z0, z1]: Rect) {
+  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }
+}
+
+/** 계단 위의 위치 비율(0 = 아래 끝, 1 = 위 끝)로 높이를 이어 준다. */
+function stairHeight(x: number, z: number, floors: Floors) {
+  const from = center(floors.lowerLanding)
+  const to = center(floors.upperLanding)
+  const run = Math.hypot(to.x - from.x, to.z - from.z)
+  const t =
+    ((x - from.x) * (to.x - from.x) + (z - from.z) * (to.z - from.z)) /
+    (run * run)
+  return floors.height * Math.max(0, Math.min(1, t))
+}
+
+/** floor는 서버가 정한 층이다(0 = 1층, 1 = 2층). 같은 (x, z)라도 층에 따라 높이가 다르다. */
+export function groundHeight(
+  x: number,
+  z: number,
+  floor = 0,
+  floors: Floors | null = CASTLE_FLOORS,
+) {
+  if (floors) {
+    if (inRect(x, z, floors.stair)) return stairHeight(x, z, floors)
+    if (floor > 0) return floors.height
+  }
   if (Math.abs(x) > STAIRS.halfWidth || z >= STAIRS.bottomZ) return 0
   const { rise, run, upSteps } = STAIRS
   if (z >= STAIRS_TOP_Z) {

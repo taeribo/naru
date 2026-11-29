@@ -74,7 +74,8 @@ function VisitorCamera({
     const blend = 1 - Math.exp(-8 * delta)
     const dx = (visitor.x - anchor.x) * blend
     const dz = (visitor.z - anchor.z) * blend
-    const dy = (groundHeight(visitor.x, visitor.z) - anchor.y) * blend
+    const dy =
+      (groundHeight(visitor.x, visitor.z, visitor.floor) - anchor.y) * blend
     anchor.y += dy
     anchor.x += dx
     anchor.z += dz
