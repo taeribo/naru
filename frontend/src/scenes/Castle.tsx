@@ -62,7 +62,10 @@ export function Castle() {
   const topY = top.base + top.height + 2.6
 
   return (
-    <group position={[CASTLE_POSITION[0], 0, CASTLE_POSITION[1]]} scale={CASTLE_SCALE}>
+    <group
+      position={[CASTLE_POSITION[0], 0, CASTLE_POSITION[1]]}
+      scale={CASTLE_SCALE}
+    >
       {/* 돌담(이시가키): 아래가 넓은 사각뿔대 */}
       <mesh position-y={STONE_BASE / 2} rotation-y={Math.PI / 4}>
         <cylinderGeometry args={[15.5, 20.5, STONE_BASE, 4]} />

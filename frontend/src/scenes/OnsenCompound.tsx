@@ -130,9 +130,7 @@ export function OnsenCompound() {
 
     return {
       wall: projectSurfaceUvs(mergeGeometries([...wall, ...post, ...cheeks])),
-      terrace: projectSurfaceUvs(
-        block(X0, Z0, X1, Z1, 0, ONSEN_HEIGHT - 0.02),
-      ),
+      terrace: projectSurfaceUvs(block(X0, Z0, X1, Z1, 0, ONSEN_HEIGHT - 0.02)),
       treads: projectSurfaceUvs(mergeGeometries(treads)),
       snow: mergeGeometries(snow),
     }
