@@ -24,9 +24,16 @@ public class WorldRooms {
     // Walkable areas {minX, maxX, minZ, maxZ}; keep in sync with WALKABLE_AREAS in terrain.ts.
     private static final double[][] AREAS = {
             {-54, 54, -38, FRONT_LIMIT_Z},
-            {-52, -44, -50, -38},
+            {-52, -44, -56.2, -38},
             {54, 60, -17, -11},
             {60, 92, -22, -5},
+            // Castle: forecourt on the stone base, the entrance, and the ground-floor hall around the stair.
+            {-67.29, -28.71, -69.34, -56.2},
+            {-50, -46, -69.74, -69.24},
+            {-61.74, -41.4, -90.12, -69.68},
+            {-41.4, -34.26, -90.12, -87.7},
+            {-37, -34.26, -87.7, -69.68},
+            {-41.4, -37, -73.9, -69.68},
     };
 
     private final Map<Integer, Room> rooms = new LinkedHashMap<>();
@@ -43,11 +50,11 @@ public class WorldRooms {
     public WorldRooms(
             @Value("${naru.world.max-rooms:2}") int maxRooms,
             @Value("${naru.world.move-steps-per-tick:1}") int stepsPerTick) {
-        this(maxRooms, Floors.NONE, stepsPerTick);
+        this(maxRooms, Floors.CASTLE, stepsPerTick);
     }
 
     public WorldRooms(int maxRooms) {
-        this(maxRooms, Floors.NONE, 1);
+        this(maxRooms, Floors.CASTLE, 1);
     }
 
     WorldRooms(int maxRooms, Floors floors) {

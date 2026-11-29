@@ -85,3 +85,16 @@
 - 서버: `WorldRooms.java`(`Player`, `Member`, `move`, `advance`, `AREAS`), `WorldSocket.java`(응답 직렬화)
 - 클라이언트: `terrain.ts`(`groundHeight`, `WALKABLE_AREAS`), `services/world.ts`(`WorldPlayer`), `navigation.ts`, `PlazaVisitors.tsx`
 - 기존 도리이 계단과 광장 이동은 `floor = 0`으로 그대로 동작해야 한다.
+
+## 구현된 값 (성 1·2층)
+
+코드는 [castleLayout.ts](../frontend/src/scenes/castleLayout.ts)에 모았고 서버는 `Floors.CASTLE`, `WorldRooms.AREAS`가 같은 값을 쓴다.
+
+| 항목 | 값 |
+| --- | --- |
+| 성 중심 | 기단 (−48, −75.5), 천수각 (−48, −79.9). 평면은 처음 설계의 2배, 기단 윗면(1층 바닥) 높이 5.0m |
+| 출입 | 참배길 계단 30단(z −38.1~−56.2) → 앞마당 → 약수문 → 현관(폭 4m) |
+| 1층 | 안쪽 x −61.74~−34.26, z −90.12~−69.68. 일지간(상단 +0.3m)·이지간·삼지간 |
+| 계단 | 직선 30단, x −40.8~−37.4, z −89.8~−74.5, 남쪽으로 오른다. 입구(아래 끝)는 1층 북동쪽 모서리 z −89.8~−89.2, 위 끝 z −75.1~−74.5 |
+| 2층 | 바닥 13.1m. 방, 계단 위 끝 남쪽 띠, 남·동쪽 회랑(난간 안쪽까지) |
+| 카메라 | 성 안(floor 1 또는 1층 안쪽)에서는 위층·지붕을 숨기고 카메라를 낮추고 가깝게 둔다 |

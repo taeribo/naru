@@ -1,5 +1,6 @@
 import { Castle } from './Castle'
 import { CherryPetals } from './CherryPetals'
+import { castleView } from './castleView'
 import { CherryFence } from './CherryFence'
 import { CherryTree } from './CherryTree'
 import { EntranceArchitecture } from './EntranceArchitecture'
@@ -37,6 +38,11 @@ const PLAZA_TREE_SCALE = 1.9
 const ENTRY_POSITION: [number, number, number] = [0, 0, ENTRY_SPAWN_Z]
 const CAMERA_DISTANCE = 8.7
 const CAMERA_HEIGHT = 3.55
+const CAMERA_MAX = 16
+const CAMERA_MIN = 4.2
+const CAMERA_FIRST_PERSON = 0.45
+const CAMERA_INDOOR_MAX = 5.4
+const CAMERA_INDOOR_DROP = 1.7
 
 const PLAZA_CAMERA = {
   position: [0, CAMERA_HEIGHT, ENTRY_POSITION[2] + CAMERA_DISTANCE] as [
@@ -63,6 +69,7 @@ function VisitorCamera({
 }) {
   const controls = useRef<OrbitControlsImpl>(null)
   const followed = useRef<{ x: number; y: number; z: number } | null>(null)
+  const lowered = useRef(0)
 
   useFrame(({ camera }, delta) => {
     const orbit = controls.current
@@ -86,6 +93,27 @@ function VisitorCamera({
     camera.position.z += dz
     orbit.target.x += dx
     orbit.target.z += dz
+    // 성 안(회랑 포함)에서는 카메라를 눈높이로 낮춰 천장 장식과 란마 아래에서 본다.
+    const mode = castleView.mode
+    const wanted = mode === 0 ? 0 : -CAMERA_INDOOR_DROP
+    const drop = (wanted - lowered.current) * blend
+    lowered.current += drop
+    camera.position.y += drop
+    orbit.target.y += drop
+    // 성 안에서는 카메라를 방 안에 가까이 붙인다(벽 밖으로 빠지지 않게).
+    // 회랑은 바깥을 보는 자리라 멀리까지, 가까이는 1인칭에 가깝게 다가갈 수 있다.
+    const limit = mode === 0 || mode === 3 ? CAMERA_MAX : CAMERA_INDOOR_MAX
+    orbit.maxDistance = limit
+    orbit.minDistance = mode >= 2 ? CAMERA_FIRST_PERSON : CAMERA_MIN
+    const distance = camera.position.distanceTo(orbit.target)
+    if (distance > limit + 0.05) {
+      const pull = (distance - limit) * blend
+      camera.position.sub(orbit.target)
+      camera.position.setLength(distance - pull)
+      camera.position.add(orbit.target)
+    }
+    castleView.firstPerson =
+      mode >= 2 && camera.position.distanceTo(orbit.target) < 1.6
   })
 
   return (
@@ -97,8 +125,7 @@ function VisitorCamera({
       }}
       enableDamping
       enablePan={false}
-      minDistance={4.2}
-      maxDistance={16}
+      maxDistance={CAMERA_MAX}
       maxPolarAngle={Math.PI * 0.53}
     />
   )
@@ -298,7 +325,7 @@ export function PlazaScene({
         <Village />
         <Fuji />
         <Hills />
-        <Castle />
+        <Castle visitor={visitor} />
         <Japan />
         <Zones onSelect={onOpenZone} visitor={visitor} />
         <PlazaVisitors

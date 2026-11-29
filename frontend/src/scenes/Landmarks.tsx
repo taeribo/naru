@@ -220,7 +220,7 @@ function buildVillage() {
     const width = tiers === 1 ? 5 + random() * 2.5 : 3.4 + random() * 1.6
     const depth = 3 + random() * 1.2
     const yaw = -side * (0.15 + random() * 0.3)
-    if (Math.hypot(x - CASTLE_POSITION[0], z - CASTLE_POSITION[1]) < 24)
+    if (Math.hypot(x - CASTLE_POSITION[0], z - CASTLE_POSITION[1]) < 42)
       continue
     // 광장 뒤쪽 멀리에 마을을 둔다.
     if (Math.abs(x) < 27 || z > WORLD_BOUNDS.minZ - 12) continue

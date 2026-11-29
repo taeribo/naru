@@ -3,7 +3,16 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef, useState } from 'react'
 import type { Group } from 'three'
 import type { WorldPlayer } from '../services/world'
-import { MAP_BOUNDS, groundHeight, isWalkable } from './terrain'
+import { CASTLE_FLOOR_Y, CASTLE_UPPER_Y } from './castleLayout'
+import { castleView } from './castleView'
+import {
+  MAP_BOUNDS,
+  ONSEN_HEIGHT,
+  ONSEN_TERRACE,
+  groundHeight,
+  isWalkable,
+} from './terrain'
+import type { Rect } from './terrain'
 import { VisitorModel, lookFor } from './VisitorModel'
 import type { Snack } from './OnsenTamago'
 import { nicknamesFor } from './nickname'
@@ -43,6 +52,8 @@ function Visitor({
 
   useFrame(({ camera }, delta) => {
     if (!group.current) return
+    // 1인칭 시점(성 2층)에서는 내 캐릭터가 시야를 가리지 않게 숨긴다.
+    group.current.visible = !(own && castleView.firstPerson)
     const blend = 1 - Math.exp(-12 * delta)
     // 정해진 자리에 도착하면 그 높이·방향에 맞춰 서거나 앉는다.
     const seat = snack?.arrived ? snack.spot : null
@@ -114,6 +125,20 @@ function Visitor({
   )
 }
 
+/**
+ * 클릭을 받는 보이지 않는 바닥들. 높이가 다른 바닥(온천 테라스, 성 기단·1층, 2층)마다 한 장씩 깔아
+ * 위에서 내려다본 클릭이 실제 바닥 위치에 닿게 한다. 가까운 바닥이 먼저 받는다.
+ */
+const CLICK_LEVELS: { rect: Rect; y: number }[] = [
+  {
+    rect: [MAP_BOUNDS.minX, MAP_BOUNDS.maxX, MAP_BOUNDS.minZ, MAP_BOUNDS.maxZ],
+    y: 0.015,
+  },
+  { rect: ONSEN_TERRACE, y: ONSEN_HEIGHT + 0.015 },
+  { rect: [-57.6, -38.4, -72.44, -53.16], y: CASTLE_FLOOR_Y + 0.015 },
+  { rect: [-55, -41, -69.2, -59.3], y: CASTLE_UPPER_Y + 0.015 },
+]
+
 export function PlazaVisitors({
   players,
   ownId,
@@ -132,29 +157,26 @@ export function PlazaVisitors({
   const ownFloor = players.find((player) => player.id === ownId)?.floor ?? 0
   return (
     <>
-      {ownId !== null && (
-        <mesh
-          rotation-x={-Math.PI / 2}
-          position={[
-            (MAP_BOUNDS.minX + MAP_BOUNDS.maxX) / 2,
-            0.015,
-            (MAP_BOUNDS.minZ + MAP_BOUNDS.maxZ) / 2,
-          ]}
-          onClick={(event) => {
-            if (event.delta > 5) return
-            if (!isWalkable(event.point.x, event.point.z, ownFloor)) return
-            onMove(event.point.x, event.point.z)
-          }}
-        >
-          <planeGeometry
-            args={[
-              MAP_BOUNDS.maxX - MAP_BOUNDS.minX,
-              MAP_BOUNDS.maxZ - MAP_BOUNDS.minZ,
-            ]}
-          />
-          <meshBasicMaterial visible={false} />
-        </mesh>
-      )}
+      {ownId !== null &&
+        CLICK_LEVELS.map(({ rect, y }, index) => {
+          const [x0, x1, z0, z1] = rect
+          return (
+            <mesh
+              key={index}
+              rotation-x={-Math.PI / 2}
+              position={[(x0 + x1) / 2, y, (z0 + z1) / 2]}
+              onClick={(event) => {
+                if (event.delta > 5) return
+                if (!isWalkable(event.point.x, event.point.z, ownFloor)) return
+                event.stopPropagation()
+                onMove(event.point.x, event.point.z)
+              }}
+            >
+              <planeGeometry args={[x1 - x0, z1 - z0]} />
+              <meshBasicMaterial visible={false} />
+            </mesh>
+          )
+        })}
       {players.map((player) => (
         <Visitor
           key={player.id}

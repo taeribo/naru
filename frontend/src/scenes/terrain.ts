@@ -14,13 +14,29 @@ export const COURTYARD = {
 }
 
 /** 확장된 맵 전체. 바깥쪽 숲과 언덕까지 포함하며 걸을 수 있는 곳은 WALKABLE_AREAS뿐이다. */
-export const MAP_BOUNDS = { minX: -70, maxX: 100, minZ: -76, maxZ: 46 }
+export const MAP_BOUNDS = { minX: -70, maxX: 100, minZ: -108, maxZ: 46 }
+
+import {
+  AREAS_1F,
+  AREAS_2F,
+  CASTLE_FLOOR_Y,
+  CASTLE_UPPER_Y,
+  DAIS_RISE,
+  DOOR_AREA,
+  FORECOURT,
+  INNER_STAIR,
+  INNER_STAIR_LOWER,
+  INNER_STAIR_UPPER,
+  OUTER_STAIRS,
+  ROOM_Z,
+} from './castleLayout'
+import type { Rect } from './castleLayout'
 
 /** [minX, maxX, minZ, maxZ] */
-export type Rect = readonly [number, number, number, number]
+export type { Rect }
 
 /** 광장 북쪽 변 왼쪽(11시 쪽) 틈에서 곧게 올라 성 정면에 닿는 참배길(폭 8). */
-export const AVENUE: Rect[] = [[-52, -44, -50, -38]]
+export const AVENUE: Rect[] = [[-52, -44, -56.2, -38]]
 
 /**
  * 온천 테라스: 광장 동쪽 바깥에 ONSEN_HEIGHT만큼 돋운 판. 광장 동쪽 변에서 돌계단(ONSEN_STAIRS)으로
@@ -47,7 +63,7 @@ const ONSEN_YARD: Rect = [60, 92, -22, -5]
 export const ONSEN_SITE: Rect = [ONSEN_STAIRS.x0, 92, -40, -2]
 
 /** 성은 광장 북서쪽에 높은 기단 위로 선다. 지형이 평평하게 유지되는 구역: 광장, 참배길, 성·온천 부지. */
-export const CASTLE_SITE: Rect = [-65, -31, -76, -50]
+export const CASTLE_SITE: Rect = [-75, -21, -103, -50]
 const FLAT_AREAS: Rect[] = [
   [WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ],
   ...AVENUE,
@@ -64,12 +80,15 @@ export const WALKABLE_AREAS: Rect[] = [
   ...AVENUE,
   ...ONSEN_ACCESS,
   ONSEN_YARD,
+  FORECOURT,
+  DOOR_AREA,
+  ...AREAS_1F,
 ]
 
 /**
  * 성의 2층 구성. 서버(Floors.java)와 같아야 하고 docs/NARU_FLOORS.md의 규칙을 따른다.
- * 성 내부 설계가 확정되기 전에는 null이며, 이때 모든 방문자는 1층(floor 0)에 있다.
  * stair는 두 층에서 모두 걸을 수 있고, 아래·위 끝(landing)에 닿으면 층이 바뀐다.
+ * height는 2층 바닥의 절대 높이이고, 1층 바닥은 CASTLE_FLOOR_Y다.
  */
 export interface Floors {
   stair: Rect
@@ -79,7 +98,13 @@ export interface Floors {
   /** 2층 바닥의 높이. */
   height: number
 }
-export const CASTLE_FLOORS: Floors | null = null
+export const CASTLE_FLOORS: Floors | null = {
+  stair: INNER_STAIR,
+  lowerLanding: INNER_STAIR_LOWER,
+  upperLanding: INNER_STAIR_UPPER,
+  upperAreas: AREAS_2F,
+  height: CASTLE_UPPER_Y,
+}
 
 export function inRect(
   x: number,
@@ -159,7 +184,10 @@ function stairHeight(x: number, z: number, floors: Floors) {
   const t =
     ((x - from.x) * (to.x - from.x) + (z - from.z) * (to.z - from.z)) /
     (run * run)
-  return floors.height * Math.max(0, Math.min(1, t))
+  return (
+    CASTLE_FLOOR_Y +
+    (floors.height - CASTLE_FLOOR_Y) * Math.max(0, Math.min(1, t))
+  )
 }
 
 /** floor는 서버가 정한 층이다(0 = 1층, 1 = 2층). 같은 (x, z)라도 층에 따라 높이가 다르다. */
@@ -172,6 +200,19 @@ export function groundHeight(
   if (floors) {
     if (inRect(x, z, floors.stair)) return stairHeight(x, z, floors)
     if (floor > 0) return floors.height
+  }
+  if (inRect(x, z, OUTER_STAIRS.rect)) {
+    const [, , top, bottom] = OUTER_STAIRS.rect
+    const run = (bottom - top) / OUTER_STAIRS.steps
+    const index = Math.floor((bottom - z) / run)
+    return OUTER_STAIRS.rise * (Math.min(index, OUTER_STAIRS.steps - 1) + 1)
+  }
+  if (inRect(x, z, FORECOURT) || inRect(x, z, DOOR_AREA)) return CASTLE_FLOOR_Y
+  if (AREAS_1F.some((area) => inRect(x, z, area))) {
+    // 안쪽 상단(일지간)은 한 단 높다. 계단통 북쪽 끝까지 이어진다.
+    const dais =
+      z <= ROOM_Z.dais[1] && (x <= INNER_STAIR[0] - 0.6 || z <= INNER_STAIR[2])
+    return CASTLE_FLOOR_Y + (dais ? DAIS_RISE : 0)
   }
   if (inRect(x, z, ONSEN_TERRACE)) return ONSEN_HEIGHT
   if (inRect(x, z, ONSEN_ACCESS[0])) {
