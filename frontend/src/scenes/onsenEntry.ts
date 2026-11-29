@@ -1,5 +1,5 @@
 import { BATH, ENTRY, wobble } from './OnsenBath'
-import { ZONES } from './terrain'
+import { ONSEN_HEIGHT, ONSEN_TERRACE, ZONES, inRect } from './terrain'
 
 /**
  * 노천탕 안팎의 걸음 높이와 목욕 차림 판정.
@@ -33,11 +33,12 @@ export function entryStepHeight(x: number, z: number) {
   return step ? step.top : null
 }
 
-/** 걸을 때 발밑 높이: 돌계단 > 탕 바닥 > 땅. */
+/** 걸을 때 발밑 높이: 돌계단 > 탕 바닥 > 테라스 바닥. 테라스 밖은 0이다. */
 export function onsenGround(x: number, z: number) {
+  if (!inRect(x, z, ONSEN_TERRACE)) return 0
   const step = entryStepHeight(x, z)
-  if (step !== null) return step
-  return insideBath(x, z) ? BATH_FLOOR : 0
+  if (step !== null) return ONSEN_HEIGHT + step
+  return ONSEN_HEIGHT + (insideBath(x, z) ? BATH_FLOOR : 0)
 }
 
 /** 목욕 차림으로 갈아입는 곳: 탕 안, 또는 테두리를 넘는 디딤판부터. */

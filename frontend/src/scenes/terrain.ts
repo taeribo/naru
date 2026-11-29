@@ -14,35 +14,45 @@ export const COURTYARD = {
 }
 
 /** 확장된 맵 전체. 바깥쪽 숲과 언덕까지 포함하며 걸을 수 있는 곳은 WALKABLE_AREAS뿐이다. */
-export const MAP_BOUNDS = { minX: -70, maxX: 76, minZ: -76, maxZ: 46 }
+export const MAP_BOUNDS = { minX: -70, maxX: 100, minZ: -76, maxZ: 46 }
 
 /** [minX, maxX, minZ, maxZ] */
 export type Rect = readonly [number, number, number, number]
 
-/** 광장 북쪽 틈에서 곧게 올라 성 정면에 닿는 참배길(폭 8). */
-export const AVENUE: Rect[] = [[-4, 4, -50, -38]]
+/** 광장 북쪽 변 왼쪽(11시 쪽) 틈에서 곧게 올라 성 정면에 닿는 참배길(폭 8). */
+export const AVENUE: Rect[] = [[-52, -44, -50, -38]]
 
 /**
- * 온천 구역: 북동쪽 담장 안. 담은 x 38에 서고(두께 1), 서쪽 담의 문(z -54~-46)으로만 드나든다.
- * 광장 북쪽 끝에서 올라오는 접근로가 문 앞에서 담장 두께만큼 끊겨 있어 문 밖으로는 담을 통과할 수 없다.
+ * 온천 테라스: 광장 동쪽 바깥에 ONSEN_HEIGHT만큼 돋운 판. 광장 동쪽 변에서 돌계단(ONSEN_STAIRS)으로
+ * 오르고, 광장 쪽은 석재 난간으로 열려 있다. 탕·본채·참배길 소품은 모두 이 판 위에 놓인다.
+ * 계단은 광장 경계(x 54) 바깥에서 시작해, 광장 걷기 지도(walkable.png)와 겹치지 않는다.
  */
-export const ONSEN_SITE: Rect = [38, 76, -73, -41]
-export const ONSEN_WALL_X = 38
-export const ONSEN_GATE_Z: readonly [number, number] = [-54, -46]
+export const ONSEN_HEIGHT = 3.5
+export const ONSEN_TERRACE: Rect = [60, 92, -40, -2]
+export const ONSEN_WALL_X = ONSEN_TERRACE[0]
+export const ONSEN_STAIRS = {
+  x0: 54,
+  x1: ONSEN_TERRACE[0],
+  /** 계단이 놓이는 z 구간. 난간도 이 구간만 열린다. */
+  z0: -17,
+  z1: -11,
+  steps: 7,
+} as const
 export const ONSEN_ACCESS: Rect[] = [
-  [30, 37.5, -54, -38],
-  [37.5, 38.5, ONSEN_GATE_Z[0], ONSEN_GATE_Z[1]],
+  [ONSEN_STAIRS.x0, ONSEN_STAIRS.x1, ONSEN_STAIRS.z0, ONSEN_STAIRS.z1],
 ]
-const ONSEN_YARD: Rect = [38.5, 76, -58, -41]
+/** 걸을 수 있는 테라스 앞마당(탕·돌계단 앞). 본채가 선 북쪽 띠는 뺀다. */
+const ONSEN_YARD: Rect = [60, 92, -22, -5]
+/** 지형·나무·마을 배치에서 비우는 온천 구역(계단 포함). */
+export const ONSEN_SITE: Rect = [ONSEN_STAIRS.x0, 92, -40, -2]
 
-/** 지형이 평평하게 유지되는 구역: 광장, 참배길, 성 부지, 온천 구역. */
-export const CASTLE_SITE: Rect = [-15, 15, -76, -50]
+/** 성은 광장 북서쪽에 높은 기단 위로 선다. 지형이 평평하게 유지되는 구역: 광장, 참배길, 성·온천 부지. */
+export const CASTLE_SITE: Rect = [-65, -31, -76, -50]
 const FLAT_AREAS: Rect[] = [
   [WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ],
   ...AVENUE,
   CASTLE_SITE,
   ONSEN_SITE,
-  [30, 38, -54, -38],
 ]
 
 /**
@@ -133,7 +143,7 @@ export const ZONES = {
   fortune: [-24, 5],
   wish: [-31, -17],
   bell: [24, 6],
-  rest: [56, -50],
+  rest: [76, -14],
 } as const
 
 /** (x, z) 지점에서 걷는 사람 발밑의 높이: 계단 위면 계단 높이, 아니면 바닥. */
@@ -162,6 +172,12 @@ export function groundHeight(
   if (floors) {
     if (inRect(x, z, floors.stair)) return stairHeight(x, z, floors)
     if (floor > 0) return floors.height
+  }
+  if (inRect(x, z, ONSEN_TERRACE)) return ONSEN_HEIGHT
+  if (inRect(x, z, ONSEN_ACCESS[0])) {
+    const { x0, x1, steps } = ONSEN_STAIRS
+    const index = Math.floor(((x - x0) / (x1 - x0)) * steps)
+    return (ONSEN_HEIGHT / steps) * (Math.min(index, steps - 1) + 1)
   }
   if (Math.abs(x) > STAIRS.halfWidth || z >= STAIRS.bottomZ) return 0
   const { rise, run, upSteps } = STAIRS

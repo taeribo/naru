@@ -132,6 +132,9 @@ class WorldRoomsTest {
 
         world.move("visitor", -7.8, 2.5);
         assertThat(world.tick(now + 100)).isEmpty();
+        // The red fence stands at the bed edge, so a step just inside it is refused too.
+        world.move("visitor", -1.8, 2.5);
+        assertThat(world.tick(now + 200)).isEmpty();
 
         world.move("visitor", 0, 0);
         WorldRooms.Player last = null;
@@ -148,34 +151,10 @@ class WorldRoomsTest {
         long now = System.currentTimeMillis();
         var visitor = joined(world.tick(now), "visitor");
 
-        world.move("visitor", 0, -50);
         WorldRooms.Player last = null;
         long tick = 1;
-        for (; tick <= 400; tick++) {
-            var update = world.tick(now + tick * 100L);
-            if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
-        }
-        assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), 0, -50, 0));
-
-        world.move("visitor", 0, -50.1);
-        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
-        world.move("visitor", -29, -50);
-        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
-        world.move("visitor", 4.1, -45);
-        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
-        world.move("visitor", 20, -60);
-        assertThat(world.tick(now + tick * 100L)).isEmpty();
-    }
-
-    @Test
-    void entersTheWalledOnsenOnlyThroughItsGate() {
-        world.join("visitor", null);
-        long now = System.currentTimeMillis();
-        var visitor = joined(world.tick(now), "visitor");
-        long tick = 1;
-        WorldRooms.Player last = null;
-
-        for (double[] stop : new double[][] {{34, -38}, {34, -50}, {56, -50}}) {
+        // The avenue leaves the plaza at its north-west corner, so walk to its mouth first.
+        for (double[] stop : new double[][] {{-48, -38}, {-48, -50}}) {
             world.move("visitor", stop[0], stop[1]);
             for (int step = 0; step < 500; step++, tick++) {
                 var update = world.tick(now + tick * 100L);
@@ -184,18 +163,41 @@ class WorldRoomsTest {
             assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), stop[0], stop[1], 0));
         }
 
-        // The wall blocks the way back at any height but the gate, and the yard has no other exits.
-        world.move("visitor", 56, -44);
-        for (int step = 0; step < 100; step++, tick++) world.tick(now + tick * 100L);
-        world.move("visitor", 34, -44);
-        for (int step = 0; step < 200; step++, tick++) {
-            var update = world.tick(now + tick * 100L);
-            if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
-        }
-        assertThat(last.x()).isGreaterThanOrEqualTo(38.5);
-        world.move("visitor", 56, -59);
+        world.move("visitor", -48, -50.1);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
-        world.move("visitor", 77, -50);
+        world.move("visitor", -29, -50);
+        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+        world.move("visitor", -43.9, -45);
+        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+        world.move("visitor", -20, -60);
+        assertThat(world.tick(now + tick * 100L)).isEmpty();
+    }
+
+    @Test
+    void entersTheOnsenTerraceOnlyByItsStairsFromThePlaza() {
+        world.join("visitor", null);
+        long now = System.currentTimeMillis();
+        var visitor = joined(world.tick(now), "visitor");
+        long tick = 1;
+        WorldRooms.Player last = null;
+
+        for (double[] stop : new double[][] {{50, -14}, {57, -14}, {76, -14}}) {
+            world.move("visitor", stop[0], stop[1]);
+            for (int step = 0; step < 500; step++, tick++) {
+                var update = world.tick(now + tick * 100L);
+                if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
+            }
+            assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), stop[0], stop[1], 0));
+        }
+
+        // Beside the stairs the terrace is closed off by its rail, and the house strip is not walkable.
+        world.move("visitor", 57, -20);
+        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+        world.move("visitor", 76, -23);
+        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+        world.move("visitor", 76, -4);
+        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+        world.move("visitor", 93, -14);
         assertThat(world.tick(now + tick * 100L)).isEmpty();
     }
 

@@ -11,7 +11,7 @@ import type { ReactNode } from 'react'
 import { BellHall, EmaRack, OmikujiBox, OmikujiRack } from './Halls'
 import { OnsenBath } from './OnsenBath'
 import { OnsenHouse } from './OnsenHouse'
-import { ZONES } from './terrain'
+import { ONSEN_HEIGHT, ZONES } from './terrain'
 import { getDoorTextures, getDoorTexturesAlt, getSignTexture } from './textures'
 
 export const ZONE_LABELS = {
@@ -237,7 +237,7 @@ export function Zones({
   return (
     <>
       {/* 탕은 클릭을 가로채지 않아, 물속도 바닥처럼 눌러 걸어 들어갈 수 있다. */}
-      <group position={[ZONES.rest[0], 0, ZONES.rest[1]]}>
+      <group position={[ZONES.rest[0], ONSEN_HEIGHT, ZONES.rest[1]]}>
         <OnsenBath />
       </group>
       <Zone
@@ -284,7 +284,7 @@ export function Zones({
         <BellHall />
       </Zone>
       <Zone
-        position={[ZONES.rest[0], 0, ZONES.rest[1]]}
+        position={[ZONES.rest[0], ONSEN_HEIGHT, ZONES.rest[1]]}
         label={ZONE_LABELS.rest}
         nearby={closeTo('rest')}
         accent="#738879"

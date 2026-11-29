@@ -24,10 +24,9 @@ public class WorldRooms {
     // Walkable areas {minX, maxX, minZ, maxZ}; keep in sync with WALKABLE_AREAS in terrain.ts.
     private static final double[][] AREAS = {
             {-54, 54, -38, FRONT_LIMIT_Z},
-            {-4, 4, -50, -38},
-            {30, 37.5, -54, -38},
-            {37.5, 38.5, -54, -46},
-            {38.5, 76, -58, -41},
+            {-52, -44, -50, -38},
+            {54, 60, -17, -11},
+            {60, 92, -22, -5},
     };
 
     private final Map<Integer, Room> rooms = new LinkedHashMap<>();
@@ -219,9 +218,9 @@ public class WorldRooms {
         return room;
     }
 
-    // Match CHERRY_POSITION and the flower bed radius in the 3D scene.
+    // Match CHERRY_POSITION and the red fence ring around the cherry tree in the 3D scene.
     private static boolean insideCherryBed(double x, double z) {
-        return Math.hypot(x + 7.8, z - 2.5) < 5.25;
+        return Math.hypot(x + 7.8, z - 2.5) < 6.5;
     }
 
     // Floor 0 walks AREAS; the upper floor walks only the upper areas. The stair belongs to both.

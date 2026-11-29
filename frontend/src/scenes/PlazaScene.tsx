@@ -1,5 +1,6 @@
 import { Castle } from './Castle'
 import { CherryPetals } from './CherryPetals'
+import { CherryFence } from './CherryFence'
 import { CherryTree } from './CherryTree'
 import { EntranceArchitecture } from './EntranceArchitecture'
 import { CourtyardLandmarks } from './CourtyardLandmarks'
@@ -310,6 +311,7 @@ export function PlazaScene({
           <group scale={PLAZA_TREE_SCALE / 1.3}>
             <FlowerBed />
           </group>
+          <CherryFence />
           <group scale={PLAZA_TREE_SCALE}>
             <CherryTree />
             <CherryPetals />

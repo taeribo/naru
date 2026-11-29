@@ -15,7 +15,7 @@ import { SnowCap } from './SnowCap'
 import { SteamPlume } from './SteamPlume'
 import { roofGeometry } from './shapes'
 import { projectSurfaceUvs, useSurface } from './surfaces'
-import { ONSEN_WALL_X, ZONES } from './terrain'
+import { ONSEN_HEIGHT, ONSEN_WALL_X, ZONES } from './terrain'
 import { getEmaTexture } from './textures'
 
 const [BATH_X, PATH_Z] = ZONES.rest
@@ -208,7 +208,7 @@ function Shimenawa({ x }: { x: number }) {
 /** 온천 참배길: 시메나와, 향로, 석등, 에마 걸이만 두고 길은 열어 온천 건물이 보이게 한다. */
 export function OnsenApproach() {
   return (
-    <group>
+    <group position-y={ONSEN_HEIGHT}>
       <Shimenawa x={ONSEN_WALL_X} />
       <Jokoro position={[along(0.306), 0, PATH_Z]} />
       {[

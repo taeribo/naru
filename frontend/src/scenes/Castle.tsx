@@ -11,8 +11,8 @@ import {
   getCastleWallTexture,
 } from './textures'
 
-// 참배길 끝(z -50)에 돌담 앞면이 닿도록 앉힌다. 정면은 +z(광장) 쪽이다.
-export const CASTLE_POSITION: [number, number] = [0, -62.8]
+// 광장 북서쪽(입구에서 왼쪽 약 24°). 참배길 끝(z -50)에 돌담 앞면이 닿도록 앉힌다. 정면은 +z(광장) 쪽이다.
+export const CASTLE_POSITION: [number, number] = [-48, -62.8]
 
 const GOLD = '#e8b84a'
 const ROOF_TINT = '#90949b'
@@ -24,7 +24,9 @@ const TIERS = [
   { width: 9.5, depth: 7.5, height: 4 },
   { width: 6.5, depth: 5.5, height: 3.6 },
 ]
-const STONE_BASE = 4
+const CASTLE_SCALE = 0.88
+/** 돌담(기단)의 월드 높이가 5m가 되도록 그룹 스케일을 나눈다. */
+const STONE_BASE = 5 / CASTLE_SCALE
 
 const castlePines: PinePlacement[] = [
   [[-15, 0, 9], 1.05],
@@ -60,7 +62,10 @@ export function Castle() {
   const topY = top.base + top.height + 2.6
 
   return (
-    <group position={[CASTLE_POSITION[0], 0, CASTLE_POSITION[1]]} scale={0.88}>
+    <group
+      position={[CASTLE_POSITION[0], 0, CASTLE_POSITION[1]]}
+      scale={CASTLE_SCALE}
+    >
       {/* 돌담(이시가키): 아래가 넓은 사각뿔대 */}
       <mesh position-y={STONE_BASE / 2} rotation-y={Math.PI / 4}>
         <cylinderGeometry args={[15.5, 20.5, STONE_BASE, 4]} />
