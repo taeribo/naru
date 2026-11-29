@@ -1,6 +1,11 @@
 import { onsenOpen } from './onsenEntry'
 import { detourAroundCherry } from './route'
-import { CHERRY_POSITION, WORLD_BOUNDS } from './terrain'
+import {
+  CHERRY_POSITION,
+  MAP_BOUNDS,
+  WORLD_BOUNDS,
+  isWalkable,
+} from './terrain'
 
 /**
  * 걸을 수 있는 곳 지도와 길찾기.
@@ -11,8 +16,13 @@ type Point = { x: number; z: number }
 
 const SOURCE_CELL = 0.125
 const CELL = 0.25
-const COLUMNS = (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX) / CELL
-const ROWS = (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ) / CELL
+// 격자는 확장된 맵 전체(광장 + 참배길 + 온천 구역)를 덮는다. 사진 지도는 광장 부분만 있다.
+const COLUMNS = (MAP_BOUNDS.maxX - MAP_BOUNDS.minX) / CELL
+const ROWS = (MAP_BOUNDS.maxZ - MAP_BOUNDS.minZ) / CELL
+const PLAZA_COLUMN = (WORLD_BOUNDS.minX - MAP_BOUNDS.minX) / CELL
+const PLAZA_ROW = (WORLD_BOUNDS.minZ - MAP_BOUNDS.minZ) / CELL
+const PLAZA_COLUMNS = (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX) / CELL
+const PLAZA_ROWS = (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ) / CELL
 /** 몸 둘레 여유: 막힌 칸에서 이만큼(칸 수) 떨어져 걷는다. */
 const BODY_CELLS = 1.5
 /** 서버가 막는 벚나무 화단 반경(WorldRooms.insideCherryBed와 같다). */
@@ -24,8 +34,8 @@ let blocked: Uint8Array | null = null
 
 function cellOf({ x, z }: Point) {
   return {
-    column: Math.floor((x - WORLD_BOUNDS.minX) / CELL),
-    row: Math.floor((z - WORLD_BOUNDS.minZ) / CELL),
+    column: Math.floor((x - MAP_BOUNDS.minX) / CELL),
+    row: Math.floor((z - MAP_BOUNDS.minZ) / CELL),
   }
 }
 
@@ -33,8 +43,8 @@ function centerOf(index: number): Point {
   const column = index % COLUMNS
   const row = Math.floor(index / COLUMNS)
   return {
-    x: WORLD_BOUNDS.minX + (column + 0.5) * CELL,
-    z: WORLD_BOUNDS.minZ + (row + 0.5) * CELL,
+    x: MAP_BOUNDS.minX + (column + 0.5) * CELL,
+    z: MAP_BOUNDS.minZ + (row + 0.5) * CELL,
   }
 }
 
@@ -65,15 +75,30 @@ export function loadWalkableMap() {
     const solid = new Uint8Array(COLUMNS * ROWS)
     for (let row = 0; row < ROWS; row += 1) {
       for (let column = 0; column < COLUMNS; column += 1) {
-        let hit = false
-        for (let dy = 0; dy < ratio && !hit; dy += 1) {
-          for (let dx = 0; dx < ratio && !hit; dx += 1) {
-            const offset =
-              ((row * ratio + dy) * image.width + column * ratio + dx) * 4
-            hit = pixels[offset] > 127
-          }
-        }
         const center = centerOf(row * COLUMNS + column)
+        const plazaColumn = column - PLAZA_COLUMN
+        const plazaRow = row - PLAZA_ROW
+        let hit = false
+        if (
+          plazaColumn >= 0 &&
+          plazaRow >= 0 &&
+          plazaColumn < PLAZA_COLUMNS &&
+          plazaRow < PLAZA_ROWS
+        ) {
+          for (let dy = 0; dy < ratio && !hit; dy += 1) {
+            for (let dx = 0; dx < ratio && !hit; dx += 1) {
+              const offset =
+                ((plazaRow * ratio + dy) * image.width +
+                  plazaColumn * ratio +
+                  dx) *
+                4
+              hit = pixels[offset] > 127
+            }
+          }
+        } else {
+          // 사진 지도 밖(참배길·온천 구역): 서버가 허용하는 구역만 걸을 수 있다.
+          hit = !isWalkable(center.x, center.z)
+        }
         const cherry = Math.hypot(
           center.x - CHERRY_POSITION[0],
           center.z - CHERRY_POSITION[2],
@@ -271,8 +296,8 @@ function searchCells(start: number, goal: number) {
  */
 export function planRoute(from: Point, to: Point, exact = false): Point[] {
   const target = {
-    x: Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, to.x)),
-    z: Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.maxZ, to.z)),
+    x: Math.max(MAP_BOUNDS.minX, Math.min(MAP_BOUNDS.maxX, to.x)),
+    z: Math.max(MAP_BOUNDS.minZ, Math.min(MAP_BOUNDS.maxZ, to.z)),
   }
   if (!blocked) {
     const via = detourAroundCherry(from, target)

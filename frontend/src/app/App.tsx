@@ -14,7 +14,7 @@ import {
   loadWalkableMap,
   planRoute,
 } from '../scenes/navigation'
-import { WORLD_BOUNDS, ZONES } from '../scenes/terrain'
+import { MAP_BOUNDS, ZONES } from '../scenes/terrain'
 import { ZONE_LABELS } from '../scenes/Zones'
 import type { ZoneId } from '../scenes/Zones'
 import './app.css'
@@ -126,9 +126,9 @@ export function App() {
     const angle = cameraBearing.current + Math.atan2(vector.x, vector.y)
     const reach = 0.7 + 0.9 * Math.min(1, Math.hypot(vector.x, vector.y))
     const clampX = (x: number) =>
-      Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, x))
+      Math.max(MAP_BOUNDS.minX, Math.min(MAP_BOUNDS.maxX, x))
     const clampZ = (z: number) =>
-      Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.maxZ, z))
+      Math.max(MAP_BOUNDS.minZ, Math.min(MAP_BOUNDS.maxZ, z))
     const dx = Math.sin(angle) * reach
     const dz = Math.cos(angle) * reach
     // 막힌 곳으로는 들어가지 않고, 벽에 비스듬히 부딪히면 벽을 따라 미끄러진다.
