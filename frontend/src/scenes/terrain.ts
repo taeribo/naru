@@ -41,12 +41,7 @@ const ONSEN_YARD: Rect = [38.5, 76, -58, -41]
 /** 지형이 평평하게 유지되는 구역: 광장, 참배길, 성 부지, 온천 구역. */
 export const CASTLE_SITE: Rect = [-70, -30, -72, -38]
 const FLAT_AREAS: Rect[] = [
-  [
-    WORLD_BOUNDS.minX,
-    WORLD_BOUNDS.maxX,
-    WORLD_BOUNDS.minZ,
-    WORLD_BOUNDS.maxZ,
-  ],
+  [WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ],
   ...AVENUE,
   CASTLE_SITE,
   ONSEN_SITE,
@@ -58,18 +53,18 @@ const FLAT_AREAS: Rect[] = [
  * 나머지 숲과 언덕은 접근할 수 없다.
  */
 export const WALKABLE_AREAS: Rect[] = [
-  [
-    WORLD_BOUNDS.minX,
-    WORLD_BOUNDS.maxX,
-    WORLD_BOUNDS.minZ,
-    WORLD_BOUNDS.maxZ,
-  ],
+  [WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ],
   ...AVENUE,
   ...ONSEN_ACCESS,
   ONSEN_YARD,
 ]
 
-export function inRect(x: number, z: number, [x0, x1, z0, z1]: Rect, margin = 0) {
+export function inRect(
+  x: number,
+  z: number,
+  [x0, x1, z0, z1]: Rect,
+  margin = 0,
+) {
   return (
     x >= x0 - margin && x <= x1 + margin && z >= z0 - margin && z <= z1 + margin
   )

@@ -2,12 +2,7 @@ import { useMemo } from 'react'
 import { BoxGeometry, PlaneGeometry, Vector2 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useSurface } from './surfaces'
-import {
-  ONSEN_GATE_Z,
-  ONSEN_SITE,
-  ONSEN_WALL_X,
-  ZONES,
-} from './terrain'
+import { ONSEN_GATE_Z, ONSEN_SITE, ONSEN_WALL_X, ZONES } from './terrain'
 
 const [X0, X1, Z0, Z1] = ONSEN_SITE
 const BASE = 0.7

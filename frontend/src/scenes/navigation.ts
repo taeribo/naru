@@ -1,6 +1,11 @@
 import { onsenOpen } from './onsenEntry'
 import { detourAroundCherry } from './route'
-import { CHERRY_POSITION, MAP_BOUNDS, WORLD_BOUNDS, isWalkable } from './terrain'
+import {
+  CHERRY_POSITION,
+  MAP_BOUNDS,
+  WORLD_BOUNDS,
+  isWalkable,
+} from './terrain'
 
 /**
  * 걸을 수 있는 곳 지도와 길찾기.
