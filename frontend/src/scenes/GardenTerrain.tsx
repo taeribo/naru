@@ -10,7 +10,7 @@ import {
   Vector3,
 } from 'three'
 import type { InstancedMesh } from 'three'
-import { CastleRiver, riverbedHeight } from './CastleRiver'
+import { CastleRiver, bankSnow, riverbedHeight } from './CastleRiver'
 import { GardenPines } from './GardenPines'
 import type { PinePlacement } from './GardenPines'
 import { RIM_SEPARATORS } from './festivalLayout'
@@ -28,7 +28,7 @@ import { createShrubGeometry } from './shrubGeometry'
 import { getGravelTexture } from './textures'
 
 function terrainGeometry() {
-  const geometry = new PlaneGeometry(292, 252, 112, 102)
+  const geometry = new PlaneGeometry(292, 252, 224, 204)
   geometry.rotateX(-Math.PI / 2)
   geometry.translate(0, 0, -6)
   const positions = geometry.attributes.position
@@ -38,6 +38,7 @@ function terrainGeometry() {
   const moss = new Color('#58654e')
   const color = new Color()
   const frost = new Color('#aeb9c3')
+  const snow = new Color('#d9dde0')
   for (let index = 0; index < positions.count; index++) {
     const x = positions.getX(index)
     const z = positions.getZ(index)
@@ -54,6 +55,7 @@ function terrainGeometry() {
       0.6 * Math.sin(x * 0.27 + z * 0.14) + 0.4 * Math.cos(z * 0.43 - x * 0.28),
     )
     color.lerp(frost, shoulder * patch * 0.63)
+    color.lerp(snow, bankSnow(x, z) * 0.9)
     colors.set([color.r, color.g, color.b], index * 3)
   }
   geometry.setAttribute('color', new BufferAttribute(colors, 3))

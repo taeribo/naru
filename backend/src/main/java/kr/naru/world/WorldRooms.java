@@ -33,6 +33,12 @@ public class WorldRooms {
             {-64.556, -39.2, -90.12, -69.68},
             {-39.2, -35.2, -73.6, -69.68},
             {-35.2, -31.444, -72.2, -69.68},
+            // Water garden by the castle (waterGardenLayout.ts): bridge, shore path, stepping stones, island.
+            {-1.7, 1.7, -53.9, -38},
+            {-17, -3.8, -40.3, -38},
+            {8.4, 10, -57.2, -38},
+            {-6.5, 9.5, -66.5, -57},
+            {-3, 5, -57.2, -53.8},
     };
 
     private final Map<Integer, Room> rooms = new LinkedHashMap<>();

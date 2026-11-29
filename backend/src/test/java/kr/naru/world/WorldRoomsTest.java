@@ -250,6 +250,32 @@ class WorldRoomsTest {
     }
 
     @Test
+    void crossesTheWaterGardenBridgeToThePavilionIslandAndReturnsOverTheSteppingStones() {
+        world.join("visitor", null);
+        long now = System.currentTimeMillis();
+        var visitor = joined(world.tick(now), "visitor");
+        long tick = 1;
+        WorldRooms.Player last = null;
+
+        double[][] route = {{0, -30}, {0, -45}, {0, -56}, {4.5, -60}, {9.2, -56}, {9.2, -46}, {9.2, -39}, {9.2, -36}, {-10, -36}, {-10, -39.2}};
+        for (double[] stop : route) {
+            world.move("visitor", stop[0], stop[1]);
+            for (int step = 0; step < 700; step++, tick++) {
+                var update = world.tick(now + tick * 100L);
+                if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
+            }
+            assertThat(last.id()).isEqualTo(visitor.id());
+            assertThat(Math.hypot(last.x() - stop[0], last.z() - stop[1])).isLessThan(0.001);
+        }
+
+        // The water beside the bridge, the strait and the open lake are not walkable.
+        for (double[] water : new double[][] {{-6, -46}, {5, -46}, {20, -50}, {-15, -60}, {4.5, -75}}) {
+            world.move("visitor", water[0], water[1]);
+            assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+        }
+    }
+
+    @Test
     void walksOneStepPerTickByDefaultAndMoreWhenConfigured() {
         double normal = distanceWalkedInOneTick(new WorldRooms(2));
         double fast = distanceWalkedInOneTick(new WorldRooms(2, 5));

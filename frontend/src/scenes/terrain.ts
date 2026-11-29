@@ -29,6 +29,7 @@ import {
   OUTER_STAIRS,
 } from './castleLayout'
 import type { Rect } from './castleLayout'
+import { WATER_GARDEN_AREAS, gardenHeight } from './waterGardenLayout'
 
 /** [minX, maxX, minZ, maxZ] */
 export type { Rect }
@@ -81,6 +82,7 @@ export const WALKABLE_AREAS: Rect[] = [
   FORECOURT,
   DOOR_AREA,
   ...AREAS_1F,
+  ...WATER_GARDEN_AREAS,
 ]
 
 /**
@@ -220,6 +222,10 @@ export function groundHeight(
     const { x0, x1, steps } = ONSEN_STAIRS
     const index = Math.floor(((x - x0) / (x1 - x0)) * steps)
     return (ONSEN_HEIGHT / steps) * (Math.min(index, steps - 1) + 1)
+  }
+  if (z <= WORLD_BOUNDS.minZ) {
+    const garden = gardenHeight(x, z, elevation(x, z))
+    if (garden !== undefined) return garden
   }
   if (Math.abs(x) > STAIRS.halfWidth || z >= STAIRS.bottomZ) return 0
   const { rise, run, upSteps } = STAIRS

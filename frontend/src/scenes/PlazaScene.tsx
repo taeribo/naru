@@ -34,6 +34,7 @@ import type { Snack } from './OnsenTamago'
 import { StreetStalls } from './StreetStalls'
 import { CHERRY_POSITION, ENTRY_SPAWN_Z, groundHeight } from './terrain'
 import { preloadSurfaces } from './surfaces'
+import { WaterGarden } from './WaterGarden'
 import { Zones } from './Zones'
 import type { ZoneId } from './Zones'
 import type { WorldPlayer } from '../services/world'
@@ -423,6 +424,7 @@ export function PlazaScene({
           </group>
         </group>
         <Castle visitor={visitor} />
+        <WaterGarden />
         <PlazaVisitors
           players={world.players}
           ownId={world.id}
