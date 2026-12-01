@@ -23,6 +23,8 @@ const LZ0 = INNER_2F.z0 - CASTLE_TOWER[1]
 const LZ1 = INNER_2F.z1 - CASTLE_TOWER[1]
 const HEIGHT = tier.y1 - tier.y0 - 0.04
 const FLOOR_SURFACE_Y = 0.02
+/** 계단통 벽과 같은 면에 놓이지 않도록 2층 마감 턱만 1cm 내민다. */
+const STAIR_SLAB_LIP = 0.01
 /** 계단이 2층 바닥을 뚫는 자리(안쪽 계단 평면 기준). */
 const HOLE = {
   x0: INNER_STAIR[0] - CASTLE_TOWER[0],
@@ -95,11 +97,13 @@ export function CastleUpper() {
   )
 
   const floor = useMemo(() => {
+    const openingLeft = HOLE.x0 + STAIR_SLAB_LIP
+    const openingRight = HOLE.x1 - STAIR_SLAB_LIP
     const slab: BufferGeometry[] = [
       block(LX0 - 0.3, LZ0 - 0.3, LX1 + 0.3, HOLE.z0, -0.3, 0.3),
-      block(LX0 - 0.3, HOLE.z0, HOLE.x0, LZ1 + 0.3, -0.3, 0.3),
-      block(HOLE.x1, HOLE.z0, LX1 + 0.3, HOLE.z1, -0.3, 0.3),
-      block(HOLE.x0, HOLE.z1, LX1 + 0.3, LZ1 + 0.3, -0.3, 0.3),
+      block(LX0 - 0.3, HOLE.z0, openingLeft, HOLE.z1, -0.3, 0.3),
+      block(openingRight, HOLE.z0, LX1 + 0.3, HOLE.z1, -0.3, 0.3),
+      block(LX0 - 0.3, HOLE.z1, LX1 + 0.3, LZ1 + 0.3, -0.3, 0.3),
     ]
     // 계단 위 끝의 북쪽 띠는 다다미, 남쪽은 난간 너머의 마루
     const tatami: BufferGeometry[] = [

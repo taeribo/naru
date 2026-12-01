@@ -320,18 +320,6 @@ export function EntranceArchitecture() {
         distance={8}
       />
       <Architecture
-        model="tea-house"
-        position={[-17.2, 0, TORII_Z - 2.4]}
-        scale={1.55}
-        yaw={0.39}
-      />
-      <Architecture
-        model="shrine-hall"
-        position={[17.7, 0, TORII_Z - 4.4]}
-        scale={1.72}
-        yaw={-0.49}
-      />
-      <Architecture
         model="stone-lantern"
         position={[-5.3, 0, STAIRS.bottomZ + 0.9]}
         scale={0.85}

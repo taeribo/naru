@@ -144,8 +144,8 @@ export function OmikujiRack() {
   )
 }
 
-/** 소원패(에마): 나무 걸이에 소원을 적은 나무패가 줄줄이 걸려 있다. */
-export function EmaRack() {
+/** 소원패(에마): 나무 걸이에 소원을 적은 나무패가 줄줄이 걸려 있다. 에마당 안에서는 작은 지붕을 뺀다. */
+export function EmaRack({ roof: withRoof = true }: { roof?: boolean }) {
   const timber = useSurface('wood')
   const ema = useMemo(getEmaTexture, [])
   const roofSurface = useSurface('roof')
@@ -158,16 +158,18 @@ export function EmaRack() {
           <meshStandardMaterial {...timber} color={RED} />
         </mesh>
       ))}
-      <mesh geometry={roof} position-y={2.45}>
-        <meshStandardMaterial
-          onBeforeCompile={roofSnow}
-          customProgramCacheKey={snowProgramKey}
-          {...roofSurface}
-          color="#9599a1"
-          roughness={0.8}
-          side={DoubleSide}
-        />
-      </mesh>
+      {withRoof && (
+        <mesh geometry={roof} position-y={2.45}>
+          <meshStandardMaterial
+            onBeforeCompile={roofSnow}
+            customProgramCacheKey={snowProgramKey}
+            {...roofSurface}
+            color="#9599a1"
+            roughness={0.8}
+            side={DoubleSide}
+          />
+        </mesh>
+      )}
       {[2.05, 1.6, 1.15].map((y) => (
         <mesh key={y} position-y={y}>
           <boxGeometry args={[4.3, 0.07, 0.07]} />
@@ -206,11 +208,9 @@ export function EmaRack() {
   )
 }
 
-/** 종 울리기: 지붕 아래 매달린 범종과 당목(치는 통나무). */
+/** 종 울리기: 종루(ExperienceHalls의 BellTower) 보에 매달린 범종과 당목(치는 통나무). */
 export function BellHall() {
   const timber = useSurface('wood')
-  const roofSurface = useSurface('roof')
-  const roof = useMemo(() => roofGeometry(3.1, 3.1, 1.3, 0.6), [])
   const bell = useMemo(
     () =>
       new LatheGeometry(
@@ -228,31 +228,10 @@ export function BellHall() {
   )
   return (
     <group>
-      <mesh position-y={0.15}>
-        <boxGeometry args={[4.6, 0.3, 4.6]} />
-        <meshStandardMaterial color="#8d869c" roughness={1} />
-      </mesh>
-      {[-1.9, 1.9].flatMap((x) =>
-        [-1.9, 1.9].map((z) => (
-          <mesh key={`${x}${z}`} position={[x, 1.8, z]}>
-            <boxGeometry args={[0.22, 3, 0.22]} />
-            <meshStandardMaterial {...timber} color={RED} />
-          </mesh>
-        )),
-      )}
+      {/* 범종을 거는 보: 종루 양옆 기둥 사이에 걸친다. */}
       <mesh position-y={3.35}>
-        <boxGeometry args={[4.4, 0.2, 0.3]} />
-        <meshStandardMaterial color="#1a1416" />
-      </mesh>
-      <mesh geometry={roof} position-y={3.25}>
-        <meshStandardMaterial
-          onBeforeCompile={roofSnow}
-          customProgramCacheKey={snowProgramKey}
-          {...roofSurface}
-          color="#9599a1"
-          roughness={0.8}
-          side={DoubleSide}
-        />
+        <boxGeometry args={[4.75, 0.24, 0.32]} />
+        <meshStandardMaterial {...timber} color="#3a2419" roughness={0.9} />
       </mesh>
       <mesh position-y={3.1}>
         <cylinderGeometry args={[0.04, 0.04, 0.5, 6]} />

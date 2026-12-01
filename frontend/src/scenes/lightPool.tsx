@@ -55,6 +55,7 @@ export function PooledLight(props: LightProps) {
 }
 
 type Slot = { source: Source | null; level: number }
+type Ranked = { source: Source; score: number }
 
 /** Canvas 루트에 한 번만 둔다. */
 export function LightPool() {
@@ -63,8 +64,12 @@ export function LightPool() {
   const slots = useRef<Slot[]>(
     Array.from({ length: SLOTS }, () => ({ source: null, level: 0 })),
   )
+  // 매 프레임 새 배열을 만들지 않도록 순위 목록과 선택 표시를 재사용한다.
+  const ranked = useRef<Ranked[]>([])
+  const wanted = useRef(new Set<Source>())
   useFrame(({ clock }, delta) => {
-    const ranked: { source: Source; score: number }[] = []
+    const list = ranked.current
+    let count = 0
     sources.forEach((source) => {
       if (!source.ready) {
         source.anchor.updateWorldMatrix(true, false)
@@ -73,39 +78,39 @@ export function LightPool() {
       }
       const p = source.props.current
       if (p.gate && p.gate() <= 0) return
-      ranked.push({
-        source,
-        score: camera.position.distanceTo(source.world) - p.distance,
-      })
+      const score = camera.position.distanceTo(source.world) - p.distance
+      const entry = (list[count] ??= { source, score })
+      entry.source = source
+      entry.score = score
+      count += 1
     })
-    ranked.sort((a, b) => a.score - b.score)
-    const wanted = new Set(ranked.slice(0, SLOTS).map((r) => r.source))
+    list.length = count
+    list.sort((a, b) => a.score - b.score)
+    const chosen = wanted.current
+    chosen.clear()
+    const top = Math.min(count, SLOTS)
+    for (let i = 0; i < top; i += 1) chosen.add(list[i].source)
 
-    const held = new Set<Source>()
-    slots.current.forEach((slot) => {
-      if (slot.source) held.add(slot.source)
-    })
     const k = 1 - Math.exp(-Math.min(delta, 0.1) * 8)
     slots.current.forEach((slot, index) => {
       const light = lights.current[index]
       if (!light) return
-      if (slot.source && !wanted.has(slot.source) && slot.level < 0.01) {
-        held.delete(slot.source)
+      if (slot.source && !chosen.has(slot.source) && slot.level < 0.01) {
         slot.source = null
         slot.level = 0
       }
       if (!slot.source) {
-        const next = ranked
-          .slice(0, SLOTS)
-          .find((r) => !held.has(r.source))?.source
-        if (next) {
-          const p = next.props.current
-          slot.source = next
-          held.add(next)
-          light.position.copy(next.world)
+        for (let i = 0; i < top; i += 1) {
+          const candidate = list[i].source
+          if (slots.current.some((other) => other.source === candidate))
+            continue
+          const p = candidate.props.current
+          slot.source = candidate
+          light.position.copy(candidate.world)
           light.color.set(p.color)
           light.distance = p.distance
           light.decay = p.decay ?? 2
+          break
         }
       }
       const source = slot.source
@@ -113,7 +118,7 @@ export function LightPool() {
         light.intensity = 0
         return
       }
-      slot.level += ((wanted.has(source) ? 1 : 0) - slot.level) * k
+      slot.level += ((chosen.has(source) ? 1 : 0) - slot.level) * k
       const p = source.props.current
       let flicker = 1
       if (p.flicker !== undefined) {

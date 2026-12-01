@@ -5,6 +5,7 @@ import { playBell } from '../features/bellSound'
 import type { WorldPlayer } from '../services/world'
 import type { Seat, Snack } from './OnsenTamago'
 import { ZONES } from './terrain'
+import { BELL_SCALE, BELL_YAW, PODIUM_TOP } from './hallLayout'
 import { RING_HIT, RING_SECONDS } from './VisitorModel'
 
 /**
@@ -16,13 +17,13 @@ export const bellParts: { striker: Object3D | null; bell: Object3D | null } = {
   bell: null,
 }
 
-/** 종각 구역의 놓임새(Zones.tsx의 종울리기 Zone과 같다). */
-const HALL_YAW = 0.4
-const HALL_SCALE = 1.4
+/** 종루 구역의 놓임새(hallLayout.ts). */
+const HALL_YAW = BELL_YAW
+const HALL_SCALE = BELL_SCALE
 /** 당김 줄 뒤에 서는 자리(종각 안쪽 좌표의 z). 줄은 z 2.45에 늘어져 있다. */
 const STAND_LOCAL_Z = 2.7
-/** 구역 받침돌 윗면 높이(Zones.tsx 받침: 0.095 + 0.22/2, 구역 배율 1.4). 발이 묻히지 않게 이 위에 선다. */
-const PAD_TOP = 0.205 * HALL_SCALE
+/** 종루 기단 윗면 높이(PODIUM_TOP × 구역 배율). 발이 묻히지 않게 이 위에 선다. */
+const PAD_TOP = PODIUM_TOP * HALL_SCALE
 
 const RING_SPOT: Seat = {
   x: ZONES.bell[0] + Math.sin(HALL_YAW) * STAND_LOCAL_Z * HALL_SCALE,

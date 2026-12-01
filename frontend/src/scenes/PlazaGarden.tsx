@@ -206,7 +206,7 @@ function Demizuya({ x, z, yaw }: { x: number; z: number; yaw: number }) {
   )
 }
 
-/** 호코라: 숲 가장자리에 홀로 선 작은 사당. 돌 단과 석등 한 쌍, 눈 덮인 바위로 자리를 만든다. */
+/** 호코라 자리: 사당 건물은 걷어 내고 석등 한 쌍, 눈 덮인 바위, 소나무 군식만 남긴다. */
 function HokoraSite({
   x,
   z,
@@ -218,7 +218,6 @@ function HokoraSite({
   yaw: number
   pines: PineSpot[]
 }) {
-  const stone = useSurface('stone')
   const forward: [number, number] = [Math.sin(yaw), Math.cos(yaw)]
   const side: [number, number] = [forward[1], -forward[0]]
   const at = (ahead: number, across: number): [number, number, number] => [
@@ -228,23 +227,6 @@ function HokoraSite({
   ]
   return (
     <group>
-      <ContactShade width={7.2} depth={7.2} opacity={0.38} />
-      <mesh position={[x, 0.07, z]} receiveShadow>
-        <cylinderGeometry args={[2.9, 3.1, 0.14, 10]} />
-        <meshStandardMaterial
-          {...stone}
-          color="#b9afa4"
-          roughness={1}
-          onBeforeCompile={propSnow}
-          customProgramCacheKey={snowProgramKey}
-        />
-      </mesh>
-      <Architecture
-        model="shrine-hall"
-        position={[x, 0.1, z]}
-        scale={0.5}
-        yaw={yaw}
-      />
       <Architecture
         model="stone-lantern"
         position={at(2.3, -1.7)}

@@ -42,6 +42,7 @@ export function App() {
   const [wishNotice, setWishNotice] = useState(0)
   const [wishHangs, setWishHangs] = useState(0)
   const [bellRings, setBellRings] = useState(0)
+  const [fortuneDraws, setFortuneDraws] = useState(0)
   const dialog = useRef<HTMLDialogElement>(null)
   const cameraBearing = useRef(0)
   const ownPlayer = world.players.find((player) => player.id === world.id)
@@ -111,6 +112,11 @@ export function App() {
       route.current = []
       heading.current = null
       if (ownPlayer) world.move(ownPlayer.x, ownPlayer.z)
+    }
+    // 운세는 수여소 안으로 걸어 들어가 운세통을 흔든 뒤에 한지를 연다(PlazaScene의 FortuneDraw).
+    if (zone === 'fortune' && world.status === 'joined' && ownPlayer) {
+      setFortuneDraws((count) => count + 1)
+      return
     }
     setPanel(zone)
   }
@@ -190,6 +196,8 @@ export function App() {
         world={routedWorld}
         wishSignal={wishHangs}
         bellSignal={bellRings}
+        fortuneSignal={fortuneDraws}
+        onFortuneDrawn={() => setPanel('fortune')}
         onOpenZone={openPanel}
         onCameraBearing={(bearing) => {
           cameraBearing.current = bearing
