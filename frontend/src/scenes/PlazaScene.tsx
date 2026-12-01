@@ -62,6 +62,7 @@ import {
   useState,
 } from 'react'
 import { ShareMaterials } from './ShareMaterials'
+import { LightPool, PooledLight } from './lightPool'
 import { Box3, PerspectiveCamera, Ray, Vector3 } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 
@@ -411,13 +412,14 @@ const StaticPlaza = memo(function StaticPlaza() {
         color="#ffd4b5"
         intensity={0.36}
       />
-      <pointLight
+      <LightPool />
+      <PooledLight
         position={[-9, 2.8, 13.2]}
         color="#ffb46b"
         intensity={35}
         distance={13}
       />
-      <pointLight
+      <PooledLight
         position={[10.4, 2.5, 10.6]}
         color="#ffc07c"
         intensity={36}

@@ -11,6 +11,7 @@ import { Architecture } from './EntranceArchitecture'
 import { RIM_SEPARATORS, RIM_SHOPS, RIM_STRINGS } from './festivalLayout'
 import { Nobori } from './Japan'
 import { Shop } from './StreetStalls'
+import { PooledLight } from './lightPool'
 
 const UP = new Vector3(0, 1, 0)
 
@@ -143,7 +144,7 @@ export function FestivalRim() {
       <LanternStrings />
       <Separators />
       {lights.map(({ x, z, yaw }, index) => (
-        <pointLight
+        <PooledLight
           key={index}
           position={[x + Math.sin(yaw) * 2.2, 2.4, z + Math.cos(yaw) * 2.2]}
           color="#ffb060"

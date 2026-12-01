@@ -20,6 +20,7 @@ import { Architecture } from './EntranceArchitecture'
 import { SnowCap } from './SnowCap'
 import { SteamPlume } from './SteamPlume'
 import { projectSurfaceUvs, useSurface } from './surfaces'
+import { PooledLight } from './lightPool'
 
 /** 탕 안쪽 반지름(가로, 세로). 로컬 좌표는 탕 한가운데가 원점이다. */
 export const BATH = { a: 8.4, b: 4.7, curb: 0.95, water: 0.5 }
@@ -653,19 +654,19 @@ export function OnsenBath() {
         seed={9}
       />
 
-      <pointLight
+      <PooledLight
         position={[-9.6, 2.2, 6.2]}
         color="#ffb766"
         intensity={13}
         distance={9}
       />
-      <pointLight
+      <PooledLight
         position={[10.6, 2.2, -6.4]}
         color="#ffb766"
         intensity={12}
         distance={9}
       />
-      <pointLight
+      <PooledLight
         position={[0, 1.6, -3.2]}
         color="#7fd0d0"
         intensity={8}

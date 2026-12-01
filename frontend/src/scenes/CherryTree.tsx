@@ -14,6 +14,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { IS_PHONE } from './device'
 import { taperedTube } from './shapes'
 import { getBarkTexture, getBlossomTexture } from './textures'
+import { PooledLight } from './lightPool'
 
 const GOLDEN_ANGLE = 2.39996
 const MAX_DEPTH = 3
@@ -223,7 +224,7 @@ export function CherryTree({
         </group>
       )}
       {shrine && (
-        <pointLight
+        <PooledLight
           position={[0, 4, 2]}
           color="#ffd5ab"
           intensity={64}

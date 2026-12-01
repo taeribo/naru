@@ -20,6 +20,7 @@ import { STAIRS } from './terrain'
 
 import { NOREN_HEIGHT, NOREN_Y, STYLES, norenPanels } from './shopStyles'
 import type { ShopKind } from './shopStyles'
+import { PooledLight } from './lightPool'
 
 const DEPTH = 3.2
 const POST_HEIGHT = 2.8
@@ -599,7 +600,7 @@ export function Shop({
           </mesh>
         ))}
       {glow && (
-        <pointLight
+        <PooledLight
           position={[0, 2.25, DEPTH / 2 + 0.72]}
           color="#ffb060"
           intensity={19}

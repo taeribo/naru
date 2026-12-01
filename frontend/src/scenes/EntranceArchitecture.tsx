@@ -13,6 +13,7 @@ import { SnowCap } from './SnowCap'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import { Torii } from './Torii'
 import { STAIRS, TORII_Z } from './terrain'
+import { PooledLight } from './lightPool'
 
 type Model = 'shrine-hall' | 'tea-house' | 'stone-lantern' | 'mossy-boulders'
 type Position = [number, number, number]
@@ -306,13 +307,13 @@ export function EntranceArchitecture() {
       <FestivalLantern position={[12.4, 0, 16.1]} />
       <FestivalLantern position={[-8.4, 0, 3.7]} />
       <FestivalLantern position={[9.8, 0, 1.15]} />
-      <pointLight
+      <PooledLight
         position={[-6.4, 2.25, 34.4]}
         color="#ffbc68"
         intensity={20}
         distance={8}
       />
-      <pointLight
+      <PooledLight
         position={[6.6, 2.25, 33.8]}
         color="#ffb56c"
         intensity={23}
@@ -338,13 +339,13 @@ export function EntranceArchitecture() {
         position={[6.9, 0, STAIRS.bottomZ - 2.5]}
         scale={0.72}
       />
-      <pointLight
+      <PooledLight
         position={[-4.9, 2.0, STAIRS.bottomZ - 1.0]}
         color="#ffbb6c"
         intensity={36}
         distance={10}
       />
-      <pointLight
+      <PooledLight
         position={[4.95, 2.2, STAIRS.bottomZ - 3.2]}
         color="#ffbb6c"
         intensity={39}

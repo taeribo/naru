@@ -1,7 +1,6 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { DoubleSide, MeshStandardMaterial, PlaneGeometry } from 'three'
-import type { BufferGeometry, PointLight } from 'three'
-import { useFrame } from '@react-three/fiber'
+import type { BufferGeometry } from 'three'
 import { block, merge } from './castleBlocks'
 import {
   BALCONY_X,
@@ -15,6 +14,7 @@ import {
 import type { Segment } from './castleWalls'
 import { WallRun, fitSegments, useCastleMaterials } from './castleWalls'
 import { castleView } from './castleView'
+import { PooledLight } from './lightPool'
 
 const tier = CASTLE_TIER_BOXES[1]
 const LX0 = INNER_2F.x0 - CASTLE_TOWER[0]
@@ -280,27 +280,20 @@ export function CastleUpper() {
   )
 }
 
+const inUpperRoom = () => (castleView.mode === 2 || castleView.onStair ? 1 : 0)
+
 export function CastleUpperLights() {
-  const lamps = useRef<(PointLight | null)[]>([])
-  useFrame(() => {
-    const target = castleView.mode === 2 || castleView.onStair ? 14 : 0
-    lamps.current.forEach((light) => {
-      if (light) light.intensity += (target - light.intensity) * 0.12
-    })
-  })
   return (
     <group position={[CASTLE_TOWER[0], CASTLE_UPPER_Y, CASTLE_TOWER[1]]}>
       {LAMPS.map(([x, z], index) => (
-        <pointLight
+        <PooledLight
           key={index}
-          ref={(light) => {
-            lamps.current[index] = light
-          }}
           position={[x, HEIGHT - 1.4, z]}
           color="#ffd9a0"
-          intensity={0}
+          intensity={14}
           distance={16}
           decay={1.6}
+          gate={inUpperRoom}
         />
       ))}
     </group>
