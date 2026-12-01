@@ -4,6 +4,7 @@ import { DoubleSide } from 'three'
 import type { MeshStandardMaterial } from 'three'
 import type { WorldPlayer } from '../services/world'
 import type { Seat, Snack } from './OnsenTamago'
+import { UNIQUE_MATERIAL } from './ShareMaterials'
 import { getEmaTexture } from './textures'
 import { ZONES } from './terrain'
 import { HANG_RELEASE, HANG_SECONDS } from './VisitorModel'
@@ -98,6 +99,7 @@ export function WishHang({
         <planeGeometry args={[0.4, 0.4]} />
         <meshStandardMaterial
           ref={glow}
+          userData={UNIQUE_MATERIAL}
           map={getEmaTexture()}
           alphaTest={0.5}
           side={DoubleSide}

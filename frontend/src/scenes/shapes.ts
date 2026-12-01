@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three'
 import type { CatmullRomCurve3 } from 'three'
+import { IS_PHONE } from './device'
 
 /** 곡선을 따라 굵기가 변하는 관(나무 줄기, 용의 몸 등). */
 export function taperedTube(
@@ -8,7 +9,7 @@ export function taperedTube(
   endRadius: number,
   radial: number,
   flare = 0,
-  segments = 14,
+  segments = IS_PHONE ? 8 : 14,
 ) {
   const points = curve.getSpacedPoints(segments)
   const frames = curve.computeFrenetFrames(segments, false)

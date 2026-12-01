@@ -1,7 +1,12 @@
 import { BufferAttribute, BufferGeometry, Color, Vector3 } from 'three'
+import { IS_PHONE } from './device'
 
 const LEAF_COLORS = ['#5e713b', '#71854c', '#82904f', '#3d532f', '#9a9958']
 const STEM_COLOR = new Color('#635341')
+
+/** 휴대폰은 잎을 덜 만들고 그만큼 키워서 실루엣은 비슷하게 둔다(삼각형 2156 -> 약 950). */
+const LEAVES_PER_BRANCH = IS_PHONE ? 16 : 38
+const LEAF_GROWTH = IS_PHONE ? 1.4 : 1
 
 export function createShrubGeometry() {
   const vertices: number[] = []
@@ -47,14 +52,14 @@ export function createShrubGeometry() {
       STEM_COLOR,
     )
 
-    for (let leafIndex = 0; leafIndex < 38; leafIndex++) {
+    for (let leafIndex = 0; leafIndex < LEAVES_PER_BRANCH; leafIndex++) {
       const fraction = 0.4 + random() * 0.6
       const leafAngle = leafIndex * 2.39996 + angle
       const center = base.clone().lerp(tip, fraction)
       center.x += Math.cos(leafAngle) * random() * 0.24
       center.z += Math.sin(leafAngle) * random() * 0.24
       center.y += (random() - 0.5) * 0.28
-      const length = 0.105 + random() * 0.14
+      const length = (0.105 + random() * 0.14) * LEAF_GROWTH
       const front = new Vector3(
         Math.cos(leafAngle) * length,
         (random() - 0.41) * length,
