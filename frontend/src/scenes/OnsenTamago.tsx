@@ -17,9 +17,14 @@ import {
   Vector3,
 } from 'three'
 import type { Group, InstancedMesh } from 'three'
-import { SnowCap } from './SnowCap'
 import { SteamPlume } from './SteamPlume'
-import { roofGeometry } from './shapes'
+import {
+  OctagonPavilion,
+  PAVILION_SEAT_HEIGHT,
+  PAVILION_SEAT_RADIUS,
+  TamagoTeahouse,
+} from './ExperienceHalls'
+import { PAVILION } from './hallLayout'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 
 /** 온천 달걀 우물을 놓는 자리: 광장 뒤편 빈 바닥. */
@@ -44,18 +49,6 @@ export type Seat = { x: number; y: number; z: number; yaw: number }
  */
 export type Snack = { spot: Seat; arrived: boolean; pose: VisitorPose }
 
-/** 우물 왼편의 쉼터: 붉은 천을 깐 평상 둘과 큰 종이우산. */
-const REST_AREA: [number, number] = [-8.6, -29.6]
-const BENCH_HEIGHT = 0.46
-const BENCHES = [
-  { x: REST_AREA[0] + 0.6, z: REST_AREA[1] + 1.2, yaw: 0, length: 2.6 },
-  {
-    x: REST_AREA[0] - 1.6,
-    z: REST_AREA[1] - 0.9,
-    yaw: Math.PI / 2,
-    length: 2.2,
-  },
-]
 /** 국자로 달걀을 넣을 때 서는 자리: 우물 바로 앞에서 우물을 바라본다. */
 const LADLE_SPOT: Seat = {
   x: TAMAGO_POSITION[0],
@@ -63,12 +56,15 @@ const LADLE_SPOT: Seat = {
   z: TAMAGO_POSITION[2] + 1.75,
   yaw: 0,
 }
-const SEATS: Seat[] = [
-  { x: REST_AREA[0] - 0.1, z: REST_AREA[1] + 1.2, yaw: Math.PI },
-  { x: REST_AREA[0] + 1.3, z: REST_AREA[1] + 1.2, yaw: Math.PI },
-  { x: REST_AREA[0] - 1.6, z: REST_AREA[1] - 1.4, yaw: -Math.PI / 2 },
-  { x: REST_AREA[0] - 1.6, z: REST_AREA[1] - 0.2, yaw: -Math.PI / 2 },
-].map((seat) => ({ ...seat, y: BENCH_HEIGHT + 0.02 }))
+/** 팔각정 벤치에 앉는 자리: 북·서·남·북서 변에서 팔각정 가운데를 바라본다. */
+const SEATS: Seat[] = [Math.PI, (3 * Math.PI) / 2, 0, (5 * Math.PI) / 4].map(
+  (angle) => ({
+    x: PAVILION.x + Math.sin(angle) * PAVILION_SEAT_RADIUS,
+    z: PAVILION.z + Math.cos(angle) * PAVILION_SEAT_RADIUS,
+    y: PAVILION.floor + PAVILION_SEAT_HEIGHT + 0.02,
+    yaw: angle,
+  }),
+)
 
 let signTexture: CanvasTexture | null = null
 function getSignTexture() {
@@ -170,9 +166,7 @@ function Eggs({ count = 9 }: { count?: number }) {
 function TamagoWell({ stage }: { stage: Stage }) {
   const stone = useSurface('stone')
   const wood = useSurface('wood')
-  const tile = useSurface('roof')
   const basin = useMemo(basinGeometry, [])
-  const roof = useMemo(() => roofGeometry(1.75, 1.3, 0.5, 0.22), [])
   const pad = useMemo(
     () =>
       projectSurfaceUvs(new DodecahedronGeometry(1, 1).scale(2.1, 0.16, 1.7)),
@@ -305,32 +299,13 @@ function TamagoWell({ stage }: { stage: Stage }) {
         seed={11}
       />
 
-      {/* 나무 틀과 눈 쌓인 지붕 */}
-      {[-1.35, 1.35].flatMap((x) =>
-        [-0.95, 0.95].map((z) => (
-          <mesh key={`${x}${z}`} position={[x, 1.4, z]} castShadow>
-            <boxGeometry args={[0.13, 2.8, 0.13]} />
-            <meshStandardMaterial {...wood} color="#5a3a26" roughness={0.85} />
-          </mesh>
-        )),
-      )}
-      {[-0.95, 0.95].map((z) => (
-        <mesh key={z} position={[0, 2.72, z]} castShadow>
-          <boxGeometry args={[2.95, 0.14, 0.15]} />
-          <meshStandardMaterial {...wood} color="#5a3a26" roughness={0.85} />
-        </mesh>
-      ))}
-      <mesh geometry={roof} position-y={2.78} castShadow>
-        <meshStandardMaterial {...tile} color="#5b4a3e" side={DoubleSide} />
-        <SnowCap source={roof} thickness={0.12} />
-      </mesh>
-
-      {/* 앞 보에 매단 간판 */}
-      <mesh position={[0, 2.3, 1.0]}>
+      {/* 찻집 건물(기둥·벽·지붕·노렌)과 앞 보에 매단 간판 */}
+      <TamagoTeahouse />
+      <mesh position={[0, 2.08, 1.3]}>
         <boxGeometry args={[1.5, 0.75, 0.05]} />
         <meshStandardMaterial color="#17171a" roughness={0.8} />
       </mesh>
-      <mesh position={[0, 2.3, 1.027]}>
+      <mesh position={[0, 2.08, 1.327]}>
         <planeGeometry args={[1.48, 0.74]} />
         <meshStandardMaterial map={getSignTexture()} roughness={0.8} />
       </mesh>
@@ -390,131 +365,13 @@ function TamagoWell({ stage }: { stage: Stage }) {
           </group>
         </>
       )}
-
-      {/* 처마 밑 작은 초롱: 빛은 내지 않고 은은히 밝기만 한다 */}
-      <group position={[1.05, 2.25, 1.0]}>
-        <mesh position-y={0.18}>
-          <cylinderGeometry args={[0.005, 0.005, 0.2, 4]} />
-          <meshBasicMaterial color="#2a2522" />
-        </mesh>
-        <mesh scale={[1, 1.25, 1]}>
-          <sphereGeometry args={[0.15, 14, 10]} />
-          <meshStandardMaterial
-            color="#ffd9a0"
-            emissive="#ff9a4a"
-            emissiveIntensity={1.4}
-            roughness={0.9}
-          />
-        </mesh>
-      </group>
-    </group>
-  )
-}
-
-/** 평상(엔다이): 나무 다리 위에 붉은 모전(히모센)을 깐 긴 의자. */
-function Bench({ length }: { length: number }) {
-  const wood = useSurface('wood')
-  return (
-    <group>
-      <mesh position-y={BENCH_HEIGHT - 0.04} castShadow receiveShadow>
-        <boxGeometry args={[length, 0.08, 0.78]} />
-        <meshStandardMaterial {...wood} color="#6b4a30" roughness={0.85} />
-      </mesh>
-      <mesh position-y={BENCH_HEIGHT + 0.005} receiveShadow>
-        <boxGeometry args={[length - 0.08, 0.02, 0.8]} />
-        <meshStandardMaterial color="#b3302b" roughness={0.95} />
-      </mesh>
-      {[-1, 1].flatMap((sx) =>
-        [-1, 1].map((sz) => (
-          <mesh
-            key={`${sx}${sz}`}
-            position={[
-              sx * (length / 2 - 0.12),
-              (BENCH_HEIGHT - 0.08) / 2,
-              sz * 0.3,
-            ]}
-            castShadow
-          >
-            <boxGeometry args={[0.08, BENCH_HEIGHT - 0.08, 0.08]} />
-            <meshStandardMaterial {...wood} color="#4e3424" roughness={0.9} />
-          </mesh>
-        )),
-      )}
-    </group>
-  )
-}
-
-/** 큰 종이우산(노다테가사): 붉은 갓이 평상에 그늘을 드리운다. */
-function Parasol() {
-  const canopy = useMemo(
-    () =>
-      new LatheGeometry(
-        [
-          new Vector2(1.75, 0),
-          new Vector2(1.2, 0.22),
-          new Vector2(0.5, 0.42),
-          new Vector2(0.02, 0.5),
-        ],
-        24,
-      ),
-    [],
-  )
-  return (
-    <group>
-      <mesh position-y={1.35} castShadow>
-        <cylinderGeometry args={[0.035, 0.04, 2.7, 8]} />
-        <meshStandardMaterial color="#3b2a20" roughness={0.8} />
-      </mesh>
-      <mesh geometry={canopy} position-y={2.55} castShadow>
-        <meshStandardMaterial
-          color="#b8322c"
-          roughness={0.85}
-          side={DoubleSide}
-        />
-      </mesh>
-      <mesh position-y={2.4}>
-        <cylinderGeometry args={[0.12, 0.05, 0.14, 10]} />
-        <meshStandardMaterial color="#3b2a20" roughness={0.8} />
-      </mesh>
-    </group>
-  )
-}
-
-function RestArea() {
-  return (
-    <group>
-      {BENCHES.map(({ x, z, yaw, length }, index) => (
-        <group key={index} position={[x, 0, z]} rotation-y={yaw}>
-          <Bench length={length} />
-        </group>
-      ))}
-      <group position={[REST_AREA[0] + 0.5, 0, REST_AREA[1] - 0.6]}>
-        <Parasol />
-      </group>
-      {/* 평상 위 쟁반: 찻잔과 소금 종지 */}
-      <group
-        position={[REST_AREA[0] + 0.6, BENCH_HEIGHT + 0.02, REST_AREA[1] + 1.2]}
-      >
-        <mesh position-y={0.015}>
-          <boxGeometry args={[0.36, 0.03, 0.26]} />
-          <meshStandardMaterial color="#2c1d17" roughness={0.5} />
-        </mesh>
-        <mesh position={[-0.08, 0.07, 0]}>
-          <cylinderGeometry args={[0.045, 0.035, 0.08, 12]} />
-          <meshStandardMaterial color="#5d7a6c" roughness={0.4} />
-        </mesh>
-        <mesh position={[0.09, 0.05, 0.02]}>
-          <cylinderGeometry args={[0.04, 0.03, 0.03, 12]} />
-          <meshStandardMaterial color="#efe9df" roughness={0.4} />
-        </mesh>
-      </group>
     </group>
   )
 }
 
 /**
  * 온천 달걀 체험: 우물 앞에 가면 버튼이 나타난다.
- * 계란 넣기 → 삶는 동안 진행 표시 → 꺼내서 먹기(옆 평상으로 가서 앉아 먹는다).
+ * 계란 넣기 → 삶는 동안 진행 표시 → 꺼내서 먹기(옆 팔각정 벤치에 앉아 먹는다).
  * 진행 상황은 내 화면에만 있고 서버에 저장하지 않는다.
  */
 export function OnsenTamago({
@@ -631,16 +488,12 @@ export function OnsenTamago({
   return (
     <>
       <TamagoWell stage={stage} />
-      <RestArea />
+      <OctagonPavilion />
       {showPanel && (
         <Html
           position={
             eating || ate
-              ? [
-                  snack?.spot.x ?? REST_AREA[0],
-                  2.75,
-                  snack?.spot.z ?? REST_AREA[1],
-                ]
+              ? [snack?.spot.x ?? PAVILION.x, 2.75, snack?.spot.z ?? PAVILION.z]
               : [TAMAGO_POSITION[0], 5.6, TAMAGO_POSITION[2]]
           }
           center
@@ -674,7 +527,7 @@ export function OnsenTamago({
             ) : stage === 'ready' ? (
               <button type="button" className="zone-label" onClick={eat}>
                 <strong>꺼내서 먹기</strong>
-                <span>옆 평상에 앉아 먹어요</span>
+                <span>옆 팔각정에 앉아 먹어요</span>
               </button>
             ) : (
               <button type="button" className="zone-label" onClick={putEgg}>

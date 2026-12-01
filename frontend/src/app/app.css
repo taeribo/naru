@@ -345,24 +345,24 @@ textarea:focus-visible {
   bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 3rem);
   width: var(--size);
   height: var(--size);
-  border: 2px solid #e6c08acc;
+  /* 풍경을 가리지 않게 투명한 유리판처럼: 옅은 테두리와 아주 약한 그늘만 남긴다. */
+  border: 1.5px solid #ffffff73;
   border-radius: 50%;
-  background: radial-gradient(circle, #2a1646aa 0 55%, #1a0f2ccc 56% 100%);
+  background: #ffffff0d;
   box-shadow:
-    inset 0 0 0 6px #e6c08a1f,
-    inset 0 0 30px #b080ff33,
-    0 8px 26px #0007;
+    inset 0 0 0 5px #ffffff0f,
+    0 4px 16px #0000001f;
   cursor: grab;
   touch-action: none;
   user-select: none;
 }
 
 .plaza-joystick[data-active='true'] {
-  border-color: #fff0c8;
+  border-color: #ffffffb3;
+  background: #ffffff1a;
   box-shadow:
-    inset 0 0 0 6px #ffe3b033,
-    inset 0 0 36px #ffcf7a44,
-    0 0 26px #ffcf7a66;
+    inset 0 0 0 5px #ffffff1f,
+    0 0 18px #ffffff33;
   cursor: grabbing;
 }
 
@@ -379,16 +379,17 @@ textarea:focus-visible {
 .plaza-joystick-ring {
   position: absolute;
   inset: 22%;
-  border: 1px dashed #e6c08a55;
+  border: 1px dashed #ffffff40;
   border-radius: 50%;
   pointer-events: none;
 }
 
 .plaza-joystick-tick {
   position: absolute;
-  color: #ffe2ad;
+  color: #ffffff;
   font-size: 0.95rem;
-  opacity: 0.75;
+  opacity: 0.55;
+  text-shadow: 0 1px 3px #0006;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
@@ -420,10 +421,16 @@ textarea:focus-visible {
   width: 42%;
   height: 42%;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 32%, #fff3d6, #e6c08a 45%, #a9784a);
+  border: 1.5px solid #ffffff99;
+  background: radial-gradient(
+    circle at 38% 32%,
+    #ffffff59,
+    #ffffff26 60%,
+    #ffffff14
+  );
   box-shadow:
-    0 6px 14px #000a,
-    inset 0 -4px 8px #7a4f2a88;
+    0 3px 10px #00000026,
+    inset 0 1px 2px #ffffff4d;
   transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
   pointer-events: none;
 }

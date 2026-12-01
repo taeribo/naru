@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { DoubleSide } from 'three'
 import { ONSEN_HEIGHT, ZONES } from './terrain'
 import { getNoboriTexture } from './textures'
+import { BELL_YAW, FORTUNE_YAW, WISH_YAW } from './hallLayout'
 
 export function Nobori({
   position,
@@ -35,22 +36,35 @@ export function Nobori({
   )
 }
 
+/** 구역 중심과 방향(yaw)에서 안쪽 좌표 (localX, localZ)를 월드 좌표로 바꾼다. */
+function aside(
+  [cx, cz]: readonly [number, number],
+  yaw: number,
+  localX: number,
+  localZ: number,
+): [number, number, number, number] {
+  return [
+    cx + localX * Math.cos(yaw) + localZ * Math.sin(yaw),
+    cz - localX * Math.sin(yaw) + localZ * Math.cos(yaw),
+    0,
+    yaw + 0.3,
+  ]
+}
+
+const BANNERS: (readonly [number, number, number, number])[] = [
+  aside(ZONES.fortune, FORTUNE_YAW, -8.4, 1.6),
+  aside(ZONES.wish, WISH_YAW, -5.9, 3.4),
+  aside(ZONES.bell, BELL_YAW, 6.4, -0.6),
+  [ZONES.rest[0] + 5.0, ZONES.rest[1] + 2.6, ONSEN_HEIGHT, -0.3],
+]
+
 /** 일본풍 연출: 체험 구역의 축제 깃발(노보리). */
 export function Japan() {
   return (
     <group>
-      {/* 건물 사이 길가의 축제 깃발 */}
-      {[
-        [ZONES.fortune[0] - 4.4, ZONES.fortune[1] + 2.0, 0],
-        [ZONES.wish[0] - 4.6, ZONES.wish[1] + 2.5, 0],
-        [ZONES.bell[0] + 4.8, ZONES.bell[1] + 2.0, 0],
-        [ZONES.rest[0] + 5.0, ZONES.rest[1] + 2.6, ONSEN_HEIGHT],
-      ].map(([x, z, y]) => (
-        <Nobori
-          key={`${x}-${z}`}
-          position={[x, y, z]}
-          yaw={x < 0 ? 0.3 : -0.3}
-        />
+      {/* 체험 건물 입구 옆의 축제 깃발: 건물 안쪽 좌표(앞이 +z)로 두고 구역 방향대로 돌린다. */}
+      {BANNERS.map(([x, z, y, yaw]) => (
+        <Nobori key={`${x}-${z}`} position={[x, y, z]} yaw={yaw} />
       ))}
     </group>
   )
