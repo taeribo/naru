@@ -1,0 +1,131 @@
+/* 입장 화면 종이 등불: 끈에 매달려 위쪽을 축으로 흔들린다 */
+.lantern {
+  display: grid;
+  justify-items: center;
+  transform-origin: 50% 0;
+}
+
+.lantern[data-stage='swinging'] {
+  animation: lantern-swing 1s ease-in-out;
+}
+
+@keyframes lantern-swing {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  18% {
+    transform: rotate(10deg);
+  }
+  40% {
+    transform: rotate(-7deg);
+  }
+  62% {
+    transform: rotate(4deg);
+  }
+  82% {
+    transform: rotate(-2deg);
+  }
+}
+
+.lantern__cord {
+  width: 1.5px;
+  height: 1.6rem;
+  background: #2a1d18;
+}
+
+.lantern__body {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-top: -0.4rem;
+}
+
+.lantern__paper {
+  display: block;
+  width: 10rem;
+  height: auto;
+  transition: filter 0.8s;
+}
+
+.lantern[data-stage='lit'] .lantern__paper {
+  filter: drop-shadow(0 0 18px #ffb45acc) drop-shadow(0 0 48px #ff9a3c66);
+}
+
+.lantern__tassel {
+  width: 3px;
+  height: 1.3rem;
+  margin-top: -0.3rem;
+  border-radius: 0 0 2px 2px;
+  background: #9c3a2a;
+}
+
+/* 등 위에 먹으로 쓴 듯 비치는 이름 */
+.lantern__ink {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0 1.2rem;
+  color: #4a160e;
+  text-align: center;
+  animation: lantern-ink 0.9s ease-out;
+}
+
+.lantern__ink small {
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.8;
+  word-break: keep-all;
+}
+
+.lantern__ink strong {
+  font-family: 'Noto Serif CJK KR', 'AppleMyungjo', Batang, serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  word-break: keep-all;
+}
+
+@keyframes lantern-ink {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lantern[data-stage='swinging'],
+  .lantern__ink {
+    animation: none;
+  }
+}
+
+/* PC(넓은 화면)에서는 등불과 이름을 크게 */
+@media (min-width: 680px) {
+  .lantern__cord {
+    height: 2.2rem;
+  }
+
+  .lantern__paper {
+    width: 14rem;
+  }
+
+  .lantern__ink small {
+    font-size: 1.1rem;
+  }
+
+  .lantern__ink strong {
+    font-size: 2.2rem;
+  }
+
+  .lantern__tassel {
+    height: 1.7rem;
+  }
+}

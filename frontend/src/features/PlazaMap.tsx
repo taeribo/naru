@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { WorldPlayer } from '../services/world'
-import { WORLD_BOUNDS } from '../scenes/terrain'
+import { MAP_BOUNDS, ONSEN_ENTRY_APPROACH } from '../scenes/terrain'
 
 /**
  * 광장 지도 사진(public/map/overview.jpg)을 찍은 카메라의 투영 행렬.
@@ -11,10 +11,10 @@ const OVERVIEW = {
   width: 1400,
   height: 1150,
   matrix: [
-    2.2568564516948686, 0, 0, 0, 0, 1.5002314455459316, -0.8379688380420673,
-    -0.83775937201581, 0, -2.3017249575499226, -0.5461761176524188,
-    -0.5460395906888761, 0, 11.508624787749616, 136.2542220344748,
-    136.42013773950305,
+    2.2568564516948686, 0, 0, 0, 0, 1.3733685249897072, -0.8663197326710717,
+    -0.8661031798070118, 0, -2.379598929437612, -0.4999902457130185,
+    -0.4998652637743325, -33.852846775423025, -49.97157751818982,
+    191.40514787135362, 191.55727756817367,
   ],
 }
 
@@ -26,6 +26,8 @@ type Place = {
   z: number
   /** 지도에서 짚을 수 있는 반경(미터). */
   r: number
+  /** 걸어갈 자리. 없으면 장소 바로 앞(반경만큼 남쪽)으로 간다. */
+  walkTo?: { x: number; z: number }
 }
 
 /** 지도에서 짚을 수 있는 장소. 위치는 장면 배치와 같은 게임 좌표다. */
@@ -66,7 +68,16 @@ const PLACES: Place[] = [
   { name: '운세뽑기', sub: '오미쿠지', photo: 'fortune', x: -24, z: 5, r: 5 },
   { name: '소원패', sub: '에마 걸이', photo: 'wish', x: -31, z: -17, r: 5 },
   { name: '종울리기', sub: '종각', photo: 'bell', x: 24, z: 6, r: 5.5 },
-  { name: '온천', sub: '노천탕', photo: 'onsen', x: 68, z: -16, r: 7 },
+  {
+    name: '온천',
+    sub: '노천탕',
+    photo: 'onsen',
+    x: 68,
+    z: -16,
+    r: 7,
+    // 온천은 높은 테라스 위라 돌계단 쪽 입구 앞으로 간다(App의 온천 가기와 같은 자리).
+    walkTo: ONSEN_ENTRY_APPROACH,
+  },
   {
     name: '온천 달걀',
     sub: '우물과 쉼터',
@@ -153,9 +164,10 @@ export function PlazaMap({
   function walk(index: number) {
     const { place } = SPOTS[index]
     // 장소 바로 앞(입구 쪽)에 서도록 반경만큼 비켜서 걸어간다.
+    const target = place.walkTo ?? { x: place.x, z: place.z + place.r + 1.5 }
     onMove(
-      clamp(place.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX),
-      clamp(place.z + place.r + 1.5, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ),
+      clamp(target.x, MAP_BOUNDS.minX, MAP_BOUNDS.maxX),
+      clamp(target.z, MAP_BOUNDS.minZ, MAP_BOUNDS.maxZ),
     )
     close()
   }
@@ -293,9 +305,12 @@ export function PlazaMap({
               다른 방문자
             </span>
           </div>
-          <span>
+          <span className="only-mouse">
             장소에 마우스를 올리거나 눌러서 이름을 보고, 그곳으로 걸어갈 수
             있어요
+          </span>
+          <span className="only-touch">
+            장소를 누르면 이름이 보이고, 그곳으로 걸어갈 수 있어요
           </span>
         </div>
       </dialog>

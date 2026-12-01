@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Avenue } from '../scenes/Avenue'
 import { Castle } from '../scenes/Castle'
 import { CherryTree } from '../scenes/CherryTree'
 import { CourtyardLandmarks } from '../scenes/CourtyardLandmarks'
@@ -13,6 +14,7 @@ import { Hills } from '../scenes/Hills'
 import { Japan } from '../scenes/Japan'
 import { FlowerBed, Ground } from '../scenes/Landmarks'
 import { OnsenApproach } from '../scenes/OnsenApproach'
+import { OnsenCompound } from '../scenes/OnsenCompound'
 import { OnsenTamago } from '../scenes/OnsenTamago'
 import { Sky } from '../scenes/Sky'
 import { StreetStalls } from '../scenes/StreetStalls'
@@ -61,7 +63,10 @@ const PLACES = only ? only.split(',') : Object.keys(VIEWS)
  */
 const OVERVIEW = params.has('overview')
 const OVERVIEW_SIZE = { width: 1400, height: 1150 }
-const OVERVIEW_VIEW = { from: [0, 112, 78] as const, at: [0, 0, 5] as const }
+const OVERVIEW_VIEW = {
+  from: [15, 175, 80] as const,
+  at: [15, 0, -21] as const,
+}
 
 /**
  * ?walkable: 걸을 수 있는 곳 지도(public/map/walkable.png). 흰 칸이 막힌 곳이다.
@@ -307,6 +312,8 @@ createRoot(document.getElementById('root')!).render(
       <CourtyardLandmarks />
       <Fuji />
       <Hills />
+      <Avenue />
+      <OnsenCompound />
       <Castle />
       <Japan />
       <Zones onSelect={() => {}} visitor={undefined} />
