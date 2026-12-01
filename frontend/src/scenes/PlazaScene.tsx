@@ -37,12 +37,20 @@ import { CHERRY_POSITION, ENTRY_SPAWN_Z, groundHeight } from './terrain'
 import { preloadSurfaces } from './surfaces'
 import { Zones } from './Zones'
 import { loadBrushFont } from '../features/brushFont'
+import { IS_PHONE } from './device'
 import { markSceneReady } from '../features/sceneReady'
 import type { ZoneId } from './Zones'
 import type { WorldPlayer } from '../services/world'
 import { OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { Box3, PerspectiveCamera, Ray, Vector3 } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 
@@ -220,6 +228,32 @@ function VisitorCamera({
   )
 }
 
+/** 휴대폰에서 셰이더를 미리 컴파일할 때 기다리는 최대 시간(ms). 넘으면 그냥 그리기 시작한다. */
+const WARM_UP_LIMIT = 8000
+
+/**
+ * 휴대폰 전용: 장면이 다 준비되면 셰이더를 백그라운드에서 병렬로 컴파일하고(KHR_parallel_shader_compile),
+ * 끝난 뒤에 그리기를 시작한다. 첫 그리기에서 컴파일하느라 화면이 몇 초씩 멈추던 것을 줄인다.
+ * 그동안 입장 화면은 멈추지 않고 등불을 칠 수 있다.
+ */
+function PhoneWarmUp({ onReady }: { onReady: () => void }) {
+  const gl = useThree((state) => state.gl)
+  const scene = useThree((state) => state.scene)
+  const camera = useThree((state) => state.camera)
+  useEffect(() => {
+    let started = false
+    const start = () => {
+      if (started) return
+      started = true
+      onReady()
+    }
+    const limit = window.setTimeout(start, WARM_UP_LIMIT)
+    gl.compileAsync(scene, camera).then(start, start)
+    return () => window.clearTimeout(limit)
+  }, [camera, gl, scene, onReady])
+  return null
+}
+
 /** 장면이 처음 그려지면, 첫 화면을 늦추지 않게 미뤄 둔 붓글씨 글꼴을 받는다. */
 function AfterFirstFrame() {
   const done = useRef(false)
@@ -356,6 +390,9 @@ export function PlazaScene({
 }) {
   const [canRender] = useState(supportsWebGl)
   const [snack, setSnack] = useState<Snack | null>(null)
+  // 휴대폰은 셰이더를 미리 컴파일한 뒤에 그리기 시작한다(PhoneWarmUp). PC는 처음부터 그린다.
+  const [drawing, setDrawing] = useState(!IS_PHONE)
+  const startDrawing = useCallback(() => setDrawing(true), [])
   const [dpr, setDpr] = useState(() =>
     Math.min(window.devicePixelRatio, window.innerWidth < 680 ? 2 : 1.35),
   )
@@ -371,6 +408,7 @@ export function PlazaScene({
       className="plaza-canvas"
       camera={PLAZA_CAMERA}
       dpr={dpr}
+      frameloop={drawing ? 'always' : 'never'}
       shadows={
         window.matchMedia('(min-width: 680px) and (pointer: fine)').matches
       }
@@ -419,6 +457,7 @@ export function PlazaScene({
         />
         <Sky />
         <AfterFirstFrame />
+        {!drawing && <PhoneWarmUp onReady={startDrawing} />}
         <GardenTerrain />
         <EntranceArchitecture />
         <StreetStalls />

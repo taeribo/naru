@@ -1,0 +1,140 @@
+/* 입장 직후 도착 화면: 처진 줄의 등롱이 하나씩 켜진다(ArrivalScreen) */
+/* 도착 화면: 가운데 아래쪽에 이름, 진행 표시, 바뀌는 한 줄 */
+.arrive {
+  position: absolute;
+  z-index: 19;
+  inset: 0;
+  align-content: end;
+  padding-bottom: 22vh;
+  background: radial-gradient(ellipse at 50% 45%, #1a0f2a33, #0d0716d9 85%);
+  display: grid;
+  justify-items: center;
+  gap: 1.4rem;
+  padding-inline: 1.5rem;
+  text-align: center;
+  transition: opacity 0.6s 0.3s;
+  pointer-events: none;
+}
+
+.arrive[data-done='true'] {
+  opacity: 0;
+}
+
+.arrive__name {
+  margin: 0;
+  color: #d9c8b4;
+  font-size: 0.85rem;
+  text-shadow: 0 1px 8px #000;
+}
+
+.arrive__name b {
+  color: #ffe2a2;
+  font-weight: 800;
+}
+
+.arrive__line {
+  min-height: 1.4em;
+  margin: 0;
+  color: #f6e9d4;
+  font-family: 'Noto Serif CJK KR', 'AppleMyungjo', Batang, serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 10px #000;
+  animation: arrive-line 1.4s ease-in-out;
+}
+
+@keyframes arrive-line {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  20%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0.6;
+  }
+}
+
+/* A 등롱 줄: 처진 줄에 매달린 작은 등롱이 왼쪽부터 하나씩 켜진다 */
+.arrive__rope {
+  position: relative;
+  display: flex;
+  gap: 1.1rem;
+  padding-top: 0.6rem;
+}
+
+.arrive__rope::before {
+  content: '';
+  position: absolute;
+  left: -0.8rem;
+  right: -0.8rem;
+  top: 0;
+  height: 1.6rem;
+  border-bottom: 1.5px solid #2a1d18aa;
+  border-radius: 0 0 50% 50%;
+}
+
+.arrive__lamp {
+  position: relative;
+  width: 1.5rem;
+  height: 1.9rem;
+  margin-top: var(--sag);
+  border-radius: 48% / 42%;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 4px, #3a2a2233 4px 5px),
+    radial-gradient(ellipse at 50% 45%, #6a5a4a, #3a2e26);
+  box-shadow: inset 0 0 0 1px #0004;
+  transition:
+    background 0.5s,
+    box-shadow 0.5s;
+}
+
+.arrive__lamp::before,
+.arrive__lamp::after {
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  height: 3px;
+  border-radius: 1px;
+  background: #1d1512;
+}
+
+.arrive__lamp::before {
+  top: -2px;
+}
+
+.arrive__lamp::after {
+  bottom: -2px;
+}
+
+.arrive__lamp[data-lit='true'] {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 4px, #9a4f2233 4px 5px),
+    radial-gradient(ellipse at 50% 45%, #fff3d0, #ffc874 55%, #d0763a);
+  box-shadow:
+    0 0 12px #ffb45acc,
+    0 0 28px #ff9a3c66;
+  animation: arrive-lamp 0.6s ease-out;
+}
+
+@keyframes arrive-lamp {
+  from {
+    transform: scale(0.9);
+    filter: brightness(1.6);
+  }
+  to {
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrive__line,
+  .arrive__lamp[data-lit='true'] {
+    animation: none;
+  }
+}

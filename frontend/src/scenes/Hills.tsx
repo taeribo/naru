@@ -9,6 +9,7 @@ import {
   Vector3,
 } from 'three'
 import type { InstancedMesh } from 'three'
+import { IS_PHONE } from './device'
 
 // 신사 뒤로 겹겹이 이어지는 숲 언덕. 첫 층은 성 부지(z -103)보다 북쪽에서 시작한다.
 const LAYERS = [
@@ -209,7 +210,14 @@ export function Hills() {
     () => LAYERS.map((layer, index) => createLayerGeometry(layer, index)),
     [],
   )
-  const trees = useMemo(createForest, [])
+  // 휴대폰은 안개 너머 먼 숲을 한 그루 걸러 그려 삼각형 수를 절반으로 줄인다.
+  const trees = useMemo(
+    () =>
+      createForest().map((batch) =>
+        IS_PHONE ? batch.filter((_, index) => index % 2 === 0) : batch,
+      ),
+    [],
+  )
   const pines = useMemo(() => PINE_FORMS.map(createDistantPine), [])
 
   function placeForest(mesh: InstancedMesh | null, trees: Matrix4[]) {
