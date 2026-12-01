@@ -177,3 +177,74 @@ export const EDGE_CHERRIES: { x: number; z: number; scale: number }[] = [
   { x: 12, z: -24, scale: 0.7 },
 ]
 export const EDGE_CHERRY_FLOWERS = 5000
+
+/** 도리이 바로 안쪽에서 길을 지키는 코마이누 한 쌍. 정면(+z)이 스폰 쪽을 보고 길 안쪽으로 살짝 튼다. */
+export interface KomainuSpot {
+  x: number
+  z: number
+  yaw: number
+  /** 입을 벌린 쪽(아). false면 입을 다문 쪽(훔). */
+  open: boolean
+}
+export const KOMAINU: KomainuSpot[] = [
+  { x: -3.9, z: 23.6, yaw: 0.35, open: true },
+  { x: 3.9, z: 23.6, yaw: -0.35, open: false },
+]
+/** 코마이누 받침 둘레에서 걷지 않는 반경(m). */
+const KOMAINU_BLOCK_RADIUS = 1.1
+
+/** 참배로 길이를 따라 s(m)만큼 간 곳의 위치와 진행 방향 단위벡터. */
+function alongMainPath(s: number) {
+  let rest = s
+  for (let index = 1; index < MAIN_PATH.length; index += 1) {
+    const [ax, az] = MAIN_PATH[index - 1]
+    const [bx, bz] = MAIN_PATH[index]
+    const length = Math.hypot(bx - ax, bz - az)
+    if (rest <= length || index === MAIN_PATH.length - 1) {
+      const t = rest / length
+      return {
+        x: ax + (bx - ax) * t,
+        z: az + (bz - az) * t,
+        tx: (bx - ax) / length,
+        tz: (bz - az) / length,
+      }
+    }
+    rest -= length
+  }
+  throw new Error('MAIN_PATH needs at least two points')
+}
+
+/** 참배로 양옆에 마주 서는 석등 [x, z, yaw]. 소나무·정원석과 겹치는 자리는 뺀다. */
+const LANTERN_ROW_OFFSET = MAIN_PATH_WIDTH / 2 + 1.0
+const LANTERN_CLEARANCE = 2.2
+export const SANDO_LANTERNS: { x: number; z: number; yaw: number }[] = [
+  14, 20, 25,
+]
+  .flatMap((s) => {
+    const { x, z, tx, tz } = alongMainPath(s)
+    return [-1, 1].map((side) => ({
+      x: x + -tz * side * LANTERN_ROW_OFFSET,
+      z: z + tx * side * LANTERN_ROW_OFFSET,
+      yaw: Math.atan2(tx, tz),
+    }))
+  })
+  .filter(
+    ({ x, z }) =>
+      ![
+        ...SCREEN_PINES.map(([px, pz]): Point => [px, pz]),
+        ...ROCK_GROUPS,
+      ].some(([ox, oz]) => Math.hypot(x - ox, z - oz) < LANTERN_CLEARANCE),
+  )
+const SANDO_LANTERN_BLOCK_RADIUS = 0.7
+
+/** 코마이누·참배로 석등처럼 길찾기에서 비켜 가는 작은 소품 둘레인지. */
+export function insideSandoProp(x: number, z: number) {
+  return (
+    KOMAINU.some(
+      (spot) => Math.hypot(x - spot.x, z - spot.z) < KOMAINU_BLOCK_RADIUS,
+    ) ||
+    SANDO_LANTERNS.some(
+      (spot) => Math.hypot(x - spot.x, z - spot.z) < SANDO_LANTERN_BLOCK_RADIUS,
+    )
+  )
+}

@@ -17,6 +17,10 @@ import { CherryTree } from './CherryTree'
 import { EntranceArchitecture } from './EntranceArchitecture'
 import { CourtyardLandmarks } from './CourtyardLandmarks'
 import { Avenue } from './Avenue'
+import { Bonfires } from './Bonfire'
+import { Karesansui } from './Karesansui'
+import { SandoGuardians } from './Komainu'
+import { ChochinStrings } from './ChochinStrings'
 import { OnsenCompound } from './OnsenCompound'
 import { FlowerBed, Ground } from './Landmarks'
 import { Fuji } from './Fuji'
@@ -496,6 +500,10 @@ export function PlazaScene({
         />
         <Forecourt />
         <FestivalRim />
+        <ChochinStrings />
+        <Bonfires />
+        <SandoGuardians />
+        <Karesansui />
         <Ground />
         <Avenue />
         <OnsenCompound />

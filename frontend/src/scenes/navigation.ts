@@ -1,6 +1,8 @@
 import { INNER_2F } from './castleLayout'
+import { insideBonfire } from './bonfireLayout'
+import { insideKaresansui } from './karesansuiLayout'
 import { onsenOpen } from './onsenEntry'
-import { insidePond } from './plazaGardenLayout'
+import { insidePond, insideSandoProp } from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
 import {
   CASTLE_FLOORS,
@@ -162,7 +164,15 @@ export function loadWalkableMap() {
           center.z - CHERRY_POSITION[2],
         )
         // 연못 안쪽은 물이라 걷지 못한다(둘레 돌은 찍은 지도가 막는다).
-        if (hit || cherry < CHERRY_BED_RADIUS || insidePond(center.x, center.z))
+        // 화톳불·코마이누·참배로 석등·마른 정원도 막는다(찍은 지도에 없는 장면 요소).
+        if (
+          hit ||
+          cherry < CHERRY_BED_RADIUS ||
+          insidePond(center.x, center.z) ||
+          insideBonfire(center.x, center.z) ||
+          insideSandoProp(center.x, center.z) ||
+          insideKaresansui(center.x, center.z)
+        )
           solid[row * COLUMNS + column] = 1
       }
     }
