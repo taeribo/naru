@@ -2,6 +2,7 @@ import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef, useState } from 'react'
 import { BufferGeometry, DoubleSide, Float32BufferAttribute } from 'three'
+import type { RefObject } from 'react'
 import type { Group } from 'three'
 import type { WorldPlayer } from '../services/world'
 import {
@@ -41,6 +42,7 @@ const TAG_OPACITY = 0.6
 function Visitor({
   player,
   own,
+  ownPose,
   nickname,
   color,
   outfit,
@@ -48,6 +50,7 @@ function Visitor({
 }: {
   player: WorldPlayer
   own: boolean
+  ownPose: RefObject<Group | null>
   nickname: string
   /** 입장 화면에서 고른 옷 색(내 캐릭터만). */
   color?: OutfitColorId | null
@@ -56,7 +59,8 @@ function Visitor({
   /** 내 캐릭터의 온천 달걀 체험 자리와 자세(내 화면에서만 보인다). */
   snack?: Snack | null
 }) {
-  const group = useRef<Group>(null)
+  const localPose = useRef<Group>(null)
+  const group = own ? ownPose : localPose
   const tag = useRef<HTMLSpanElement>(null)
   const initial = useRef<[number, number, number]>([player.x, 0, player.z])
   const look = useMemo(
@@ -121,7 +125,7 @@ function Visitor({
         TAG_OPACITY * Math.max(0, Math.min(1, fade)),
       )
     }
-  })
+  }, -0.5)
 
   return (
     <group
@@ -192,11 +196,13 @@ const CASTLE_RAMPS = [
 export function PlazaVisitors({
   players,
   ownId,
+  ownPose,
   onMove,
   snack,
 }: {
   players: WorldPlayer[]
   ownId: string | null
+  ownPose: RefObject<Group | null>
   onMove: (x: number, z: number) => void
   snack?: Snack | null
 }) {
@@ -250,6 +256,7 @@ export function PlazaVisitors({
           key={player.id}
           player={player}
           own={player.id === ownId}
+          ownPose={ownPose}
           nickname={nicknames.get(player.id) ?? ''}
           color={player.id === ownId ? profile?.color : null}
           outfit={player.id === ownId ? profile?.outfit : null}
