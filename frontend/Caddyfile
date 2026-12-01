@@ -1,0 +1,15 @@
+{$NARU_SITE_ADDRESS} {
+	encode zstd gzip
+
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy backend:8080 {
+			header_up -Forwarded
+		}
+	}
+
+	handle {
+		root * /srv
+		file_server
+	}
+}
