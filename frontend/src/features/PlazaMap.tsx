@@ -107,9 +107,11 @@ const PLACES: Place[] = [
     name: '온천 달걀',
     sub: '온천 달걀 찻집',
     photo: 'egg',
-    x: -4,
-    z: -30.5,
+    x: 50,
+    z: -27,
     r: 5.5,
+    // 찻집 앞(서쪽, 팔각정 쪽)에서 멈춘다.
+    walkTo: { x: 44.5, z: -24.5 },
   },
   { name: '본전', sub: '신사 안쪽', photo: 'sanctuary', x: 18.4, z: -31, r: 9 },
 ]

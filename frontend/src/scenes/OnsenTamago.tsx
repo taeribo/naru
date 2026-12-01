@@ -28,7 +28,12 @@ import { PAVILION } from './hallLayout'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 
 /** 온천 달걀 우물을 놓는 자리: 광장 뒤편 빈 바닥. */
-export const TAMAGO_POSITION: [number, number, number] = [-1.5, 0, -31]
+/**
+ * 온천 돌계단 북쪽, 개울가 빈 마당. 연못과 온천 계단 사이를 비워 두고 온천 담장 옆에 붙인다.
+ * 찻집 앞(안쪽 +z)이 서쪽(팔각정·연못 쪽)을 보게 돌린다.
+ */
+export const TAMAGO_POSITION: [number, number, number] = [50, 0, -27]
+export const TAMAGO_YAW = -Math.PI / 2
 const SCALE = 1.8
 
 /** 우물 앞에서 버튼이 나타나는 거리. */
@@ -51,18 +56,18 @@ export type Snack = { spot: Seat; arrived: boolean; pose: VisitorPose }
 
 /** 국자로 달걀을 넣을 때 서는 자리: 우물 바로 앞에서 우물을 바라본다. */
 const LADLE_SPOT: Seat = {
-  x: TAMAGO_POSITION[0],
+  x: TAMAGO_POSITION[0] + Math.sin(TAMAGO_YAW) * 1.75,
   y: 0,
-  z: TAMAGO_POSITION[2] + 1.75,
-  yaw: 0,
+  z: TAMAGO_POSITION[2] + Math.cos(TAMAGO_YAW) * 1.75,
+  yaw: TAMAGO_YAW,
 }
 /** 팔각정 벤치에 앉는 자리: 북·서·남·북서 변에서 팔각정 가운데를 바라본다. */
 const SEATS: Seat[] = [Math.PI, (3 * Math.PI) / 2, 0, (5 * Math.PI) / 4].map(
   (angle) => ({
-    x: PAVILION.x + Math.sin(angle) * PAVILION_SEAT_RADIUS,
-    z: PAVILION.z + Math.cos(angle) * PAVILION_SEAT_RADIUS,
+    x: PAVILION.x + Math.sin(angle + PAVILION.yaw) * PAVILION_SEAT_RADIUS,
+    z: PAVILION.z + Math.cos(angle + PAVILION.yaw) * PAVILION_SEAT_RADIUS,
     y: PAVILION.floor + PAVILION_SEAT_HEIGHT + 0.02,
-    yaw: angle,
+    yaw: angle + PAVILION.yaw,
   }),
 )
 
@@ -222,7 +227,7 @@ function TamagoWell({ stage }: { stage: Stage }) {
   )
 
   return (
-    <group position={TAMAGO_POSITION} scale={SCALE}>
+    <group position={TAMAGO_POSITION} rotation-y={TAMAGO_YAW} scale={SCALE}>
       {/* 바닥: 낮게 깔린 넓적한 돌 */}
       <mesh geometry={pad} position-y={0.02} receiveShadow>
         <meshStandardMaterial {...stone} color="#7d7774" roughness={0.95} />

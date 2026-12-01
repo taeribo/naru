@@ -64,7 +64,7 @@ export const SCREEN_PINES: PineSpot[] = [
   [-14.4, 14.4, 1.0],
 ]
 
-/** 호코라(작은 사당) 두 곳과 둘러싼 소나무. yaw는 광장 안쪽을 바라보게 한다. */
+/** 호코라 자리(서쪽 끝)와 둘러싼 소나무. 동쪽 자리는 온천 달걀 찻집이 쓴다. yaw는 광장 안쪽을 바라보게 한다. */
 export interface Hokora {
   x: number
   z: number
@@ -72,16 +72,6 @@ export interface Hokora {
   pines: PineSpot[]
 }
 export const HOKORA: Hokora[] = [
-  {
-    x: 40,
-    z: -14,
-    yaw: -Math.PI / 2 - 0.2,
-    pines: [
-      [45.4, -8.6, 1.1],
-      [46.6, -19.8, 1.3],
-      [36.2, -21.4, 1.0],
-    ],
-  },
   {
     x: -41,
     z: 22,
