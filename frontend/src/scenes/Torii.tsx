@@ -10,7 +10,7 @@ import {
   Vector3,
 } from 'three'
 import { SnowCap } from './SnowCap'
-import { LANDING_HEIGHT, TORII_Z } from './terrain'
+import { TORII_BASE_Y, TORII_Z } from './terrain'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 
 const PILLAR_X = 4.23
@@ -142,7 +142,7 @@ export function Torii() {
   const braid = useMemo(() => [0, 1, 2].map(braidGeometry), [])
 
   return (
-    <group position={[0, LANDING_HEIGHT, TORII_Z]}>
+    <group position={[0, TORII_BASE_Y, TORII_Z]}>
       {[-1, 1].map((side) => (
         <group
           key={side}

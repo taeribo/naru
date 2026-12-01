@@ -6,7 +6,7 @@ import './entry.css'
 import { LANTERN_SWING_MS, Lantern } from './Lantern'
 import type { LanternStage } from './Lantern'
 import { useSceneReady } from './sceneReady'
-import { enterWithProfile, savedProfile } from './visitorProfile'
+import { enterWithProfile, randomOutfit, savedProfile } from './visitorProfile'
 
 /**
  * 첫 화면 '등불 아래': 카드 없이 풍경 위에 종이 등불을 띄운다.
@@ -25,6 +25,10 @@ export function EntryScreen() {
   const [color, setColor] = useState<OutfitColorId>(
     () => savedProfile?.color ?? 'blue',
   )
+  // 차림(기모노/하카마)은 이름과 함께 등불을 칠 때마다 새로 뽑는다.
+  const [outfit, setOutfit] = useState(
+    () => savedProfile?.outfit ?? randomOutfit(),
+  )
   const timer = useRef<number | undefined>(undefined)
   const ready = useSceneReady()
   const lit = stage === 'lit' && nickname !== null
@@ -36,6 +40,7 @@ export function EntryScreen() {
     setStage('swinging')
     timer.current = window.setTimeout(() => {
       setNickname((last) => randomNickname(last ?? undefined))
+      setOutfit(randomOutfit())
       setStage('lit')
     }, LANTERN_SWING_MS)
   }
@@ -47,7 +52,7 @@ export function EntryScreen() {
         aria-labelledby="entry-title"
         onSubmit={(event) => {
           event.preventDefault()
-          if (lit) enterWithProfile({ nickname, color })
+          if (lit) enterWithProfile({ nickname, color, outfit })
         }}
       >
         <div className="entry__lightpool" data-lit={lit} aria-hidden="true" />
