@@ -14,6 +14,14 @@ import { propSnow, snowProgramKey } from './snow'
 import { TAMAGO_POSITION } from './OnsenTamago'
 import { ZONES } from './terrain'
 import {
+  FORTUNE_HALL,
+  FORTUNE_SCALE,
+  FORTUNE_YAW,
+  WISH_SCALE,
+  WISH_YAW,
+  zoneToWorld,
+} from './hallLayout'
+import {
   BRANCH_PATHS,
   COURT_BENCHES,
   COURT_LANTERNS,
@@ -95,9 +103,17 @@ function distanceToLine(x: number, z: number, points: Point[]) {
 }
 
 /** 체험 건물(운세 수여소, 에마당, 종루, 온천 달걀 찻집)이 차지하는 둥근 자리 [x, z, 반지름]. */
+const FORTUNE_CENTER = zoneToWorld(
+  ZONES.fortune,
+  FORTUNE_YAW,
+  FORTUNE_SCALE,
+  0,
+  FORTUNE_HALL.z,
+)
+const WISH_CENTER = zoneToWorld(ZONES.wish, WISH_YAW, WISH_SCALE, 0, -0.2)
 const HALL_CLEARINGS: [number, number, number][] = [
-  [-26.3, 7.5, 8],
-  [-31.2, -17.2, 6.5],
+  [FORTUNE_CENTER.x, FORTUNE_CENTER.z, 8],
+  [WISH_CENTER.x, WISH_CENTER.z, 6.5],
   [ZONES.bell[0], ZONES.bell[1], 6],
   [TAMAGO_POSITION[0], TAMAGO_POSITION[2], 7],
 ]

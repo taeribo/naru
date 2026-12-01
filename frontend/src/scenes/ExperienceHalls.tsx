@@ -947,7 +947,7 @@ export function OctagonPavilion() {
   const geometry = useBuild(pavilionParts)
   const roof = useMemo(pavilionRoof, [])
   return (
-    <group position={[PAVILION.x, 0, PAVILION.z]}>
+    <group position={[PAVILION.x, 0, PAVILION.z]} rotation-y={PAVILION.yaw}>
       <ContactShade width={8} depth={8} opacity={0.32} />
       <HallMeshes geometry={geometry} />
       <TiledRoof
