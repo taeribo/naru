@@ -14,16 +14,26 @@ import {
   loadWalkableMap,
   planRoute,
 } from '../scenes/navigation'
-import { MAP_BOUNDS, ONSEN_ENTRY_APPROACH, ZONES } from '../scenes/terrain'
+import { MAP_BOUNDS, ONSEN_ENTRY_APPROACH } from '../scenes/terrain'
 import { ZONE_LABELS } from '../scenes/Zones'
 import type { ZoneId } from '../scenes/Zones'
+import { loadBrushFont } from '../features/brushFont'
+import { EntryScreen } from '../features/EntryScreen'
+import { useVisitorProfile } from '../features/visitorProfile'
+import { SceneCover } from '../features/SceneCover'
+import { ArrivalScreen } from '../features/ArrivalScreen'
+import { useSceneReady } from '../features/sceneReady'
+import { IS_PHONE } from '../scenes/device'
 import './app.css'
 
 export function App() {
   const [panel, setPanel] = useState<ZoneId | null>(null)
   const [closingFortune, setClosingFortune] = useState(false)
   const closeTimer = useRef<number | undefined>(undefined)
-  const world = useWorld()
+  const profile = useVisitorProfile()
+  const sceneReady = useSceneReady()
+  const entered = profile !== null
+  const world = useWorld(entered)
   const [wishNotice, setWishNotice] = useState(0)
   const [wishHangs, setWishHangs] = useState(0)
   const [bellRings, setBellRings] = useState(0)
@@ -40,6 +50,11 @@ export function App() {
   }
 
   useEffect(loadWalkableMap, [])
+  // 장면이 뜨지 못하는 기기에서도 붓글씨 글꼴은 조금 뒤에 받는다.
+  useEffect(() => {
+    const later = window.setTimeout(loadBrushFont, 8000)
+    return () => window.clearTimeout(later)
+  }, [])
 
   /** 건물·노점·나무를 피해 길로만 걸어간다. exact면 의자·우물 앞 같은 정해진 자리까지 들어간다. */
   function walkTo(x: number, z: number, exact = false) {
@@ -109,16 +124,6 @@ export function App() {
     setPanel((current) => (current === 'wish' ? null : current))
   }
 
-  function moveToZone(zone: ZoneId) {
-    if (world.status !== 'joined' || !ownPlayer || panel) return
-    if (zone === 'rest') {
-      walkTo(ONSEN_ENTRY_APPROACH.x, ONSEN_ENTRY_APPROACH.z)
-      return
-    }
-    const [x, z] = ZONES[zone]
-    walkTo(x, z + 4.5)
-  }
-
   function visitRestArea() {
     walkTo(ONSEN_ENTRY_APPROACH.x, ONSEN_ENTRY_APPROACH.z)
     setPanel(null)
@@ -176,23 +181,21 @@ export function App() {
           cameraBearing.current = bearing
         }}
       />
-      <header className="plaza-header">
+      {IS_PHONE && <SceneCover />}
+      {!entered && <EntryScreen />}
+      {profile && (
+        <ArrivalScreen
+          nickname={profile.nickname}
+          done={
+            sceneReady &&
+            ((world.status === 'joined' && !!ownPlayer) ||
+              world.status === 'waiting' ||
+              world.status === 'offline')
+          }
+        />
+      )}
+      <header className="plaza-header" hidden={!entered}>
         <h1>새 해</h1>
-        <nav aria-label="새 해 체험">
-          {Object.entries(ZONE_LABELS).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className="plaza-button plaza-button--menu"
-              onClick={() => moveToZone(id as ZoneId)}
-            >
-              {label}
-              <span aria-hidden="true" className="plaza-chevron">
-                ›
-              </span>
-            </button>
-          ))}
-        </nav>
         <div className="corner-tools">
           <PlazaMap
             players={world.players}
@@ -204,22 +207,22 @@ export function App() {
         </div>
         <DonationDialog />
       </header>
-      <PlazaMovement
-        disabled={world.status !== 'joined' || !ownPlayer || panel !== null}
-        onMove={moveInDirection}
-      />
-      <p className="world-help">
-        {world.status === 'joined' && (
-          <span>{world.room}번 공간 · 바닥을 눌러 이동 · </span>
-        )}
-        {world.status === 'waiting' && (
-          <span role="status">입장 대기 {world.queuePosition}번째 · </span>
-        )}
-        {world.status === 'offline' && (
-          <span role="status">공간 연결 끊김 · </span>
-        )}
-        드래그로 시점 이동 · 휠 또는 두 손가락으로 확대·축소
-      </p>
+      {entered && (
+        <PlazaMovement
+          disabled={world.status !== 'joined' || !ownPlayer || panel !== null}
+          onMove={moveInDirection}
+        />
+      )}
+      {world.status === 'waiting' && (
+        <p className="world-help" role="status">
+          입장 대기 {world.queuePosition}번째
+        </p>
+      )}
+      {world.status === 'offline' && (
+        <p className="world-help" role="status">
+          공간 연결 끊김
+        </p>
+      )}
       <p className="world-status" role="status">
         {wishNotice > 0 ? '소원패를 걸었어요.' : ''}
       </p>

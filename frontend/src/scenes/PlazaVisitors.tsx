@@ -22,8 +22,10 @@ import {
 } from './terrain'
 import type { Rect } from './terrain'
 import { VisitorModel, lookFor } from './VisitorModel'
+import type { OutfitColorId, VisitorOutfit } from './VisitorModel'
 import type { Snack } from './OnsenTamago'
 import { nicknamesFor } from './nickname'
+import { useVisitorProfile } from '../features/visitorProfile'
 import { insideBath, isBathing, onsenGround } from './onsenEntry'
 
 /** 탕 안에서 이만큼(초) 가만히 있으면 물속에 앉아 몸을 담근다. */
@@ -39,18 +41,27 @@ function Visitor({
   player,
   own,
   nickname,
+  color,
+  outfit,
   snack,
 }: {
   player: WorldPlayer
   own: boolean
   nickname: string
+  /** 입장 화면에서 고른 옷 색(내 캐릭터만). */
+  color?: OutfitColorId | null
+  /** 입장 화면에서 등불과 함께 뽑은 차림(내 캐릭터만). */
+  outfit?: VisitorOutfit | null
   /** 내 캐릭터의 온천 달걀 체험 자리와 자세(내 화면에서만 보인다). */
   snack?: Snack | null
 }) {
   const group = useRef<Group>(null)
   const tag = useRef<HTMLSpanElement>(null)
   const initial = useRef<[number, number, number]>([player.x, 0, player.z])
-  const look = useMemo(() => lookFor(player.id), [player.id])
+  const look = useMemo(
+    () => lookFor(player.id, color, outfit),
+    [player.id, color, outfit],
+  )
   // 걷기 세기(0~1). 실제로 움직인 거리로 정해 팔다리 흔들림에 쓴다.
   const motion = useRef(0)
   const still = useRef(0)
@@ -108,7 +119,11 @@ function Visitor({
   })
 
   return (
-    <group ref={group} position={initial.current}>
+    <group
+      ref={group}
+      position={initial.current}
+      userData={{ keepOpaque: true }}
+    >
       <VisitorModel
         look={look}
         motion={motion}
@@ -170,10 +185,12 @@ export function PlazaVisitors({
   onMove: (x: number, z: number) => void
   snack?: Snack | null
 }) {
-  const nicknames = useMemo(
-    () => nicknamesFor(players.map((player) => player.id)),
-    [players],
-  )
+  const profile = useVisitorProfile()
+  const nicknames = useMemo(() => {
+    const names = nicknamesFor(players.map((player) => player.id))
+    if (profile && ownId) names.set(ownId, profile.nickname)
+    return names
+  }, [players, profile, ownId])
   const ownFloor = players.find((player) => player.id === ownId)?.floor ?? 0
   return (
     <>
@@ -204,6 +221,8 @@ export function PlazaVisitors({
           player={player}
           own={player.id === ownId}
           nickname={nicknames.get(player.id) ?? ''}
+          color={player.id === ownId ? profile?.color : null}
+          outfit={player.id === ownId ? profile?.outfit : null}
           snack={player.id === ownId ? snack : null}
         />
       ))}

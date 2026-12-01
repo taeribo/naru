@@ -10,6 +10,7 @@ import {
   INNER_2F,
 } from './castleLayout'
 import { CherryPetals } from './CherryPetals'
+import { CameraFade } from './CameraFade'
 import { castleView } from './castleView'
 import { CherryFence } from './CherryFence'
 import { CherryTree } from './CherryTree'
@@ -36,11 +37,21 @@ import { CHERRY_POSITION, ENTRY_SPAWN_Z, groundHeight } from './terrain'
 import { preloadSurfaces } from './surfaces'
 import { WaterGarden } from './WaterGarden'
 import { Zones } from './Zones'
+import { loadBrushFont } from '../features/brushFont'
+import { IS_PHONE } from './device'
+import { markSceneReady } from '../features/sceneReady'
 import type { ZoneId } from './Zones'
 import type { WorldPlayer } from '../services/world'
 import { OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { Box3, PerspectiveCamera, Ray, Vector3 } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 
@@ -218,8 +229,59 @@ function VisitorCamera({
   )
 }
 
+/** 휴대폰에서 셰이더를 미리 컴파일할 때 기다리는 최대 시간(ms). 넘으면 그냥 그리기 시작한다. */
+const WARM_UP_LIMIT = 8000
+
+/**
+ * 휴대폰 전용: 장면이 다 준비되면 셰이더를 백그라운드에서 병렬로 컴파일하고(KHR_parallel_shader_compile),
+ * 끝난 뒤에 그리기를 시작한다. 첫 그리기에서 컴파일하느라 화면이 몇 초씩 멈추던 것을 줄인다.
+ * 그동안 입장 화면은 멈추지 않고 등불을 칠 수 있다.
+ */
+function PhoneWarmUp({ onReady }: { onReady: () => void }) {
+  const gl = useThree((state) => state.gl)
+  const scene = useThree((state) => state.scene)
+  const camera = useThree((state) => state.camera)
+  useEffect(() => {
+    let started = false
+    const start = () => {
+      if (started) return
+      started = true
+      onReady()
+    }
+    const limit = window.setTimeout(start, WARM_UP_LIMIT)
+    gl.compileAsync(scene, camera).then(start, start)
+    return () => window.clearTimeout(limit)
+  }, [camera, gl, scene, onReady])
+  return null
+}
+
+/** 장면이 처음 그려지면, 첫 화면을 늦추지 않게 미뤄 둔 붓글씨 글꼴을 받는다. */
+function AfterFirstFrame() {
+  const done = useRef(false)
+  useFrame(() => {
+    if (done.current) return
+    done.current = true
+    markSceneReady()
+    loadBrushFont()
+  })
+  return null
+}
+
 /** 해상도 배율 단계. 프레임이 떨어지면 한 단계씩 낮추고, 여유가 생기면 다시 올린다. */
-const DPR_STEPS = [0.75, 0.9, 1, 1.15, 1.35]
+const DPR_STEPS = [0.75, 0.9, 1, 1.15, 1.35, 1.6, 2]
+/**
+ * 화면별 최고 배율. 휴대폰은 화면이 작아 2배로 그려도 PC 1.35배보다 픽셀 수가 적어서,
+ * 기기 배율(보통 2~3)에 가깝게 그려야 PC만큼 선명하다.
+ */
+const DPR_CEILING = { compact: 2, wide: 1.35 }
+
+function topStep(ceiling: number) {
+  let index = 0
+  DPR_STEPS.forEach((value, i) => {
+    if (value <= ceiling + 1e-3) index = i
+  })
+  return index
+}
 
 /**
  * Canvas는 다시 그려질 때마다 dpr 속성값으로 해상도를 되돌리므로,
@@ -228,17 +290,27 @@ const DPR_STEPS = [0.75, 0.9, 1, 1.15, 1.35]
 function ViewportSettings({ onDpr }: { onDpr: (dpr: number) => void }) {
   const compact = useThree((state) => state.size.width < 680)
   const camera = useThree((state) => state.camera)
-  const [step, setStep] = useState(DPR_STEPS.length - 1)
-  const frames = useRef({ count: 0, elapsed: 0, cooldown: 0 })
+  const ceiling = Math.min(
+    window.devicePixelRatio,
+    compact ? DPR_CEILING.compact : DPR_CEILING.wide,
+  )
+  const highest = topStep(ceiling)
+  const [step, setStep] = useState(highest)
+  // 처음 몇 초는 셰이더 준비 등으로 프레임이 들쭉날쭉해 판단하지 않는다.
+  const frames = useRef({ count: 0, elapsed: 0, cooldown: 2 })
+  /**
+   * 해상도를 낮추고 올리는 기준(FPS). 휴대폰은 대부분 60Hz라 58을 넘기기 어렵고,
+   * 목표도 안정적인 30FPS라서 기준을 따로 둔다. 그래야 선명한 배율을 지킨다.
+   */
+  const limits = compact ? { drop: 30, raise: 50 } : { drop: 45, raise: 58 }
 
   useEffect(() => {
-    const ceiling = Math.min(window.devicePixelRatio, compact ? 1 : 1.35)
-    onDpr(Math.min(ceiling, DPR_STEPS[step]))
+    onDpr(Math.min(ceiling, DPR_STEPS[Math.min(step, highest)]))
     if (camera instanceof PerspectiveCamera) {
       camera.fov = compact ? 82 : PLAZA_CAMERA.fov
       camera.updateProjectionMatrix()
     }
-  }, [camera, compact, onDpr, step])
+  }, [camera, ceiling, compact, highest, onDpr, step])
 
   // 1.5초마다 평균 프레임을 보고 해상도를 조절한다.
   useFrame((_state, delta) => {
@@ -253,10 +325,10 @@ function ViewportSettings({ onDpr }: { onDpr: (dpr: number) => void }) {
       sample.cooldown -= 1
       return
     }
-    if (fps < 45 && step > 0) {
-      setStep(step - 1)
+    if (fps < limits.drop && step > 0) {
+      setStep(Math.min(step, highest) - 1)
       sample.cooldown = 1
-    } else if (fps > 58 && step < DPR_STEPS.length - 1) {
+    } else if (fps > limits.raise && step < highest) {
       setStep(step + 1)
       sample.cooldown = 2
     }
@@ -319,7 +391,12 @@ export function PlazaScene({
 }) {
   const [canRender] = useState(supportsWebGl)
   const [snack, setSnack] = useState<Snack | null>(null)
-  const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio, 1.35))
+  // 휴대폰은 셰이더를 미리 컴파일한 뒤에 그리기 시작한다(PhoneWarmUp). PC는 처음부터 그린다.
+  const [drawing, setDrawing] = useState(!IS_PHONE)
+  const startDrawing = useCallback(() => setDrawing(true), [])
+  const [dpr, setDpr] = useState(() =>
+    Math.min(window.devicePixelRatio, window.innerWidth < 680 ? 2 : 1.35),
+  )
   const visitor = world.players.find((player) => player.id === world.id)
   if (!canRender) {
     return (
@@ -332,6 +409,7 @@ export function PlazaScene({
       className="plaza-canvas"
       camera={PLAZA_CAMERA}
       dpr={dpr}
+      frameloop={drawing ? 'always' : 'never'}
       shadows={
         window.matchMedia('(min-width: 680px) and (pointer: fine)').matches
       }
@@ -379,6 +457,8 @@ export function PlazaScene({
           distance={13}
         />
         <Sky />
+        <AfterFirstFrame />
+        {!drawing && <PhoneWarmUp onReady={startDrawing} />}
         <GardenTerrain />
         <EntranceArchitecture />
         <StreetStalls />
@@ -433,6 +513,7 @@ export function PlazaScene({
         />
       </Suspense>
       <VisitorCamera visitor={visitor} onBearing={onCameraBearing} />
+      <CameraFade visitor={visitor} />
     </Canvas>
   )
 }

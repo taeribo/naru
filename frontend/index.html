@@ -3,10 +3,155 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 3D 장면이 기다리는 파일을 JS와 함께 미리 받는다(없으면 JS를 다 받은 뒤에야 받기 시작한다). -->
+    <link
+      rel="preload"
+      href="/textures/sky/evening-road-01-1k.hdr"
+      as="fetch"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/models/shrine-preview/shrine-hall.glb"
+      as="fetch"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/models/shrine-preview/tea-house.glb"
+      as="fetch"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/models/shrine-preview/mossy-boulders.glb"
+      as="fetch"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/models/shrine-preview/stone-lantern.glb"
+      as="fetch"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/textures/courtyard/stone-base.jpg"
+      as="image"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/textures/courtyard/stone-normal.jpg"
+      as="image"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/textures/courtyard/stone-roughness.jpg"
+      as="image"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/textures/courtyard/wood-base.jpg"
+      as="image"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/textures/courtyard/wood-normal.jpg"
+      as="image"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/textures/courtyard/wood-roughness.jpg"
+      as="image"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/textures/courtyard/bark-base.jpg"
+      as="image"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/textures/courtyard/bark-normal.jpg"
+      as="image"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/textures/courtyard/bark-roughness.jpg"
+      as="image"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/textures/courtyard/roof-base.jpg"
+      as="image"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/textures/courtyard/roof-normal.jpg"
+      as="image"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/textures/courtyard/roof-roughness.jpg"
+      as="image"
+      crossorigin
+    />
     <title>새 해 · 3D 테스트</title>
+    <!-- 휴대폰은 JS를 받는 동안에도 입구 풍경 사진과 제목을 바로 보여 준다(React가 그리면 사라진다). PC는 숨긴다. -->
+    <link
+      rel="preload"
+      href="/map/entrance.jpg"
+      as="image"
+      media="(max-width: 679px), (hover: none) and (pointer: coarse)"
+    />
+    <style>
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: 1rem;
+        background:
+          radial-gradient(ellipse at 50% 40%, #1a0f2a33, #0d0716d9 85%),
+          url('/map/entrance.jpg') center 40% / cover #1a0f2a;
+        color: #ffe2a2;
+        font-family: 'AppleMyungjo', serif;
+        text-align: center;
+      }
+      .boot b {
+        font-size: 2.6rem;
+        font-weight: 400;
+        letter-spacing: 0.12em;
+      }
+      .boot span {
+        color: #b9a796;
+        font:
+          0.8rem system-ui,
+          sans-serif;
+      }
+      @media (min-width: 680px) and (hover: hover) {
+        .boot {
+          display: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot">
+        <b>새 해</b><span>축제로 가는 길을 밝히는 중…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

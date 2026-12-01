@@ -156,10 +156,17 @@ export const STAIRS = {
   bottomZ: 32.6, // 올라가는 계단의 맨 아래
   landingDepth: 2.6,
 }
+/**
+ * 입장 계단을 쓸지. false면 계단과 착지대 없이 평평한 길 위에 도리이가 바로 선다.
+ * (초안: 입구 기둥 쪽 계단 없애기. 계단 치수는 다시 켤 때를 위해 그대로 둔다.)
+ */
+export const ENTRY_STAIRS = false
 export const STAIRS_TOP_Z = STAIRS.bottomZ - STAIRS.upSteps * STAIRS.run
 export const LANDING_END_Z = STAIRS_TOP_Z - STAIRS.landingDepth
 export const STAIRS_END_Z = LANDING_END_Z - STAIRS.downSteps * STAIRS.run
 export const LANDING_HEIGHT = STAIRS.rise * STAIRS.upSteps // 1.2
+/** 도리이 기둥이 서는 높이: 계단이 있으면 착지대 위, 없으면 바닥. */
+export const TORII_BASE_Y = ENTRY_STAIRS ? LANDING_HEIGHT : 0
 /** 도리이는 착지대 한가운데에 선다. */
 export const TORII_Z = (STAIRS_TOP_Z + LANDING_END_Z) / 2
 
@@ -234,6 +241,7 @@ export function groundHeight(
     const garden = gardenHeight(x, z, elevation(x, z))
     if (garden !== undefined) return garden
   }
+  if (!ENTRY_STAIRS) return 0
   if (Math.abs(x) > STAIRS.halfWidth || z >= STAIRS.bottomZ) return 0
   const { rise, run, upSteps } = STAIRS
   if (z >= STAIRS_TOP_Z) {
