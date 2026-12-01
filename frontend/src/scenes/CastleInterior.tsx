@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react'
-import { DoubleSide, PlaneGeometry } from 'three'
+import { DoubleSide, ExtrudeGeometry, PlaneGeometry, Shape } from 'three'
 import type { BufferGeometry, PointLight } from 'three'
 import { useFrame } from '@react-three/fiber'
 import { block, merge, panel } from './castleBlocks'
@@ -330,18 +330,28 @@ function Chigaidana({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
 /** 안쪽 계단은 현관 오른쪽에서 북쪽으로 오른다. */
 function Stairwell({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
   const parts = useMemo(() => {
-    const treads: BufferGeometry[] = []
     const walls: BufferGeometry[] = []
     // 계단 높이는 terrain.ts의 stairHeight와 같은 직선(아래 착지 중심 → 위 착지 중심)을 따른다.
     const fromZ = STAIR_LZ1 - 0.3
     const toZ = STAIR_LZ0 + 0.3
     const run = (fromZ - toZ) / INNER_STAIR_STEPS
+    const profile = new Shape()
+    profile.moveTo(-fromZ, 0)
     for (let index = 0; index < INNER_STAIR_STEPS; index += 1) {
       const zNear = fromZ - index * run
       const zFar = fromZ - (index + 1) * run
       const top = (RISE_TOTAL * (index + 0.5)) / INNER_STAIR_STEPS + 0.07
-      treads.push(block(STAIR_LX0, zFar, STAIR_LX1, zNear, 0, top))
+      profile.lineTo(-zNear, top)
+      profile.lineTo(-zFar, top)
     }
+    profile.lineTo(-toZ, 0)
+    profile.closePath()
+    const treads = new ExtrudeGeometry(profile, {
+      bevelEnabled: false,
+      depth: STAIR_LX1 - STAIR_LX0,
+    })
+    treads.rotateY(Math.PI / 2)
+    treads.translate(STAIR_LX0, 0, 0)
     const wallTop = RISE_TOTAL
     // 남쪽 끝(계단 아래)은 사람이 드나들도록 열어 둔다.
     walls.push(
@@ -349,7 +359,7 @@ function Stairwell({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
       block(STAIR_LX1, LZ0, LX1, STAIR_LZ1, 0, wallTop),
       block(STAIR_LX0, LZ0, STAIR_LX1, STAIR_LZ0, 0, wallTop),
     )
-    return { treads: merge(treads), walls: merge(walls) }
+    return { treads, walls: merge(walls) }
   }, [])
   return (
     <group>

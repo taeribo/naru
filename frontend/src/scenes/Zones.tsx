@@ -3,7 +3,7 @@ import { ContactShade } from './ContactShade'
 import { useSurface } from './surfaces'
 import { Html } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { DoubleSide } from 'three'
 import { roofGeometry } from './shapes'
 import type { WorldPlayer } from '../services/world'
@@ -23,11 +23,13 @@ export const ZONE_LABELS = {
 
 export type ZoneId = keyof typeof ZONE_LABELS
 
+const INTERACTION_DISTANCE = 4.5
+
 function Zone({
   position,
   yaw = 0,
   label,
-  nearby,
+  visitor,
   scale = 1,
   accent,
   padColor,
@@ -39,7 +41,7 @@ function Zone({
   position: [number, number, number]
   yaw?: number
   label: string
-  nearby: boolean
+  visitor: WorldPlayer | undefined
   scale?: number
   accent: string
   padColor: string
@@ -49,10 +51,20 @@ function Zone({
   labelAt?: [number, number, number]
   children: ReactNode
 }) {
-  const [hovered, setHovered] = useState(false)
+  // Measure from the entrance marker, including its offset on rotated structures.
+  const [offsetX, , offsetZ] = labelAt
+  const entranceX =
+    position[0] + offsetX * Math.cos(yaw) + offsetZ * Math.sin(yaw)
+  const entranceZ =
+    position[2] - offsetX * Math.sin(yaw) + offsetZ * Math.cos(yaw)
+  const nearby =
+    visitor !== undefined &&
+    visitor.floor === 0 &&
+    Math.hypot(visitor.x - entranceX, visitor.z - entranceZ) <=
+      INTERACTION_DISTANCE
 
   function select(event: ThreeEvent<MouseEvent>) {
-    if (event.delta > 5) return
+    if (!nearby || event.delta > 5) return
     event.stopPropagation()
     onSelect()
   }
@@ -61,11 +73,7 @@ function Zone({
     <group
       position={position}
       rotation-y={yaw}
-      onClick={select}
-      onPointerOver={(event) => {
-        if (event.pointerType === 'mouse') setHovered(true)
-      }}
-      onPointerOut={() => setHovered(false)}
+      onClick={nearby ? select : undefined}
     >
       {!bare && (
         <>
@@ -85,7 +93,7 @@ function Zone({
           <meshStandardMaterial color={accent} roughness={1} />
         </mesh>
       )}
-      {(nearby || hovered) && (
+      {nearby && (
         <Html position={labelAt} center zIndexRange={[2, 0]}>
           <button
             type="button"
@@ -230,10 +238,6 @@ export function Zones({
   onSelect: (zone: ZoneId) => void
   visitor: WorldPlayer | undefined
 }) {
-  function closeTo(zone: ZoneId) {
-    const [x, z] = ZONES[zone]
-    return !!visitor && Math.hypot(visitor.x - x, visitor.z - z) < 8.5
-  }
   return (
     <>
       {/* 탕은 클릭을 가로채지 않아, 물속도 바닥처럼 눌러 걸어 들어갈 수 있다. */}
@@ -247,7 +251,7 @@ export function Zones({
         position={[ZONES.fortune[0], 0, ZONES.fortune[1]]}
         yaw={0.4}
         label={ZONE_LABELS.fortune}
-        nearby={closeTo('fortune')}
+        visitor={visitor}
         scale={1.25}
         accent="#837d89"
         padColor="#686477"
@@ -266,7 +270,7 @@ export function Zones({
         position={[ZONES.wish[0], 0, ZONES.wish[1]]}
         yaw={-0.4}
         label={ZONE_LABELS.wish}
-        nearby={closeTo('wish')}
+        visitor={visitor}
         scale={1.35}
         accent="#987d62"
         padColor="#78665b"
@@ -278,7 +282,7 @@ export function Zones({
         position={[ZONES.bell[0], 0, ZONES.bell[1]]}
         yaw={0.4}
         label={ZONE_LABELS.bell}
-        nearby={closeTo('bell')}
+        visitor={visitor}
         scale={1.4}
         accent="#a49171"
         padColor="#77706c"
@@ -289,7 +293,7 @@ export function Zones({
       <Zone
         position={[ZONES.rest[0], ONSEN_HEIGHT, ZONES.rest[1]]}
         label={ZONE_LABELS.rest}
-        nearby={closeTo('rest')}
+        visitor={visitor}
         accent="#738879"
         padColor="#6b756a"
         bare
