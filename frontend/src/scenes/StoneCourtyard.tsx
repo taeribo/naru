@@ -12,13 +12,7 @@ import { useSurface } from './surfaces'
 import { useMemo } from 'react'
 import { BRANCH_PATHS, MAIN_PATH, MAIN_PATH_WIDTH } from './plazaGardenLayout'
 import type { Point } from './plazaGardenLayout'
-import {
-  CHERRY_POSITION,
-  COURTYARD,
-  STAIRS,
-  WORLD_BOUNDS,
-  ZONES,
-} from './terrain'
+import { CHERRY_POSITION, COURTYARD, WORLD_BOUNDS, ZONES } from './terrain'
 
 const shadePaving: MeshStandardMaterial['onBeforeCompile'] = (shader) => {
   shader.vertexShader = shader.vertexShader
@@ -52,18 +46,10 @@ const shadePaving: MeshStandardMaterial['onBeforeCompile'] = (shader) => {
     )
 }
 
-// 건물 사이로 난 돌길(구상도의 회색 길). 중심 x, z와 가로·세로 길이.
-const SOUTH_PATH_START = STAIRS.bottomZ
 const { maxZ } = WORLD_BOUNDS
 const { width, depth, centerX, centerZ } = COURTYARD
-const AXIS_WIDTH = 5.6
 // 온천은 광장 밖 담장 구역에 있어 광장 길과 마당 석판에서 제외한다.
 const PLAZA_ZONES = [ZONES.fortune, ZONES.wish, ZONES.bell]
-/** 입구 쪽 곧은 구간: 도리이 앞 가로 판석과 스폰까지의 남쪽 길. */
-const PATHS: [number, number, number, number][] = [
-  [0, 32, 14, 5],
-  [0, (SOUTH_PATH_START + maxZ) / 2, AXIS_WIDTH, maxZ - SOUTH_PATH_START],
-]
 
 /** 중심선을 따라 폭이 일정한 석판 띠. 위쪽(+y)을 향하고, 무늬는 월드 좌표로 이어진다. */
 function ribbonGeometry(points: Point[], ribbonWidth: number) {
@@ -105,7 +91,11 @@ function ribbonGeometry(points: Point[], ribbonWidth: number) {
   return geometry
 }
 
-const RIBBONS = [{ points: MAIN_PATH, width: MAIN_PATH_WIDTH }, ...BRANCH_PATHS]
+const mainRibbon: Point[] = [[0, maxZ], ...MAIN_PATH]
+const RIBBONS = [
+  { points: mainRibbon, width: MAIN_PATH_WIDTH },
+  ...BRANCH_PATHS,
+]
 
 /** 어두운 자갈 바닥 위에 돌길과 광장. */
 export function Plaza() {
@@ -123,22 +113,6 @@ export function Plaza() {
     }
     return surface
   }, [])
-  const walks = useMemo(
-    () =>
-      PATHS.map(([x, z, pathWidth, pathDepth]) => {
-        const geometry = new PlaneGeometry(pathWidth, pathDepth)
-        const uv = geometry.attributes.uv
-        for (let index = 0; index < uv.count; index++) {
-          uv.setXY(
-            index,
-            (x + (uv.getX(index) - 0.5) * pathWidth) / 3.4,
-            (-z + (uv.getY(index) - 0.5) * pathDepth) / 3.4,
-          )
-        }
-        return geometry
-      }),
-    [],
-  )
   const ribbons = useMemo(
     () =>
       RIBBONS.map(({ points, width: ribbonWidth }) => ({
@@ -181,22 +155,7 @@ export function Plaza() {
           alphaTest={0.06}
         />
       </mesh>
-      {PATHS.map(([x, z], index) => (
-        <mesh
-          key={index}
-          receiveShadow
-          geometry={walks[index]}
-          rotation-x={-Math.PI / 2}
-          position={[x, 0.047, z]}
-        >
-          <meshStandardMaterial
-            {...stone}
-            normalScale={relief}
-            roughness={0.89}
-            color="#e7d6bc"
-          />
-        </mesh>
-      ))}
+      {/* Keep crossing paving layers in a stable depth order without lifting the stones. */}
       {ribbons.map(({ edge, body }, index) => (
         <group key={`ribbon-${index}`}>
           <mesh receiveShadow geometry={edge} position-y={0.041}>
@@ -205,6 +164,8 @@ export function Plaza() {
               normalScale={relief}
               roughness={0.92}
               color="#7d7367"
+              polygonOffset
+              polygonOffsetUnits={-1}
             />
           </mesh>
           <mesh receiveShadow geometry={body} position-y={0.047}>
@@ -213,6 +174,8 @@ export function Plaza() {
               normalScale={relief}
               roughness={0.89}
               color="#f6e8d0"
+              polygonOffset
+              polygonOffsetUnits={-3}
             />
           </mesh>
         </group>
@@ -227,6 +190,8 @@ export function Plaza() {
           normalScale={relief}
           roughness={0.89}
           color="#d1cbd3"
+          polygonOffset
+          polygonOffsetUnits={-4}
         />
       </mesh>
       {PLAZA_ZONES.map(([x, z]) => (
@@ -241,6 +206,8 @@ export function Plaza() {
             normalScale={relief}
             roughness={0.89}
             color="#cbcad2"
+            polygonOffset
+            polygonOffsetUnits={-4}
           />
         </mesh>
       ))}

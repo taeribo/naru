@@ -1,16 +1,16 @@
 import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef, useState } from 'react'
+import { BufferGeometry, DoubleSide, Float32BufferAttribute } from 'three'
 import type { Group } from 'three'
 import type { WorldPlayer } from '../services/world'
 import {
-  BALCONY_X,
+  AREAS_2F,
   BASE_TOP,
   CASTLE_FLOOR_Y,
-  CASTLE_TOWER,
   CASTLE_UPPER_Y,
-  DECK_OUT,
-  INNER_2F,
+  INNER_STAIR,
+  OUTER_STAIRS,
 } from './castleLayout'
 import { castleView } from './castleView'
 import {
@@ -162,16 +162,26 @@ const CLICK_LEVELS: { rect: Rect; y: number; upper?: boolean }[] = [
     rect: [BASE_TOP.x0, BASE_TOP.x1, BASE_TOP.z0, BASE_TOP.z1],
     y: CASTLE_FLOOR_Y + 0.015,
   },
-  {
-    rect: [
-      CASTLE_TOWER[0] - BALCONY_X,
-      CASTLE_TOWER[0] + BALCONY_X,
-      INNER_2F.z0,
-      INNER_2F.z1 + DECK_OUT,
-    ],
-    y: CASTLE_UPPER_Y + 0.015,
-    upper: true,
-  },
+  ...AREAS_2F.map((rect) => ({ rect, y: CASTLE_UPPER_Y + 0.025, upper: true })),
+]
+
+function clickableRamp(rect: Rect, top: number, bottom: number) {
+  const [x0, x1, z0, z1] = rect
+  const geometry = new BufferGeometry()
+  geometry.setAttribute(
+    'position',
+    new Float32BufferAttribute(
+      [x0, top, z0, x1, top, z0, x0, bottom, z1, x1, bottom, z1],
+      3,
+    ),
+  )
+  geometry.setIndex([0, 2, 1, 1, 2, 3])
+  return geometry
+}
+
+const CASTLE_RAMPS = [
+  clickableRamp(OUTER_STAIRS.rect, CASTLE_FLOOR_Y + 0.03, 0.19),
+  clickableRamp(INNER_STAIR, CASTLE_UPPER_Y + 0.03, CASTLE_FLOOR_Y + 0.03),
 ]
 
 export function PlazaVisitors({
@@ -215,6 +225,21 @@ export function PlazaVisitors({
             </mesh>
           )
         })}
+      {ownId !== null &&
+        CASTLE_RAMPS.map((geometry, index) => (
+          <mesh
+            key={index}
+            geometry={geometry}
+            dispose={null}
+            onClick={(event) => {
+              if (event.delta > 5 || (index === 0 && ownFloor > 0)) return
+              event.stopPropagation()
+              onMove(event.point.x, event.point.z)
+            }}
+          >
+            <meshBasicMaterial visible={false} side={DoubleSide} />
+          </mesh>
+        ))}
       {players.map((player) => (
         <Visitor
           key={player.id}

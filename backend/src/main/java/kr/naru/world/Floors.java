@@ -20,15 +20,15 @@ record Floors(double[] stair, double[] lowerLanding, double[] upperLanding, List
      * Mirrors castleLayout.ts and terrain.ts.
      */
     static final Floors CASTLE = new Floors(
-            new double[] {-38.6, -35.2, -85.7, -72.2},
-            new double[] {-38.6, -35.2, -72.8, -72.2},
-            new double[] {-38.6, -35.2, -85.7, -85.1},
+            new double[] {-38.6, -35.2, -71.7, -58.2},
+            new double[] {-38.6, -35.2, -58.8, -58.2},
+            new double[] {-38.6, -35.2, -71.7, -71.1},
             List.of(
-                    new double[] {-60.9, -38.6, -87.96, -71.84},
-                    new double[] {-38.6, -35.2, -87.96, -85.1},
-                    new double[] {-38.6, -35.2, -72.2, -71.84},
-                    new double[] {-63.2, -32.8, -71.84, -68.84},
-                    new double[] {-35.2, -32.8, -87.96, -71.84}));
+                    new double[] {-60.9, -38.6, -73.96, -57.84},
+                    new double[] {-38.6, -35.2, -73.96, -71.1},
+                    new double[] {-38.6, -35.2, -58.2, -57.84},
+                    new double[] {-63.2, -32.8, -57.84, -54.84},
+                    new double[] {-35.2, -32.8, -73.96, -57.84}));
 
     boolean enabled() {
         return stair != null;

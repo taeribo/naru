@@ -1,5 +1,12 @@
-import { INNER_2F } from './castleLayout'
 import { insideBonfire } from './bonfireLayout'
+import {
+  APRON,
+  CASTLE_ENTRY_Z,
+  CASTLE_GROUND_AREAS,
+  GATE,
+  INNER_2F,
+  OUTER_STAIRS,
+} from './castleLayout'
 import { insideKaresansui } from './karesansuiLayout'
 import { onsenOpen } from './onsenEntry'
 import { insidePond, insideSandoProp } from './plazaGardenLayout'
@@ -163,11 +170,13 @@ export function loadWalkableMap() {
           center.x - CHERRY_POSITION[0],
           center.z - CHERRY_POSITION[2],
         )
-        // 연못 안쪽은 물이라 걷지 못한다(둘레 돌은 찍은 지도가 막는다).
+        const inCastleApproach =
+          inRect(center.x, center.z, OUTER_STAIRS.rect) ||
+          inRect(center.x, center.z, APRON)
         // 화톳불·코마이누·참배로 석등·마른 정원도 막는다(찍은 지도에 없는 장면 요소).
         if (
-          hit ||
-          cherry < CHERRY_BED_RADIUS ||
+          !isWalkable(center.x, center.z) ||
+          (!inCastleApproach && (hit || cherry < CHERRY_BED_RADIUS)) ||
           insidePond(center.x, center.z) ||
           insideBonfire(center.x, center.z) ||
           insideSandoProp(center.x, center.z) ||
@@ -184,6 +193,31 @@ export function loadWalkableMap() {
     }
     blocked = grown
   }
+}
+
+function rectCenter([x0, x1, z0, z1]: readonly [
+  number,
+  number,
+  number,
+  number,
+]): Point {
+  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }
+}
+
+function castleGround(point: Point) {
+  return CASTLE_GROUND_AREAS.some((area) => inRect(point.x, point.z, area))
+}
+
+function crossesCastleSide(from: Point, to: Point) {
+  if (castleGround(from) === castleGround(to)) return false
+  const [left, right] = OUTER_STAIRS.rect
+  return (
+    Math.min(from.z, to.z) < CASTLE_ENTRY_Z - 0.45 ||
+    from.x < left ||
+    from.x > right ||
+    to.x < left ||
+    to.x > right
+  )
 }
 
 /** 두 점 사이를 막힌 칸 없이 곧장 걸을 수 있는지. */
@@ -210,17 +244,24 @@ export function canWalkStraight(from: Point & { floor?: number }, to: Point) {
     }
     return true
   }
-  if (!blocked) return !detourAroundCherry(from, to)
-  // 의자·우물 앞처럼 막힌 칸 안에 서 있으면, 빠져나오는 동안은 막힌 칸을 지나도 된다.
+  if (!blocked && from.floor === undefined) return !detourAroundCherry(from, to)
   let leaving = blockedAt(from)
+  let previous = from
   for (let step = 1; step <= steps; step += 1) {
     const t = step / steps
-    const inside = blockedAt({
+    const point = {
       x: from.x + (to.x - from.x) * t,
       z: from.z + (to.z - from.z) * t,
-    })
+    }
+    if (
+      from.floor === 0 &&
+      (!isWalkable(point.x, point.z) || crossesCastleSide(previous, point))
+    )
+      return false
+    const inside = blockedAt(point)
     if (!inside) leaving = false
     else if (!leaving) return false
+    previous = point
   }
   return true
 }
@@ -373,20 +414,18 @@ export function planRoute(
   to: Point,
   exact = false,
 ): Point[] {
-  if ((from.floor ?? 0) > 0 && CASTLE_FLOORS) {
+  const castle = CASTLE_FLOORS
+  if (castle && (from.floor ?? 0) > 0) {
     const here = { x: from.x, z: from.z }
-    const onUpper = CASTLE_FLOORS.upperAreas.some((area) =>
-      inRect(to.x, to.z, area),
-    )
-    if (onUpper && canWalkStraight(from, to)) return [to]
+    const toStair = inRect(to.x, to.z, castle.stair)
+    const onUpper = castle.upperAreas.some((area) => inRect(to.x, to.z, area))
+    if ((onUpper || toStair) && canWalkStraight(from, to)) return [to]
     const upper = upperGrid()
-    if (onUpper) {
-      if (inRect(here.x, here.z, CASTLE_FLOORS.stair)) {
-        // Step off the flight before turning, so the first diagonal never crosses the rail.
-        const landing = {
-          x: here.x,
-          z: (INNER_2F.z0 + CASTLE_FLOORS.stair[2]) / 2,
-        }
+    const top = rectCenter(castle.upperLanding)
+    const bottom = rectCenter(castle.lowerLanding)
+    if (onUpper && !toStair) {
+      if (inRect(here.x, here.z, castle.stair)) {
+        const landing = { x: here.x, z: (INNER_2F.z0 + castle.stair[2]) / 2 }
         return [
           landing,
           ...withGrid(upper, () => planRoute(landing, to, exact)),
@@ -394,24 +433,55 @@ export function planRoute(
       }
       return withGrid(upper, () => planRoute(here, to, exact))
     }
-    // 2층 밖이 목표면 계단 위 끝으로 간 뒤 곧게 내려가고, 1층 길로 이어 간다.
-    const middle = (rect: readonly [number, number, number, number]) => ({
-      x: (rect[0] + rect[1]) / 2,
-      z: (rect[2] + rect[3]) / 2,
-    })
-    const top = middle(CASTLE_FLOORS.upperLanding)
-    const landing = middle(CASTLE_FLOORS.lowerLanding)
     if (
-      inRect(here.x, here.z, CASTLE_FLOORS.stair) &&
-      !inRect(here.x, here.z, CASTLE_FLOORS.upperLanding)
+      inRect(here.x, here.z, castle.stair) &&
+      !inRect(here.x, here.z, castle.upperLanding)
     ) {
-      const below = { x: here.x, z: landing.z }
-      return [below, ...planRoute(below, to, exact)]
+      const stairTarget = { x: here.x, z: toStair ? to.z : bottom.z }
+      return toStair
+        ? [stairTarget]
+        : [stairTarget, ...planRoute({ ...stairTarget, floor: 0 }, to, exact)]
     }
     const toTop = canWalkStraight(from, top)
       ? []
       : withGrid(upper, () => planRoute(here, top, false))
-    return [...toTop, top, landing, ...planRoute(landing, to, exact)]
+    if (toStair) return [...toTop, top, { x: top.x, z: to.z }]
+    return [
+      ...toTop,
+      top,
+      bottom,
+      ...planRoute({ ...bottom, floor: 0 }, to, exact),
+    ]
+  }
+  if (from.floor === 0 && castleGround(from) !== castleGround(to)) {
+    const outside = { x: GATE.x, z: CASTLE_ENTRY_Z + 0.65 }
+    const inside = { x: GATE.x, z: CASTLE_ENTRY_Z - 0.75 }
+    if (castleGround(to)) {
+      return [
+        ...planRoute({ x: from.x, z: from.z }, outside),
+        outside,
+        inside,
+        ...planRoute({ ...inside, floor: 0 }, to, exact),
+      ]
+    }
+    return [
+      ...planRoute({ x: from.x, z: from.z }, inside),
+      inside,
+      outside,
+      ...planRoute(outside, to, exact),
+    ]
+  }
+  if (castle && from.floor === 0 && inRect(to.x, to.z, castle.stair)) {
+    const bottom = rectCenter(castle.lowerLanding)
+    const stairTarget = { x: bottom.x, z: to.z }
+    if (inRect(from.x, from.z, castle.stair)) return [stairTarget]
+    // Leave the approach at the foot of the staircase before turning uphill.
+    const approach = { x: bottom.x, z: castle.stair[3] + 0.45 }
+    return [
+      ...planRoute({ x: from.x, z: from.z }, approach),
+      bottom,
+      stairTarget,
+    ]
   }
   const target = {
     x: Math.max(MAP_BOUNDS.minX, Math.min(MAP_BOUNDS.maxX, to.x)),

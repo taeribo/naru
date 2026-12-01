@@ -21,19 +21,22 @@ public class WorldRooms {
     // Match the front movement limit and entrance spawn in terrain.ts.
     private static final double FRONT_LIMIT_Z = 46;
     private static final double ENTRY_SPAWN_Z = FRONT_LIMIT_Z - 2.5;
+    private static final double[] CASTLE_OUTER_STAIRS = {-52, -44, -36, -24.1};
+    private static final double[][] CASTLE_GROUND_AREAS = {
+            CASTLE_OUTER_STAIRS,
+            // Castle: apron in front of the stone base, forecourt on the base, the entrance, and the ground-floor hall around the stair.
+            {-57, -39, -42.2, -36},
+            {-67.29, -28.71, -55.34, -42.2},
+            {-50, -46, -55.74, -55.24},
+            {-64.556, -39.2, -76.12, -55.68},
+            {-39.2, -35.2, -59.6, -55.68},
+            {-35.2, -31.444, -58.2, -55.68},
+    };
     // Walkable areas {minX, maxX, minZ, maxZ}; keep in sync with WALKABLE_AREAS in terrain.ts.
     private static final double[][] AREAS = {
             {-54, 54, -38, FRONT_LIMIT_Z},
-            {-52, -44, -50, -38},
             {54, 60, -17, -11},
             {60, 75, -27, -3},
-            // Castle: apron in front of the stone base, forecourt on the base, the entrance, and the ground-floor hall around the stair.
-            {-57, -39, -56.2, -50},
-            {-67.29, -28.71, -69.34, -56.2},
-            {-50, -46, -69.74, -69.24},
-            {-64.556, -39.2, -90.12, -69.68},
-            {-39.2, -35.2, -73.6, -69.68},
-            {-35.2, -31.444, -72.2, -69.68},
             // Water garden by the castle (waterGardenLayout.ts): bridge, shore path, stepping stones, island.
             {-1.7, 1.7, -53.9, -38},
             {-17, -3.8, -40.3, -38},
@@ -240,14 +243,37 @@ public class WorldRooms {
     private boolean walkable(int floor, double x, double z) {
         if (floors.walkable(floor, x, z)) return true;
         if (floor != Floors.GROUND) return false;
+        if (x >= -57 && x <= -39 && z >= -38 && z <= -24.1) {
+            return z <= -36 || (x >= -52 && x <= -44);
+        }
+        if (onCastleGround(x, z)) return true;
         for (double[] area : AREAS) {
             if (Floors.inside(area, x, z)) return true;
         }
         return false;
     }
 
+    private boolean onCastleGround(double x, double z) {
+        if (floors.enabled() && Floors.inside(floors.stair(), x, z)) return true;
+        for (double[] area : CASTLE_GROUND_AREAS) {
+            if (Floors.inside(area, x, z)) return true;
+        }
+        return false;
+    }
+
+    private boolean crossesCastleSide(Member member, double x, double z) {
+        if (floors != Floors.CASTLE || member.floor != Floors.GROUND
+                || onCastleGround(member.x, member.z) == onCastleGround(x, z)) {
+            return false;
+        }
+        return Math.min(member.z, z) < CASTLE_OUTER_STAIRS[3] - 0.45
+                || Math.min(member.x, x) < CASTLE_OUTER_STAIRS[0]
+                || Math.max(member.x, x) > CASTLE_OUTER_STAIRS[1];
+    }
+
     private boolean canStep(Member member, double x, double z) {
         return walkable(member.floor, x, z)
+                && !crossesCastleSide(member, x, z)
                 && !floors.crossesStairRail(member.floor, member.x, member.z, x, z);
     }
 
