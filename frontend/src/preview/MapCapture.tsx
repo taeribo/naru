@@ -2,6 +2,12 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Avenue } from '../scenes/Avenue'
+import {
+  CASTLE_TOWER,
+  CASTLE_UPPER_Y,
+  DECK_OUT,
+  INNER_2F,
+} from '../scenes/castleLayout'
 import { Castle } from '../scenes/Castle'
 import { CherryTree } from '../scenes/CherryTree'
 import { CourtyardLandmarks } from '../scenes/CourtyardLandmarks'
@@ -16,6 +22,7 @@ import { FlowerBed, Ground } from '../scenes/Landmarks'
 import { OnsenApproach } from '../scenes/OnsenApproach'
 import { OnsenCompound } from '../scenes/OnsenCompound'
 import { OnsenTamago } from '../scenes/OnsenTamago'
+import { PlazaGarden } from '../scenes/PlazaGarden'
 import { Sky } from '../scenes/Sky'
 import { StreetStalls } from '../scenes/StreetStalls'
 import {
@@ -49,6 +56,15 @@ const VIEWS: Record<
   castle: { from: [-48, 12, -20], at: [-48, 10, -76] },
   gate: { from: [-48, 3.2, -40], at: [-48, 7, -60] },
   sanctuary: { from: [18.4, 6, -12], at: [18.4, 4, -31] },
+  demizuya: { from: [8, 3.2, 19], at: [14.6, 1.6, 11.6] },
+  hokoraEast: { from: [31, 3.5, -8], at: [40, 1.8, -14] },
+  hokoraWest: { from: [-33, 3.5, 16], at: [-41, 1.8, 22] },
+  screen: { from: [0, 3.4, 33], at: [-6, 4, 8] },
+  pond: { from: [26, 4.2, -2], at: [26, 0.4, -18] },
+  balcony: {
+    from: [CASTLE_TOWER[0], CASTLE_UPPER_Y + 1.7, INNER_2F.z1 + DECK_OUT - 0.4],
+    at: [-4, 0, 4],
+  },
 }
 
 /** 촬영한 사진을 받아 저장하는 로컬 개발용 주소. */
@@ -310,6 +326,7 @@ createRoot(document.getElementById('root')!).render(
       <FestivalRim />
       <Ground />
       <CourtyardLandmarks />
+      <PlazaGarden />
       <Fuji />
       <Hills />
       <Avenue />

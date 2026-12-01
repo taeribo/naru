@@ -27,6 +27,7 @@ import { PlazaVisitors } from './PlazaVisitors'
 import { Sky } from './Sky'
 import { FestivalRim } from './FestivalRim'
 import { Forecourt } from './Forecourt'
+import { PlazaGarden } from './PlazaGarden'
 import { OnsenApproach } from './OnsenApproach'
 import { OnsenTamago } from './OnsenTamago'
 import { WishHang } from './WishHang'
@@ -489,6 +490,7 @@ export function PlazaScene({
         <Avenue />
         <OnsenCompound />
         <CourtyardLandmarks />
+        <PlazaGarden />
         <Fuji />
         <Hills />
         <Japan />

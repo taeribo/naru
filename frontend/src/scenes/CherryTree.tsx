@@ -156,7 +156,17 @@ function buildTree() {
   return { bark: mergeGeometries(limbs), anchors, crown }
 }
 
-export function CherryTree() {
+/**
+ * 기본값은 광장 한가운데의 신목. 가장자리 벚나무는 flowerCount를 줄이고 shrine을 꺼서
+ * 금줄·종이 장식과 점광원 없이 가볍게 그린다.
+ */
+export function CherryTree({
+  flowerCount = FLOWER_COUNT,
+  shrine = true,
+}: {
+  flowerCount?: number
+  shrine?: boolean
+}) {
   const tree = useMemo(buildTree, [])
   const barkTexture = useMemo(getBarkTexture, [])
   const blossom = useMemo(getBlossomTexture, [])
@@ -173,38 +183,51 @@ export function CherryTree() {
             color="#c49a84"
           />
         </mesh>
-        <Flowers anchors={tree.anchors} crown={tree.crown} texture={blossom} />
+        <Flowers
+          anchors={tree.anchors}
+          crown={tree.crown}
+          texture={blossom}
+          count={flowerCount}
+        />
       </group>
       {/* 신목(神木)의 금줄과 종이 장식 */}
-      <group position={[0, 2.5, 0]}>
-        <mesh rotation-x={Math.PI / 2}>
-          <torusGeometry args={[1.65, 0.14, 8, 40]} />
-          <meshStandardMaterial color="#d9c28a" roughness={1} />
-        </mesh>
-        {Array.from({ length: 10 }, (_, index) => {
-          const angle = (index / 10) * Math.PI * 2
-          return (
-            <mesh
-              key={index}
-              position={[Math.cos(angle) * 1.72, -0.35, Math.sin(angle) * 1.72]}
-              rotation-y={-angle}
-            >
-              <boxGeometry args={[0.04, 0.7, 0.28]} />
-              <meshStandardMaterial
-                color="#ffffff"
-                emissive="#ffffff"
-                emissiveIntensity={0.4}
-              />
-            </mesh>
-          )
-        })}
-      </group>
-      <pointLight
-        position={[0, 4, 2]}
-        color="#ffd5ab"
-        intensity={64}
-        distance={40}
-      />
+      {shrine && (
+        <group position={[0, 2.5, 0]}>
+          <mesh rotation-x={Math.PI / 2}>
+            <torusGeometry args={[1.65, 0.14, 8, 40]} />
+            <meshStandardMaterial color="#d9c28a" roughness={1} />
+          </mesh>
+          {Array.from({ length: 10 }, (_, index) => {
+            const angle = (index / 10) * Math.PI * 2
+            return (
+              <mesh
+                key={index}
+                position={[
+                  Math.cos(angle) * 1.72,
+                  -0.35,
+                  Math.sin(angle) * 1.72,
+                ]}
+                rotation-y={-angle}
+              >
+                <boxGeometry args={[0.04, 0.7, 0.28]} />
+                <meshStandardMaterial
+                  color="#ffffff"
+                  emissive="#ffffff"
+                  emissiveIntensity={0.4}
+                />
+              </mesh>
+            )
+          })}
+        </group>
+      )}
+      {shrine && (
+        <pointLight
+          position={[0, 4, 2]}
+          color="#ffd5ab"
+          intensity={64}
+          distance={40}
+        />
+      )}
     </group>
   )
 }
@@ -213,14 +236,16 @@ function Flowers({
   anchors,
   crown,
   texture,
+  count,
 }: {
   anchors: Anchor[]
   crown: Anchor[]
   texture: ReturnType<typeof getBlossomTexture>
+  count: number
 }) {
   return (
     <instancedMesh
-      args={[undefined, undefined, FLOWER_COUNT]}
+      args={[undefined, undefined, count]}
       frustumCulled={false}
       ref={(mesh) => {
         if (!mesh) return
@@ -233,7 +258,7 @@ function Flowers({
         const color = new Color()
         const deep = new Color('#d78da6')
         const bright = new Color('#fff1dd')
-        for (let index = 0; index < FLOWER_COUNT; index += 1) {
+        for (let index = 0; index < count; index += 1) {
           const locations = index % 5 === 0 ? anchors : crown
           const { point, spread } = locations[index % locations.length]
           position.set(

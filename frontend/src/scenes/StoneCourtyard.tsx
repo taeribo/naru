@@ -1,13 +1,21 @@
-import { CircleGeometry, PlaneGeometry, Vector2 } from 'three'
+import {
+  BufferGeometry,
+  CatmullRomCurve3,
+  CircleGeometry,
+  Float32BufferAttribute,
+  PlaneGeometry,
+  Vector2,
+  Vector3,
+} from 'three'
 import type { MeshStandardMaterial } from 'three'
 import { useSurface } from './surfaces'
 import { useMemo } from 'react'
+import { BRANCH_PATHS, MAIN_PATH, MAIN_PATH_WIDTH } from './plazaGardenLayout'
+import type { Point } from './plazaGardenLayout'
 import {
   CHERRY_POSITION,
   COURTYARD,
-  ENTRY_STAIRS,
   STAIRS,
-  STAIRS_END_Z,
   WORLD_BOUNDS,
   ZONES,
 } from './terrain'
@@ -46,25 +54,58 @@ const shadePaving: MeshStandardMaterial['onBeforeCompile'] = (shader) => {
 
 // 건물 사이로 난 돌길(구상도의 회색 길). 중심 x, z와 가로·세로 길이.
 const SOUTH_PATH_START = STAIRS.bottomZ
-const { minZ, maxZ } = WORLD_BOUNDS
+const { maxZ } = WORLD_BOUNDS
 const { width, depth, centerX, centerZ } = COURTYARD
 const AXIS_WIDTH = 5.6
-const BRANCH_WIDTH = 3.25
 // 온천은 광장 밖 담장 구역에 있어 광장 길과 마당 석판에서 제외한다.
 const PLAZA_ZONES = [ZONES.fortune, ZONES.wish, ZONES.bell]
-/** 가운데 길의 남쪽 끝: 계단이 있으면 계단 아래까지, 없으면 남쪽 길과 이어 붙인다. */
-const AXIS_END_Z = ENTRY_STAIRS ? STAIRS_END_Z : SOUTH_PATH_START
+/** 입구 쪽 곧은 구간: 도리이 앞 가로 판석과 스폰까지의 남쪽 길. */
 const PATHS: [number, number, number, number][] = [
-  [0, (minZ + 1 + AXIS_END_Z) / 2, AXIS_WIDTH, AXIS_END_Z - minZ - 1],
-  ...PLAZA_ZONES.map(([x, z]): [number, number, number, number] => [
-    (x + (Math.sign(x) * AXIS_WIDTH) / 2) / 2,
-    z,
-    Math.abs(x) - AXIS_WIDTH / 2,
-    BRANCH_WIDTH,
-  ]),
   [0, 32, 14, 5],
   [0, (SOUTH_PATH_START + maxZ) / 2, AXIS_WIDTH, maxZ - SOUTH_PATH_START],
 ]
+
+/** 중심선을 따라 폭이 일정한 석판 띠. 위쪽(+y)을 향하고, 무늬는 월드 좌표로 이어진다. */
+function ribbonGeometry(points: Point[], ribbonWidth: number) {
+  const curve = new CatmullRomCurve3(
+    points.map(([x, z]) => new Vector3(x, 0, z)),
+    false,
+    'centripetal',
+  )
+  const count = Math.max(16, Math.round(curve.getLength() / 0.8))
+  const samples = curve.getSpacedPoints(count)
+  const positions: number[] = []
+  const uvs: number[] = []
+  const indices: number[] = []
+  samples.forEach((point, index) => {
+    const tangent = curve.getTangentAt(index / count)
+    const normal = new Vector3(-tangent.z, 0, tangent.x).normalize()
+    for (const side of [1, -1]) {
+      const x = point.x + normal.x * side * (ribbonWidth / 2)
+      const z = point.z + normal.z * side * (ribbonWidth / 2)
+      positions.push(x, 0, z)
+      uvs.push(x / 3.4, z / 3.4)
+    }
+    if (index < count) {
+      const left = index * 2
+      indices.push(left, left + 2, left + 1, left + 1, left + 2, left + 3)
+    }
+  })
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geometry.setAttribute(
+    'normal',
+    new Float32BufferAttribute(
+      positions.map((_, i) => (i % 3 === 1 ? 1 : 0)),
+      3,
+    ),
+  )
+  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
+  geometry.setIndex(indices)
+  return geometry
+}
+
+const RIBBONS = [{ points: MAIN_PATH, width: MAIN_PATH_WIDTH }, ...BRANCH_PATHS]
 
 /** 어두운 자갈 바닥 위에 돌길과 광장. */
 export function Plaza() {
@@ -96,6 +137,14 @@ export function Plaza() {
         }
         return geometry
       }),
+    [],
+  )
+  const ribbons = useMemo(
+    () =>
+      RIBBONS.map(({ points, width: ribbonWidth }) => ({
+        edge: ribbonGeometry(points, ribbonWidth + 0.9),
+        body: ribbonGeometry(points, ribbonWidth),
+      })),
     [],
   )
   const courts = useMemo(
@@ -147,6 +196,26 @@ export function Plaza() {
             color="#e7d6bc"
           />
         </mesh>
+      ))}
+      {ribbons.map(({ edge, body }, index) => (
+        <group key={`ribbon-${index}`}>
+          <mesh receiveShadow geometry={edge} position-y={0.041}>
+            <meshStandardMaterial
+              {...stone}
+              normalScale={relief}
+              roughness={0.92}
+              color="#7d7367"
+            />
+          </mesh>
+          <mesh receiveShadow geometry={body} position-y={0.047}>
+            <meshStandardMaterial
+              {...stone}
+              normalScale={relief}
+              roughness={0.89}
+              color="#f6e8d0"
+            />
+          </mesh>
+        </group>
       ))}
       <mesh
         geometry={courts[0]}
