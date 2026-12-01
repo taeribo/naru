@@ -9,8 +9,9 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three'
-import type { InstancedMesh, PerspectiveCamera, PointLight } from 'three'
+import type { InstancedMesh, PerspectiveCamera } from 'three'
 import { IS_PHONE } from './device'
+import { PooledLight } from './lightPool'
 import { BONFIRES } from './bonfireLayout'
 
 const VERTEX = `
@@ -190,16 +191,8 @@ function placeLogs(mesh: InstancedMesh) {
 }
 
 function Fire({ x, z, lit }: { x: number; z: number; lit: boolean }) {
-  const light = useRef<PointLight>(null)
+  // 불빛 일렁임(사인 두 박자)은 광원 풀이 이 위상으로 계산한다.
   const phase = useMemo(() => x * 0.37 + z * 0.11, [x, z])
-  useFrame(({ clock }) => {
-    const current = light.current
-    if (!current) return
-    const t = clock.elapsedTime + phase
-    // 두 박자의 사인을 겹쳐 불빛이 자연스럽게 일렁이게 한다.
-    current.intensity =
-      30 * (0.88 + 0.08 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 12.9 + 1.7))
-  })
   return (
     <group position={[x, 0, z]}>
       <instancedMesh
@@ -249,12 +242,12 @@ function Fire({ x, z, lit }: { x: number; z: number; lit: boolean }) {
         </group>
       )}
       {lit && (
-        <pointLight
-          ref={light}
+        <PooledLight
           position={[0, 1.2, 0]}
           color="#ff8a3a"
           intensity={30}
           distance={11}
+          flicker={phase}
         />
       )}
     </group>
