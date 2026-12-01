@@ -1,6 +1,7 @@
 import { useTexture } from '@react-three/drei'
 import { useMemo } from 'react'
 import type { BufferGeometry } from 'three'
+import { IS_PHONE } from './device'
 import {
   BufferAttribute,
   NoColorSpace,
@@ -30,7 +31,8 @@ export function useSurface(surface: Surface) {
     normalMap.colorSpace = roughnessMap.colorSpace = NoColorSpace
     for (const texture of [map, normalMap, roughnessMap]) {
       texture.wrapS = texture.wrapT = RepeatWrapping
-      texture.anisotropy = 4
+      // 휴대폰은 2배 해상도에서 비스듬한 바닥·지붕 결이 흐려 보이지 않게 더 높인다.
+      texture.anisotropy = IS_PHONE ? 8 : 4
       texture.needsUpdate = true
     }
     return { map, normalMap, roughnessMap }

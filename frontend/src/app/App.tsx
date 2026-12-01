@@ -20,6 +20,10 @@ import type { ZoneId } from '../scenes/Zones'
 import { loadBrushFont } from '../features/brushFont'
 import { EntryScreen } from '../features/EntryScreen'
 import { useVisitorProfile } from '../features/visitorProfile'
+import { SceneCover } from '../features/SceneCover'
+import { ArrivalScreen } from '../features/ArrivalScreen'
+import { useSceneReady } from '../features/sceneReady'
+import { IS_PHONE } from '../scenes/device'
 import './app.css'
 
 export function App() {
@@ -27,6 +31,7 @@ export function App() {
   const [closingFortune, setClosingFortune] = useState(false)
   const closeTimer = useRef<number | undefined>(undefined)
   const profile = useVisitorProfile()
+  const sceneReady = useSceneReady()
   const entered = profile !== null
   const world = useWorld(entered)
   const [wishNotice, setWishNotice] = useState(0)
@@ -176,7 +181,19 @@ export function App() {
           cameraBearing.current = bearing
         }}
       />
+      {IS_PHONE && <SceneCover />}
       {!entered && <EntryScreen />}
+      {profile && (
+        <ArrivalScreen
+          nickname={profile.nickname}
+          done={
+            sceneReady &&
+            ((world.status === 'joined' && !!ownPlayer) ||
+              world.status === 'waiting' ||
+              world.status === 'offline')
+          }
+        />
+      )}
       <header className="plaza-header" hidden={!entered}>
         <h1>새 해</h1>
         <div className="corner-tools">

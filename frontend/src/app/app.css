@@ -842,3 +842,16 @@ textarea:focus-visible {
     radial-gradient(ellipse at 50% 40%, transparent 0%, #0d0716cc 85%),
     linear-gradient(#1a0f2a55, #0d0716aa);
 }
+
+/* 휴대폰: 3D 장면이 뜨기 전 입구 풍경 사진(SceneCover) */
+.scene-cover {
+  position: absolute;
+  inset: 0;
+  background: url('/map/entrance.jpg') center 40% / cover;
+  transition: opacity 0.9s ease;
+  pointer-events: none;
+}
+
+.scene-cover[data-ready='true'] {
+  opacity: 0;
+}
