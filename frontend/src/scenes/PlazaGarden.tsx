@@ -19,6 +19,7 @@ import type { PinePlacement } from './GardenPines'
 import { CherryTree } from './CherryTree'
 import { ContactShade } from './ContactShade'
 import { SnowCap } from './SnowCap'
+import { PathLights } from './PathLights'
 import { createShrubGeometry } from './shrubGeometry'
 import { pineSnow, propSnow, snowProgramKey } from './snow'
 import { projectSurfaceUvs, useSurface } from './surfaces'
@@ -599,6 +600,7 @@ export function PlazaGarden() {
       <RockGroups />
       <PlazaPond />
       <PathSnow />
+      <PathLights />
       <EdgeCherries />
     </group>
   )
