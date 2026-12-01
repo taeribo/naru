@@ -1,5 +1,6 @@
 import { INNER_2F } from './castleLayout'
 import { onsenOpen } from './onsenEntry'
+import { insidePond } from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
 import {
   CASTLE_FLOORS,
@@ -160,7 +161,9 @@ export function loadWalkableMap() {
           center.x - CHERRY_POSITION[0],
           center.z - CHERRY_POSITION[2],
         )
-        if (hit || cherry < CHERRY_BED_RADIUS) solid[row * COLUMNS + column] = 1
+        // 연못 안쪽은 물이라 걷지 못한다(둘레 돌은 찍은 지도가 막는다).
+        if (hit || cherry < CHERRY_BED_RADIUS || insidePond(center.x, center.z))
+          solid[row * COLUMNS + column] = 1
       }
     }
     const grown = growBody(solid)
