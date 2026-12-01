@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import {
   CHERRY_POSITION,
   COURTYARD,
+  ENTRY_STAIRS,
   STAIRS,
   STAIRS_END_Z,
   WORLD_BOUNDS,
@@ -51,8 +52,10 @@ const AXIS_WIDTH = 5.6
 const BRANCH_WIDTH = 3.25
 // 온천은 광장 밖 담장 구역에 있어 광장 길과 마당 석판에서 제외한다.
 const PLAZA_ZONES = [ZONES.fortune, ZONES.wish, ZONES.bell]
+/** 가운데 길의 남쪽 끝: 계단이 있으면 계단 아래까지, 없으면 남쪽 길과 이어 붙인다. */
+const AXIS_END_Z = ENTRY_STAIRS ? STAIRS_END_Z : SOUTH_PATH_START
 const PATHS: [number, number, number, number][] = [
-  [0, (minZ + 1 + STAIRS_END_Z) / 2, AXIS_WIDTH, STAIRS_END_Z - minZ - 1],
+  [0, (minZ + 1 + AXIS_END_Z) / 2, AXIS_WIDTH, AXIS_END_Z - minZ - 1],
   ...PLAZA_ZONES.map(([x, z]): [number, number, number, number] => [
     (x + (Math.sign(x) * AXIS_WIDTH) / 2) / 2,
     z,

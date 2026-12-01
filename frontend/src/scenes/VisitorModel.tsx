@@ -162,6 +162,7 @@ export const OUTFIT_COLORS = [
   },
 ] as const
 export type OutfitColorId = (typeof OUTFIT_COLORS)[number]['id']
+export type VisitorOutfit = VisitorLook['outfit']
 
 const SKIN = '#f6d6bd'
 const TABI = '#f7f3ec'
@@ -180,13 +181,18 @@ function hash(text: string) {
 
 /**
  * 같은 방문자는 언제나 같은 차림이 되도록 아이디로 정한다.
- * color를 주면(입장 화면에서 고른 옷 색) 차림 종류는 그대로 두고 색만 바꾼다.
+ * color를 주면(입장 화면에서 고른 옷 색) 그 색으로 칠한다.
+ * outfit을 주면(입장 화면에서 등불과 함께 뽑은 차림) 아이디 대신 그 차림을 쓴다.
  */
-export function lookFor(id: string, color?: OutfitColorId | null): VisitorLook {
+export function lookFor(
+  id: string,
+  color?: OutfitColorId | null,
+  outfit?: VisitorOutfit | null,
+): VisitorLook {
   const seed = hash(id)
   const hair = HAIR[(seed >>> 4) % HAIR.length]
   const theme = OUTFIT_COLORS.find((option) => option.id === color)
-  if (seed % 2 === 0) {
+  if ((outfit ?? (seed % 2 === 0 ? 'kimono' : 'hakama')) === 'kimono') {
     return {
       outfit: 'kimono',
       hair,

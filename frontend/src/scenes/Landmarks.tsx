@@ -17,6 +17,7 @@ import { CASTLE_POSITION } from './Castle'
 import {
   AVENUE,
   CASTLE_SITE,
+  ENTRY_STAIRS,
   ONSEN_ACCESS,
   ONSEN_SITE,
   WORLD_BOUNDS,
@@ -50,7 +51,7 @@ export function Ground() {
   return (
     <>
       <Plaza />
-      <Stairs />
+      {ENTRY_STAIRS && <Stairs />}
       <instancedMesh
         args={[undefined, undefined, 420]}
         frustumCulled={false}
