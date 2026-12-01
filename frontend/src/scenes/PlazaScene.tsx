@@ -20,6 +20,8 @@ import { EntranceArchitecture } from './EntranceArchitecture'
 import { CourtyardLandmarks } from './CourtyardLandmarks'
 import { Avenue } from './Avenue'
 import { Karesansui } from './Karesansui'
+import { LaneStreet } from './LaneStreet'
+import { Pagoda } from './Pagoda'
 import { SandoGuardians } from './Komainu'
 import { ChochinStrings } from './ChochinStrings'
 import { OnsenCompound } from './OnsenCompound'
@@ -431,6 +433,8 @@ const StaticPlaza = memo(function StaticPlaza() {
       <OnsenApproach />
       <Forecourt />
       <FestivalRim />
+      <LaneStreet />
+      <Pagoda />
       <ChochinStrings />
       <SandoGuardians />
       <Karesansui />

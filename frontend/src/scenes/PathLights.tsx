@@ -23,6 +23,8 @@ import {
 } from './hallLayout'
 import {
   BRANCH_PATHS,
+  LOOP_PATHS,
+  YOKOCHO_WIDTH,
   COURT_BENCHES,
   COURT_LANTERNS,
   DEMIZUYA,
@@ -67,6 +69,16 @@ const ROUTES: Route[] = [
   { ...BELL_PATH, spacing: 5, trimStart: 4.5, trimEnd: 3 },
   { ...FORTUNE_PATH, spacing: 5, trimStart: 4.5, trimEnd: 3 },
   { ...WISH_PATH, spacing: 5, trimStart: 3.5, trimEnd: 3 },
+  // 순환 동선: 구간 이음매에서 등이 겹치지 않게 끝을 조금씩 비운다.
+  ...LOOP_PATHS.map(
+    (points): Route => ({
+      points,
+      width: YOKOCHO_WIDTH,
+      spacing: 6,
+      trimStart: 2.5,
+      trimEnd: 2.5,
+    }),
+  ),
 ]
 const ALL_PATHS = [
   { points: MAIN_PATH, width: MAIN_PATH_WIDTH },

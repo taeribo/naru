@@ -19,6 +19,11 @@ const LAYERS = [
   { z: -315, depth: 110, height: 29, seed: 4 },
   { z: -420, depth: 140, height: 42, seed: 5 },
 ]
+/** 스폰 뒤(남쪽) 능선. 북쪽 숲 언덕처럼 안개 속에 겹쳐 보이게만 한다(먼 나무는 심지 않는다). */
+const SOUTH_LAYERS = [
+  { z: 150, depth: 60, height: 12, seed: 6 },
+  { z: 215, depth: 80, height: 19, seed: 7 },
+]
 const WIDTH = 900
 // 밤 숲 색: 짙은 초록 계열(계절감이 섞이지 않게 단풍색은 쓰지 않는다).
 const FOREST = [
@@ -207,7 +212,10 @@ function createForest() {
 
 export function Hills() {
   const geometries = useMemo(
-    () => LAYERS.map((layer, index) => createLayerGeometry(layer, index)),
+    () => [
+      ...LAYERS.map((layer, index) => createLayerGeometry(layer, index)),
+      ...SOUTH_LAYERS.map((layer, index) => createLayerGeometry(layer, index)),
+    ],
     [],
   )
   // 휴대폰은 안개 너머 먼 숲을 5그루 중 2그루만 그려 삼각형 수를 60% 줄인다.
@@ -229,7 +237,7 @@ export function Hills() {
 
   return (
     <group>
-      {LAYERS.map((layer, index) => (
+      {[...LAYERS, ...SOUTH_LAYERS].map((layer, index) => (
         <mesh key={layer.z} geometry={geometries[index]} position-z={layer.z}>
           <meshStandardMaterial vertexColors roughness={1} />
         </mesh>

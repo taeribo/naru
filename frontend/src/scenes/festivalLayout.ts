@@ -62,6 +62,31 @@ interface Line {
   kindOffset: number
 }
 
+/** 처마 앞 초롱 줄: 양끝 기둥 사이에서 늘어진다. 노점 거리와 가로 골목이 함께 쓴다. */
+export function frontString(
+  x: number,
+  z: number,
+  yaw: number,
+  width: number,
+): RimString {
+  const front = SHOP_DEPTH / 2 + 1.0
+  const steps = Math.max(3, Math.round(width / 0.9))
+  const cos = Math.cos(yaw)
+  const sin = Math.sin(yaw)
+  const points = Array.from({ length: steps + 1 }, (_, step) => {
+    const u = step / steps
+    const local = (u - 0.5) * (width + 0.8)
+    const y = 3.3 - 0.22 * Math.sin(Math.PI * u)
+    // 가게 로컬 +x(폭 방향), +z(앞) → 월드. yaw는 y축 회전.
+    return [
+      x + local * cos + front * sin,
+      y,
+      z - local * sin + front * cos,
+    ] as [number, number, number]
+  })
+  return { points }
+}
+
 export const RIM_SHOPS: RimShop[] = []
 export const RIM_SEPARATORS: RimSeparator[] = []
 export const RIM_STRINGS: RimString[] = []
@@ -96,23 +121,7 @@ function lay({ from, to, inward, yaw, seed, kindOffset }: Line) {
     const glow = inCluster === 1 || (clusterSize > 3 && inCluster === 3)
     RIM_SHOPS.push({ x, z, yaw: yaw + tilt, kind, glow })
 
-    // 처마 앞 초롱 줄: 양끝 기둥 사이에서 늘어진다.
-    const front = SHOP_DEPTH / 2 + 1.0
-    const steps = Math.max(3, Math.round(width / 0.9))
-    const cos = Math.cos(yaw + tilt)
-    const sin = Math.sin(yaw + tilt)
-    const points = Array.from({ length: steps + 1 }, (_, step) => {
-      const u = step / steps
-      const local = (u - 0.5) * (width + 0.8)
-      const y = 3.3 - 0.22 * Math.sin(Math.PI * u)
-      // 가게 로컬 +x(폭 방향), +z(앞) → 월드. yaw는 y축 회전.
-      return [
-        x + local * cos + front * sin,
-        y,
-        z - local * sin + front * cos,
-      ] as [number, number, number]
-    })
-    RIM_STRINGS.push({ points })
+    RIM_STRINGS.push(frontString(x, z, yaw + tilt, width))
 
     position += width + 0.6 + random() * 0.8
     index += 1

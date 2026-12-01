@@ -178,7 +178,7 @@ export const CHERRY_POSITION: [number, number, number] = [-7.8, 0, 2.5]
 
 export const ZONES = {
   fortune: [-34, 10],
-  wish: [-31, -17],
+  wish: [-24, 5],
   bell: [24, 6],
   rest: [68, -16],
 } as const
@@ -255,13 +255,18 @@ export function groundHeight(
   return 0
 }
 
-// 평평한 구역(광장, 참배길, 성 부지) 바깥으로 갈수록 언덕이 솟는다.
-export function elevation(x: number, z: number) {
-  const beyond = Math.min(
+/** 평평한 구역(광장, 참배길, 성·온천 부지)에서 얼마나 멀리 떨어졌는지(m). 구역 안은 0. */
+export function distanceBeyondFlat(x: number, z: number) {
+  return Math.min(
     ...FLAT_AREAS.map(([x0, x1, z0, z1]) =>
       Math.max(x0 - x, x - x1, z0 - z, z - z1, 0),
     ),
   )
+}
+
+// 평평한 구역(광장, 참배길, 성 부지) 바깥으로 갈수록 언덕이 솟는다.
+export function elevation(x: number, z: number) {
+  const beyond = distanceBeyondFlat(x, z)
   const rise = Math.min(beyond / 18, 1)
   const wave = Math.sin(x * 0.064 + Math.cos(z * 0.047) * 1.7)
   return -0.045 + rise * rise * (1.8 + wave * 0.77 + Math.sin(z * 0.08) * 0.5)

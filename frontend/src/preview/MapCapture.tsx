@@ -14,6 +14,8 @@ import { CourtyardLandmarks } from '../scenes/CourtyardLandmarks'
 import { EntranceArchitecture } from '../scenes/EntranceArchitecture'
 import { FestivalRim } from '../scenes/FestivalRim'
 import { Forecourt } from '../scenes/Forecourt'
+import { LaneStreet } from '../scenes/LaneStreet'
+import { Pagoda } from '../scenes/Pagoda'
 import { Fuji } from '../scenes/Fuji'
 import { GardenTerrain } from '../scenes/GardenTerrain'
 import { Hills } from '../scenes/Hills'
@@ -49,7 +51,7 @@ const VIEWS: Record<
   torii: { from: [0, 3.4, 40], at: [0, 4.4, 26] },
   cherry: { from: [6, 6.5, 25], at: [-7.8, 4.6, 2.5] },
   fortune: { from: [-17.6, 4.6, -6.2], at: [-26.3, 3, 7.5] },
-  wish: { from: [-20.6, 4, -9.2], at: [-31.2, 2.2, -17.2] },
+  wish: { from: [-13.5, 4.2, -5.5], at: [-24.2, 2.2, 5] },
   bell: { from: [14.2, 4.4, 15.6], at: [24, 3.4, 6] },
   onsen: { from: [46, 9, 2], at: [74, 5.5, -16] },
   egg: { from: [37, 4.6, -18.5], at: [50, 2.6, -27] },
@@ -326,6 +328,8 @@ createRoot(document.getElementById('root')!).render(
       />
       <Forecourt />
       <FestivalRim />
+      <LaneStreet />
+      <Pagoda />
       <Ground />
       <CourtyardLandmarks />
       <PlazaGarden />

@@ -4,6 +4,7 @@ import {
   CircleGeometry,
   Float32BufferAttribute,
   PlaneGeometry,
+  RingGeometry,
   Vector2,
   Vector3,
 } from 'three'
@@ -121,6 +122,29 @@ export function Plaza() {
       })),
     [],
   )
+  // 벚나무 마당: 안쪽 마당(반경 8.3) 둘레에 연한 화강암 포장 띠와 가는 흰 줄, 바깥 짙은 돌 테두리를 둘러
+  // 광장 바닥과 구분한다. 길(리본)보다 낮게 깔아 길이 그대로 이어져 보이게 한다.
+  const courtRings = useMemo(
+    () =>
+      [
+        { inner: 8.3, outer: 12.4, color: '#e4dccf', y: 0.033 },
+        { inner: 10.1, outer: 10.65, color: '#fff3dc', y: 0.036 },
+        { inner: 12.4, outer: 13.25, color: '#4a4238', y: 0.034 },
+      ].map(({ inner, outer, color, y }) => {
+        const geometry = new RingGeometry(inner, outer, 96, 1)
+        const position = geometry.attributes.position
+        const uv = geometry.attributes.uv
+        for (let index = 0; index < uv.count; index++) {
+          uv.setXY(
+            index,
+            position.getX(index) / 3.4,
+            position.getY(index) / 3.4,
+          )
+        }
+        return { geometry, color, y }
+      }),
+    [],
+  )
   const courts = useMemo(
     () =>
       [8.3, 4.35].map((radius) => {
@@ -194,6 +218,24 @@ export function Plaza() {
           polygonOffsetUnits={-4}
         />
       </mesh>
+      {courtRings.map(({ geometry, color, y }, index) => (
+        <mesh
+          key={`court-ring-${index}`}
+          receiveShadow
+          geometry={geometry}
+          rotation-x={-Math.PI / 2}
+          position={[CHERRY_POSITION[0], y, CHERRY_POSITION[2]]}
+        >
+          <meshStandardMaterial
+            {...stone}
+            normalScale={relief}
+            roughness={0.9}
+            color={color}
+            polygonOffset
+            polygonOffsetUnits={-2 - index}
+          />
+        </mesh>
+      ))}
       {PLAZA_ZONES.map(([x, z]) => (
         <mesh
           key={`${x}:${z}`}
