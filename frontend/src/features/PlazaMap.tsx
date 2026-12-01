@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { WorldPlayer } from '../services/world'
-import { MAP_BOUNDS, ONSEN_ENTRY_APPROACH } from '../scenes/terrain'
+import { MAP_BOUNDS, ONSEN_ENTRY_APPROACH, ZONES } from '../scenes/terrain'
 
 /**
  * 광장 지도 사진(public/map/overview.jpg)을 찍은 카메라의 투영 행렬.
@@ -70,10 +70,10 @@ const PLACES: Place[] = [
     name: '운세뽑기',
     sub: '운세 수여소',
     photo: 'fortune',
-    x: -24,
-    z: 5,
+    x: ZONES.fortune[0],
+    z: ZONES.fortune[1],
     r: 5,
-    walkTo: { x: -21, z: 1.7 },
+    walkTo: { x: ZONES.fortune[0] + 3, z: ZONES.fortune[1] - 3.3 },
   },
   {
     name: '소원패',

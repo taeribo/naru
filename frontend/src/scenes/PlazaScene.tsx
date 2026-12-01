@@ -19,7 +19,6 @@ import { CherryTree } from './CherryTree'
 import { EntranceArchitecture } from './EntranceArchitecture'
 import { CourtyardLandmarks } from './CourtyardLandmarks'
 import { Avenue } from './Avenue'
-import { Bonfires } from './Bonfire'
 import { Karesansui } from './Karesansui'
 import { SandoGuardians } from './Komainu'
 import { ChochinStrings } from './ChochinStrings'
@@ -433,7 +432,6 @@ const StaticPlaza = memo(function StaticPlaza() {
       <Forecourt />
       <FestivalRim />
       <ChochinStrings />
-      <Bonfires />
       <SandoGuardians />
       <Karesansui />
       <Ground />

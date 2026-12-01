@@ -16,7 +16,6 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Architecture } from './EntranceArchitecture'
 import { GardenPines } from './GardenPines'
 import type { PinePlacement } from './GardenPines'
-import { CherryTree } from './CherryTree'
 import { ContactShade } from './ContactShade'
 import { SnowCap } from './SnowCap'
 import { PathLights } from './PathLights'
@@ -28,8 +27,6 @@ import {
   COURT_BENCHES,
   COURT_LANTERNS,
   DEMIZUYA,
-  EDGE_CHERRIES,
-  EDGE_CHERRY_FLOWERS,
   HOKORA,
   MAIN_PATH,
   MAIN_PATH_WIDTH,
@@ -37,7 +34,6 @@ import {
   POND_CONTROLS,
   POND_LANTERN,
   ROCK_GROUPS,
-  SCREEN_PINES,
 } from './plazaGardenLayout'
 import type { PineSpot } from './plazaGardenLayout'
 
@@ -532,7 +528,7 @@ function PathSnow() {
         }
       }
     }
-    return items
+    return items.filter(({ position: [, , z] }) => z < 0 || z > 25)
   }, [])
   return (
     <instancedMesh
@@ -546,34 +542,13 @@ function PathSnow() {
   )
 }
 
-/** 광장 가장자리 벚나무: 꽃을 줄이고 신목 장식과 조명을 끈 가벼운 나무. */
-function EdgeCherries() {
-  return (
-    <>
-      {EDGE_CHERRIES.map(({ x, z, scale }, index) => (
-        <group
-          key={`${x}:${z}`}
-          position={[x, 0, z]}
-          rotation-y={index * 2.1}
-          scale={scale}
-        >
-          <CherryTree flowerCount={EDGE_CHERRY_FLOWERS} shrine={false} />
-        </group>
-      ))}
-    </>
-  )
-}
-
 /**
- * 광장 안쪽 회유 정원: 도리이에서 벚나무를 가리는 소나무 군식, 데미즈야, 호코라 두 곳,
+ * 광장 안쪽 회유 정원: 데미즈야, 호코라 두 곳,
  * 벚나무 마당의 벤치와 석등. 배치 값은 plazaGardenLayout.ts에 있다.
  */
 export function PlazaGarden() {
-  const screenPlacements = useMemo(() => SCREEN_PINES.map(pinePlacement), [])
   return (
     <group name="plaza-garden">
-      <GardenPines placements={screenPlacements} />
-      <Undergrowth spots={SCREEN_PINES} />
       <Demizuya {...DEMIZUYA} />
       {HOKORA.map((site) => (
         <HokoraSite key={`${site.x}:${site.z}`} {...site} />
@@ -583,7 +558,6 @@ export function PlazaGarden() {
       <PlazaPond />
       <PathSnow />
       <PathLights />
-      <EdgeCherries />
     </group>
   )
 }

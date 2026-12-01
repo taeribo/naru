@@ -21,7 +21,6 @@ import {
   MAIN_PATH,
   MAIN_PATH_WIDTH,
   ROCK_GROUPS,
-  SCREEN_PINES,
 } from './plazaGardenLayout'
 
 /**
@@ -106,7 +105,7 @@ const HALL_CLEARINGS: [number, number, number][] = [
 const near = (x: number, z: number, points: Point[], radius: number) =>
   points.some(([px, pz]) => Math.hypot(x - px, z - pz) < radius)
 
-/** 다른 길 위, 체험 건물 자리, 정원석 군, 소나무 둥치, 마당 벤치·석등과 겹치는 자리는 건너뛴다. */
+/** 다른 길 위, 체험 건물 자리, 정원석 군, 낮은 관목, 마당 벤치·석등과 겹치는 자리는 건너뛴다. */
 function blocked(x: number, z: number, own: Point[]) {
   if (
     ALL_PATHS.some(
@@ -117,16 +116,7 @@ function blocked(x: number, z: number, own: Point[]) {
     return true
   if (HALL_CLEARINGS.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r))
     return true
-  return (
-    near(x, z, ROCK_GROUPS, 2.6) ||
-    near(
-      x,
-      z,
-      SCREEN_PINES.map(([px, pz]): Point => [px, pz]),
-      1.6,
-    ) ||
-    near(x, z, COURT_PROPS, 1.5)
-  )
+  return near(x, z, ROCK_GROUPS, 2.6) || near(x, z, COURT_PROPS, 1.5)
 }
 
 function routeSpots(

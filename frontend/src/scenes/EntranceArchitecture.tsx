@@ -220,8 +220,6 @@ const WINTER_BANKS = [
   [8.95, 27.35, 2.5, 0.87, -0.21],
   [-13.4, 24.7, 2.4, 0.8, -0.13],
   [13.5, 24.9, 2.5, 0.75, 0.17],
-  [-11.5, 14.4, 2.1, 1.15, 0.31],
-  [13.7, 12.5, 2.6, 1.12, -0.27],
 ]
 
 function WinterBanks() {
@@ -298,7 +296,6 @@ export function EntranceArchitecture() {
       <PaperLantern position={[16.45, 3.66, TORII_Z + 0.15]} />
       <PaperLantern position={[18.3, 3.66, TORII_Z + 1.03]} />
       <Kadomatsu x={-4.65} z={STAIRS.bottomZ + 0.25} />
-      <Kadomatsu x={4.65} z={STAIRS.bottomZ + 0.25} />
       <FestivalLantern position={[-6.4, 0, 34.4]} />
       <FestivalLantern position={[6.6, 0, 33.8]} />
       <FestivalLantern position={[-5.55, 0, STAIRS.bottomZ - 3.25]} />

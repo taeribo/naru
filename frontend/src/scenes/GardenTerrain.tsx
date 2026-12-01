@@ -113,10 +113,7 @@ const GARDEN_TREE_GROUPS: [number, number, number][] = [
   [15.8, 32, 0.71],
   [-16.5, 41, 0.67],
   [17, 39, 0.82],
-  [-17, 19, 0.76],
-  [16.8, 19, 0.64],
   // 체험 건물 뒤쪽 배경 군식: 지붕과 겹치지 않게 건물 뒤로 물렸다.
-  [ZONES.fortune[0] - 11, ZONES.fortune[1] + 10, 0.94],
   [ZONES.wish[0] - 9.5, ZONES.wish[1] - 4, 0.86],
   [ZONES.bell[0] + 9.5, ZONES.bell[1] + 3.5, 0.79],
 ]

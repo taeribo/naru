@@ -177,7 +177,7 @@ export const TORII_Z = (STAIRS_TOP_Z + LANDING_END_Z) / 2
 export const CHERRY_POSITION: [number, number, number] = [-7.8, 0, 2.5]
 
 export const ZONES = {
-  fortune: [-24, 5],
+  fortune: [-34, 10],
   wish: [-31, -17],
   bell: [24, 6],
   rest: [68, -16],
