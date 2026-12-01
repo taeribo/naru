@@ -41,7 +41,10 @@ function snowyGround(shader: { vertexShader: string; fragmentShader: string }) {
       '#include <begin_vertex>\nvSnowCover = snowCover;',
     )
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying float vSnowCover;')
+    .replace(
+      '#include <common>',
+      '#include <common>\nvarying float vSnowCover;',
+    )
     .replace(
       '#include <map_fragment>',
       `#ifdef USE_MAP

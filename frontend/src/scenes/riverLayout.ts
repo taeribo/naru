@@ -153,7 +153,10 @@ export function flowAt(x: number, z: number): Point {
     const dz = bz - az
     const length2 = dx * dx + dz * dz
     if (!length2) continue
-    const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / length2))
+    const t = Math.min(
+      1,
+      Math.max(0, ((x - ax) * dx + (z - az) * dz) / length2),
+    )
     const distance = Math.hypot(x - (ax + dx * t), z - (az + dz * t))
     if (distance < best) {
       best = distance

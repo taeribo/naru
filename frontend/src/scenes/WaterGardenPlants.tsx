@@ -98,10 +98,7 @@ function reedPlacements() {
       inward: ({ tx, tz }) => [tz, -tx],
     },
     {
-      samples: resample(
-        wetIslandPoints(islandOutline(0.99, 96)),
-        1.1,
-      ),
+      samples: resample(wetIslandPoints(islandOutline(0.99, 96)), 1.1),
       inward: ({ x, z }) => {
         const length = Math.hypot(x - ISLAND.x, z - ISLAND.z)
         return [(x - ISLAND.x) / length, (z - ISLAND.z) / length]

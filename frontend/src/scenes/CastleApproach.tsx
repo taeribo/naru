@@ -188,7 +188,10 @@ export function CastleApproach() {
   const relief = useMemo(() => new Vector2(0.46, 0.46), [])
   const steps = useMemo(stairs, [])
   const rail = useMemo(parapet, [])
-  const paving = useMemo(() => pavingPlane(TOP_X1 - TOP_X0, TOP_Z1 - TOP_Z0), [])
+  const paving = useMemo(
+    () => pavingPlane(TOP_X1 - TOP_X0, TOP_Z1 - TOP_Z0),
+    [],
+  )
   const apronPaving = useMemo(
     () => pavingPlane(APRON[1] - APRON[0], APRON[3] - APRON[2]),
     [],

@@ -224,11 +224,7 @@ export function groundHeight(
     const index = Math.floor((bottom - z) / run)
     return OUTER_STAIRS.rise * (Math.min(index, OUTER_STAIRS.steps - 1) + 1)
   }
-  if (
-    inRect(x, z, APRON) ||
-    inRect(x, z, FORECOURT) ||
-    inRect(x, z, DOOR_AREA)
-  )
+  if (inRect(x, z, APRON) || inRect(x, z, FORECOURT) || inRect(x, z, DOOR_AREA))
     return CASTLE_FLOOR_Y
   if (AREAS_1F.some((area) => inRect(x, z, area))) return CASTLE_FLOOR_Y
   if (inRect(x, z, ONSEN_TERRACE)) return ONSEN_HEIGHT

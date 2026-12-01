@@ -1,11 +1,7 @@
 import { useMemo } from 'react'
 import { Color } from 'three'
 import { propSnow, snowProgramKey } from './snow'
-import {
-  ROCK_BANKS,
-  insideOutline,
-  waterDepth,
-} from './riverLayout'
+import { ROCK_BANKS, insideOutline, waterDepth } from './riverLayout'
 import { createRandom, resample } from './waterGardenLayout'
 import { jaggedRock, landY, placeInstances } from './waterGardenKit'
 import type { Placement } from './waterGardenKit'
