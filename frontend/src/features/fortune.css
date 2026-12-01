@@ -1,10 +1,4 @@
-@font-face {
-  font-family: 'Nanum Brush Script';
-  src: url('../assets/fonts/NanumBrushScript-Regular.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
+/* 붓글씨 글꼴은 장면이 뜬 뒤 brushFont.ts에서 받는다. */
 
 .plaza-panel.fortune-dialog::backdrop {
   background: rgb(18 11 30 / 44%);

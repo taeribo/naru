@@ -77,6 +77,92 @@ const HAKAMA_LOOKS = [
 ] as const
 const HAIR = ['#1b1a22', '#3a2620', '#4a2c1f'] as const
 
+/**
+ * 입장 화면에서 고르는 옷 색. 기모노는 겉옷 색, 하오리 차림은 하오리 색이 바뀐다.
+ * 하오리는 품위 있게 같은 색 계열의 짙은 톤을 쓴다.
+ */
+export const OUTFIT_COLORS = [
+  {
+    id: 'red',
+    label: '다홍',
+    swatch: '#b0544a',
+    kimono: {
+      robe: '#c93a3f',
+      pattern: '#ffd9d2',
+      obi: '#3a1f2a',
+      cord: '#f1d38a',
+      flower: '#ffb3a6',
+    },
+    hakama: { haori: '#6e2427', hakama: '#8f8a80', stripe: '#6f6a62' },
+  },
+  {
+    id: 'blue',
+    label: '쪽빛',
+    swatch: '#4e6c98',
+    kimono: {
+      robe: '#3e6fb8',
+      pattern: '#d9ecff',
+      obi: '#f1d38a',
+      cord: '#c93a5a',
+      flower: '#ffb3c6',
+    },
+    hakama: { haori: '#273452', hakama: '#6b6f7a', stripe: '#545864' },
+  },
+  {
+    id: 'green',
+    label: '솔잎',
+    swatch: '#5a8565',
+    kimono: {
+      robe: '#3f8a5a',
+      pattern: '#e2f5df',
+      obi: '#f1d38a',
+      cord: '#c93a5a',
+      flower: '#ff9fb0',
+    },
+    hakama: { haori: '#2f4433', hakama: '#9a8468', stripe: '#7c6a52' },
+  },
+  {
+    id: 'yellow',
+    label: '유채',
+    swatch: '#c39a4c',
+    kimono: {
+      robe: '#d9a432',
+      pattern: '#fff4d6',
+      obi: '#5a2a1c',
+      cord: '#3e6fb8',
+      flower: '#d6304c',
+    },
+    hakama: { haori: '#7a5a1f', hakama: '#6b6f7a', stripe: '#545864' },
+  },
+  {
+    id: 'purple',
+    label: '보라',
+    swatch: '#7a6096',
+    kimono: {
+      robe: '#8a4fb3',
+      pattern: '#f3dcff',
+      obi: '#2c2238',
+      cord: '#f1d38a',
+      flower: '#ff8fb0',
+    },
+    hakama: { haori: '#3d2a55', hakama: '#8f8a80', stripe: '#6f6a62' },
+  },
+  {
+    id: 'pink',
+    label: '벚꽃',
+    swatch: '#d098a8',
+    kimono: {
+      robe: '#e07f9c',
+      pattern: '#fff0f4',
+      obi: '#5a2a3c',
+      cord: '#6fd3d6',
+      flower: '#c93a5a',
+    },
+    hakama: { haori: '#7a3b52', hakama: '#9a8468', stripe: '#7c6a52' },
+  },
+] as const
+export type OutfitColorId = (typeof OUTFIT_COLORS)[number]['id']
+
 const SKIN = '#f6d6bd'
 const TABI = '#f7f3ec'
 const ZORI = '#d8c3a0'
@@ -92,21 +178,25 @@ function hash(text: string) {
   return value >>> 0
 }
 
-/** 같은 방문자는 언제나 같은 차림이 되도록 아이디로 정한다. */
-export function lookFor(id: string): VisitorLook {
+/**
+ * 같은 방문자는 언제나 같은 차림이 되도록 아이디로 정한다.
+ * color를 주면(입장 화면에서 고른 옷 색) 차림 종류는 그대로 두고 색만 바꾼다.
+ */
+export function lookFor(id: string, color?: OutfitColorId | null): VisitorLook {
   const seed = hash(id)
   const hair = HAIR[(seed >>> 4) % HAIR.length]
+  const theme = OUTFIT_COLORS.find((option) => option.id === color)
   if (seed % 2 === 0) {
     return {
       outfit: 'kimono',
       hair,
-      ...KIMONO_LOOKS[(seed >>> 8) % KIMONO_LOOKS.length],
+      ...(theme?.kimono ?? KIMONO_LOOKS[(seed >>> 8) % KIMONO_LOOKS.length]),
     }
   }
   return {
     outfit: 'hakama',
     hair,
-    ...HAKAMA_LOOKS[(seed >>> 8) % HAKAMA_LOOKS.length],
+    ...(theme?.hakama ?? HAKAMA_LOOKS[(seed >>> 8) % HAKAMA_LOOKS.length]),
   }
 }
 

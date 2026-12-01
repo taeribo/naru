@@ -51,11 +51,13 @@ function saveSession(token: string) {
   }
 }
 
-export function useWorld() {
+/** enabled가 false인 동안(입장 화면)은 접속하지 않는다. */
+export function useWorld(enabled = true) {
   const [state, setState] = useState<WorldState>(INITIAL)
   const socketRef = useRef<WebSocket | null>(null)
 
   useEffect(() => {
+    if (!enabled) return
     let token = readSession()
     let reconnect: number | undefined
     let delay = RETRY_MIN
@@ -142,7 +144,7 @@ export function useWorld() {
       socketRef.current?.close()
       socketRef.current = null
     }
-  }, [])
+  }, [enabled])
 
   function move(x: number, z: number) {
     const socket = socketRef.current
