@@ -1,65 +1,102 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { DoubleSide, PlaneGeometry } from 'three'
+import {
+  DataTexture,
+  DoubleSide,
+  LinearFilter,
+  RGBAFormat,
+  Shape,
+  ShapeGeometry,
+  UniformsLib,
+  UniformsUtils,
+  UnsignedByteType,
+  Vector2,
+  Vector3,
+} from 'three'
 import type { ShaderMaterial } from 'three'
-import { ONSEN_STAIRS, ONSEN_TERRACE, WORLD_BOUNDS, inRect } from './terrain'
+import { WATER_GLOWS, WATER_Y } from './waterGardenLayout'
+import {
+  END_X,
+  OUTLINE,
+  distanceToOutline,
+  flowAt,
+  waterDepth,
+} from './riverLayout'
 
-const START_X = -25
-const END_X = 146
-const WATER_Y = 0.12
-const FOREST_EDGE_Z = -100
-const [ONSEN_WEST, ONSEN_EAST, ONSEN_NORTH, ONSEN_SOUTH] = ONSEN_TERRACE
+export { bankSnow, riverbedHeight } from './riverLayout'
 
-// Turn along the west and north edges of the terrace, outside its stair approach.
-const SOUTH_BANK = [
-  [START_X, WORLD_BOUNDS.minZ - 0.25],
-  [WORLD_BOUNDS.maxX + 0.25, WORLD_BOUNDS.minZ - 0.25],
-  [WORLD_BOUNDS.maxX + 1.8, ONSEN_STAIRS.z0 - 0.35],
-  [ONSEN_WEST - 0.45, ONSEN_STAIRS.z0 - 0.35],
-  [ONSEN_WEST - 0.25, ONSEN_NORTH - 0.25],
-  [ONSEN_EAST + 0.25, ONSEN_NORTH - 0.25],
-  [ONSEN_EAST + 2.2, ONSEN_SOUTH - 0.35],
-  [END_X, ONSEN_SOUTH - 0.35],
-] as const
+/** 수심·흐름 지도가 덮는 범위(월드, m)와 해상도. 개울 전체가 들어간다. */
+const MAP = { x0: -30, z0: -110, width: END_X + 4 + 30, depth: 76, cell: 0.4 }
 
-function channel(x: number) {
-  const edge = SOUTH_BANK.findIndex(([point]) => point >= x)
-  if (edge <= 0) return { north: FOREST_EDGE_Z, south: SOUTH_BANK[0][1] }
-  const [leftX, leftZ] = SOUTH_BANK[edge - 1]
-  const [rightX, rightZ] = SOUTH_BANK[edge]
-  const blend = (x - leftX) / (rightX - leftX)
-  return { north: FOREST_EDGE_Z, south: leftZ + (rightZ - leftZ) * blend }
-}
-
-/** 물길이 지면에 묻히지 않게 강바닥과 둔덕을 연결한다. */
-export function riverbedHeight(x: number, z: number, terrainY: number) {
-  if (x < START_X || x > END_X || inRect(x, z, ONSEN_TERRACE)) return terrainY
-  const banks = channel(x)
-  if (z < banks.north || z > banks.south) return terrainY
-  return WATER_Y - 0.3
+/**
+ * 수면 셰이더가 읽는 지도. R 수심(0~2m), G 물가까지 거리(0~3m), B·A 흐름 방향 x·z(−1~1을 0~1로).
+ * 개울은 가늘고 길어 정점 색으로는 수심을 표현할 수 없어 텍스처로 한 번 구워 둔다.
+ */
+function buildFlowMap() {
+  const columns = Math.round(MAP.width / MAP.cell)
+  const rows = Math.round(MAP.depth / MAP.cell)
+  const data = new Uint8Array(columns * rows * 4)
+  for (let row = 0; row < rows; row += 1) {
+    const z = MAP.z0 + (row + 0.5) * MAP.cell
+    for (let column = 0; column < columns; column += 1) {
+      const x = MAP.x0 + (column + 0.5) * MAP.cell
+      const depth = waterDepth(x, z)
+      const offset = (row * columns + column) * 4
+      data[offset] = Math.round(Math.min(depth / 2, 1) * 255)
+      if (depth > 0) {
+        data[offset + 1] = Math.round(
+          Math.min(distanceToOutline(x, z) / 3, 1) * 255,
+        )
+        const [fx, fz] = flowAt(x, z)
+        data[offset + 2] = Math.round((fx * 0.5 + 0.5) * 255)
+        data[offset + 3] = Math.round((fz * 0.5 + 0.5) * 255)
+      } else {
+        data[offset + 2] = 255
+        data[offset + 3] = 128
+      }
+    }
+  }
+  const texture = new DataTexture(
+    data,
+    columns,
+    rows,
+    RGBAFormat,
+    UnsignedByteType,
+  )
+  texture.magFilter = LinearFilter
+  texture.minFilter = LinearFilter
+  texture.needsUpdate = true
+  return texture
 }
 
 export function CastleRiver() {
   const material = useRef<ShaderMaterial>(null)
-  const uniforms = useMemo(() => ({ time: { value: 0 } }), [])
+  const flowMap = useMemo(buildFlowMap, [])
+  const uniforms = useMemo(
+    () =>
+      UniformsUtils.merge([
+        UniformsLib.fog,
+        {
+          time: { value: 0 },
+          flowMap: { value: flowMap },
+          mapOrigin: { value: new Vector2(MAP.x0, MAP.z0) },
+          mapSize: { value: new Vector2(MAP.width, MAP.depth) },
+          glows: {
+            value: WATER_GLOWS.map(
+              ([x, z, strength]) => new Vector3(x, z, strength),
+            ),
+          },
+        },
+      ]),
+    [flowMap],
+  )
   const geometry = useMemo(() => {
-    const samples = SOUTH_BANK.flatMap(([left], index) => {
-      const right = SOUTH_BANK[index + 1]?.[0]
-      if (right === undefined) return [left]
-      const count = Math.max(1, Math.ceil((right - left) / 2))
-      return Array.from(
-        { length: count },
-        (_, step) => left + (right - left) * (step / count),
-      )
-    })
-    const shape = new PlaneGeometry(1, 1, samples.length - 1, 1)
-    const uv = shape.attributes.uv
+    const shape = new ShapeGeometry(
+      new Shape(OUTLINE.map(([x, z]) => new Vector2(x, z))),
+    )
     const position = shape.attributes.position
     for (let i = 0; i < position.count; i += 1) {
-      const x = samples[i % samples.length]
-      uv.setX(i, (x - START_X) / (END_X - START_X))
-      const { north, south } = channel(x)
-      position.setXYZ(i, x, WATER_Y, north + uv.getY(i) * (south - north))
+      position.setXYZ(i, position.getX(i), WATER_Y, position.getY(i))
     }
     shape.computeBoundingSphere()
     return shape
@@ -71,34 +108,106 @@ export function CastleRiver() {
   })
 
   return (
-    <mesh geometry={geometry}>
+    <mesh geometry={geometry} renderOrder={1}>
       <shaderMaterial
         ref={material}
         uniforms={uniforms}
         side={DoubleSide}
+        transparent
+        depthWrite={false}
+        fog
+        defines={{ GLOW_COUNT: WATER_GLOWS.length }}
         vertexShader={`
-          varying vec2 riverUv;
+          varying vec3 waterPosition;
+          #include <fog_pars_vertex>
           void main() {
-            riverUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            vec4 world = modelMatrix * vec4(position, 1.0);
+            waterPosition = world.xyz;
+            vec4 mvPosition = viewMatrix * world;
+            gl_Position = projectionMatrix * mvPosition;
+            #include <fog_vertex>
           }
         `}
         fragmentShader={`
           uniform float time;
-          varying vec2 riverUv;
+          uniform vec3 glows[GLOW_COUNT];
+          uniform sampler2D flowMap;
+          uniform vec2 mapOrigin;
+          uniform vec2 mapSize;
+          varying vec3 waterPosition;
+          #include <fog_pars_fragment>
+
+          // 방향이 다른 사인 물결을 더하고 좌표를 느리게 일그러뜨려 격자 무늬 없이 잔잔하게 일렁인다.
+          float ripple(vec2 p) {
+            p += vec2(sin(p.y * 0.23 + time * 0.2), cos(p.x * 0.19 - time * 0.15)) * 1.6;
+            return sin(dot(p, vec2(0.9, 0.4)) * 0.8 + time * 0.55) * 0.5
+              + sin(dot(p, vec2(-0.5, 0.85)) * 1.35 - time * 0.8) * 0.3
+              + sin(dot(p, vec2(0.3, -0.95)) * 2.7 + time * 1.25) * 0.2;
+          }
+
           void main() {
-            float flow = riverUv.x * 110.0 + time * 1.7;
-            float band = sin(riverUv.y * 48.0 + sin(flow * 0.36) * 1.7);
-            float ripples = sin(flow + riverUv.y * 12.0) * 0.5 + 0.5;
-            float streak = smoothstep(0.62, 0.98, band) * ripples;
-            float center = smoothstep(0.0, 0.18, riverUv.y)
-              * smoothstep(0.0, 0.18, 1.0 - riverUv.y);
-            vec3 water = mix(vec3(0.14, 0.22, 0.32), vec3(0.28, 0.42, 0.53), center);
-            water += streak * vec3(0.09, 0.12, 0.15);
-            water = mix(water, vec3(0.36, 0.34, 0.41), smoothstep(0.55, 1.0, riverUv.x) * 0.55);
-            gl_FragColor = vec4(water, 1.0);
+            vec2 p = waterPosition.xz;
+            vec4 info = texture2D(flowMap, (p - mapOrigin) / mapSize);
+            float depth = info.r * 2.0;
+            float edge = info.g * 3.0;
+            vec2 flow = info.ba * 2.0 - 1.0;
+            flow = length(flow) > 0.05 ? normalize(flow) : vec2(1.0, 0.0);
+            vec2 side = vec2(-flow.y, flow.x);
+
+            float deep = smoothstep(0.1, 1.7, depth);
+            // 얕은 여울일수록 빠르다.
+            float speed = mix(1.7, 0.45, deep);
+            float along = dot(p, flow) - time * speed;
+            float across = dot(p, side);
+
+            float wave = ripple(p) * 0.6;
+            // 흐름 방향으로 길게 늘어난 잔물결이 하류로 밀려간다.
+            float streak = sin(along * 2.1 + sin(across * 1.4 + along * 0.3) * 1.7) * 0.5
+              + sin(along * 3.7 + across * 2.3) * 0.3
+              + sin(along * 6.1 - across * 1.7) * 0.2;
+            float slow = ripple(p * 0.31 + 11.0);
+
+            vec3 viewDir = normalize(cameraPosition - waterPosition);
+            float lift = clamp(viewDir.y + (wave + streak * (1.0 - deep)) * 0.03, 0.0, 1.0);
+            float grazing = pow(1.0 - lift, 3.0);
+
+            // 얕은 곳은 맑은 청록, 깊을수록 먹색에 가까운 남청으로 어두워진다.
+            vec3 shallowColor = vec3(0.14, 0.27, 0.29);
+            vec3 midColor = vec3(0.04, 0.11, 0.14);
+            vec3 deepColor = mix(vec3(0.008, 0.026, 0.05), vec3(0.025, 0.06, 0.085), slow * 0.5 + 0.5);
+            vec3 water = mix(shallowColor, midColor, smoothstep(0.1, 0.8, depth));
+            water = mix(water, deepColor, smoothstep(0.7, 1.7, depth));
+
+            // 깊은 청록 위에 낮은 해의 분홍빛 하늘이 비스듬히 비친다.
+            vec3 horizon = vec3(0.22, 0.18, 0.28);
+            vec3 zenith = vec3(0.06, 0.1, 0.19);
+            vec3 sky = mix(horizon, zenith, lift);
+            water = mix(water, sky, clamp(0.06 + deep * 0.06 + grazing * 0.5, 0.0, 0.6));
+            water += smoothstep(0.55, 1.0, wave + streak * 0.5) * grazing * vec3(0.1, 0.08, 0.09);
+
+            // 석등과 처마 불빛이 물에 길게 흔들리며 비친다.
+            for (int i = 0; i < GLOW_COUNT; i++) {
+              vec2 d = (p - glows[i].xy) * vec2(0.8, 0.45);
+              float spread = exp(-dot(d, d) / 7.0);
+              float shimmer = 0.55 + 0.45 * sin(p.x * 2.4 + wave * 2.2 + time * 1.4 + float(i));
+              water += glows[i].z * spread * shimmer * vec3(1.0, 0.62, 0.26) * 0.55;
+            }
+
+            // 물가 거품: 가장자리를 따라 띠로 붙고, 여울에서 더 두껍고 하류로 흩어진다.
+            float jitter = sin(along * 4.3 + across * 3.1) * 0.5 + sin(along * 9.0 - time) * 0.25;
+            float rim = 1.0 - smoothstep(0.0, mix(0.85, 0.4, deep) + jitter * 0.18, edge);
+            float patches = smoothstep(0.55, 1.0, streak) * (1.0 - deep) * 0.55;
+            float foam = clamp(rim * (0.55 + 0.35 * (1.0 - deep)) + patches, 0.0, 0.9);
+            water = mix(water, vec3(0.86, 0.91, 0.93), foam);
+
+            // 얕은 곳은 투명해 바닥의 자갈과 돌이 비친다.
+            float alpha = mix(0.3, 0.97, smoothstep(0.05, 1.1, depth));
+            alpha = max(alpha, foam * 0.92);
+
+            gl_FragColor = vec4(water, alpha);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
+            #include <fog_fragment>
           }
         `}
       />

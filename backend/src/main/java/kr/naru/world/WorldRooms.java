@@ -24,15 +24,22 @@ public class WorldRooms {
     // Walkable areas {minX, maxX, minZ, maxZ}; keep in sync with WALKABLE_AREAS in terrain.ts.
     private static final double[][] AREAS = {
             {-54, 54, -38, FRONT_LIMIT_Z},
-            {-52, -44, -56.2, -38},
+            {-52, -44, -50, -38},
             {54, 60, -17, -11},
             {60, 75, -27, -3},
-            // Castle: forecourt on the stone base, the entrance, and the ground-floor hall around the stair.
+            // Castle: apron in front of the stone base, forecourt on the base, the entrance, and the ground-floor hall around the stair.
+            {-57, -39, -56.2, -50},
             {-67.29, -28.71, -69.34, -56.2},
             {-50, -46, -69.74, -69.24},
             {-64.556, -39.2, -90.12, -69.68},
             {-39.2, -35.2, -73.6, -69.68},
             {-35.2, -31.444, -72.2, -69.68},
+            // Water garden by the castle (waterGardenLayout.ts): bridge, shore path, stepping stones, island.
+            {-1.7, 1.7, -53.9, -38},
+            {-17, -3.8, -40.3, -38},
+            {8.4, 10, -57.2, -38},
+            {-6.5, 9.5, -66.5, -57},
+            {-3, 5, -57.2, -53.8},
     };
 
     private final Map<Integer, Room> rooms = new LinkedHashMap<>();

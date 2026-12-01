@@ -153,8 +153,8 @@ class WorldRoomsTest {
 
         WorldRooms.Player last = null;
         long tick = 1;
-        // The avenue leaves the plaza at its north-west corner and climbs the stone base to the forecourt.
-        for (double[] stop : new double[][] {{-48, -38}, {-48, -53}, {-48, -60}}) {
+        // The avenue leaves the plaza at its north-west corner and climbs to the apron and the forecourt.
+        for (double[] stop : new double[][] {{-48, -38}, {-48, -45}, {-48, -50.5}, {-48, -53}, {-48, -60}}) {
             world.move("visitor", stop[0], stop[1]);
             for (int step = 0; step < 600; step++, tick++) {
                 var update = world.tick(now + tick * 100L);
@@ -164,6 +164,9 @@ class WorldRoomsTest {
         }
 
         world.move("visitor", -72, -60);
+        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+        // The apron in front of the base is only 18m wide; beside it the base slope is not walkable.
+        world.move("visitor", -58.5, -53);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
         world.move("visitor", -38, -45);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
@@ -247,6 +250,32 @@ class WorldRoomsTest {
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
         world.move("visitor", 93, -14);
         assertThat(world.tick(now + tick * 100L)).isEmpty();
+    }
+
+    @Test
+    void crossesTheWaterGardenBridgeToThePavilionIslandAndReturnsOverTheSteppingStones() {
+        world.join("visitor", null);
+        long now = System.currentTimeMillis();
+        var visitor = joined(world.tick(now), "visitor");
+        long tick = 1;
+        WorldRooms.Player last = null;
+
+        double[][] route = {{0, -30}, {0, -45}, {0, -56}, {4.5, -60}, {9.2, -56}, {9.2, -46}, {9.2, -39}, {9.2, -36}, {-10, -36}, {-10, -39.2}};
+        for (double[] stop : route) {
+            world.move("visitor", stop[0], stop[1]);
+            for (int step = 0; step < 700; step++, tick++) {
+                var update = world.tick(now + tick * 100L);
+                if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
+            }
+            assertThat(last.id()).isEqualTo(visitor.id());
+            assertThat(Math.hypot(last.x() - stop[0], last.z() - stop[1])).isLessThan(0.001);
+        }
+
+        // The water beside the bridge, the strait and the open lake are not walkable.
+        for (double[] water : new double[][] {{-6, -46}, {5, -46}, {20, -50}, {-15, -60}, {4.5, -75}}) {
+            world.move("visitor", water[0], water[1]);
+            assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+        }
     }
 
     @Test

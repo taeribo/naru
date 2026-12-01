@@ -2,7 +2,13 @@ import { useMemo } from 'react'
 import { DoubleSide, PlaneGeometry, Vector2 } from 'three'
 import type { BufferGeometry } from 'three'
 import { block, gableRoof, merge } from './castleBlocks'
-import { BASE_TOP, CASTLE_FLOOR_Y, GATE, OUTER_STAIRS } from './castleLayout'
+import {
+  APRON,
+  BASE_TOP,
+  CASTLE_FLOOR_Y,
+  GATE,
+  OUTER_STAIRS,
+} from './castleLayout'
 import { Architecture } from './EntranceArchitecture'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 
@@ -53,9 +59,16 @@ function parapet() {
     }
   }
   const [sx0, sx1] = OUTER_STAIRS.rect
+  const [ax0, ax1, , az1] = APRON
+  // 기단 윗면 앞쪽 가장자리는 앞마당 단 양옆만 난간이 서고, 단 둘레는 앞면과 옆면에 선다.
   const frontZ = TOP_Z1 - inset - thick / 2
-  run(TOP_X0 + inset, sx0 - 0.3, frontZ, true)
-  run(sx1 + 0.3, TOP_X1 - inset, frontZ, true)
+  run(TOP_X0 + inset, ax0, frontZ, true)
+  run(ax1, TOP_X1 - inset, frontZ, true)
+  const apronFrontZ = az1 - inset - thick / 2
+  run(ax0 + inset, sx0 - 0.3, apronFrontZ, true)
+  run(sx1 + 0.3, ax1 - inset, apronFrontZ, true)
+  run(TOP_Z1, az1 - inset, ax0 + inset + thick / 2, false)
+  run(TOP_Z1, az1 - inset, ax1 - inset - thick / 2, false)
   run(TOP_X0 + inset, TOP_X1 - inset, TOP_Z0 + inset + thick / 2, true)
   run(TOP_Z0 + inset, TOP_Z1 - inset, TOP_X0 + inset + thick / 2, false)
   run(TOP_Z0 + inset, TOP_Z1 - inset, TOP_X1 - inset - thick / 2, false)
@@ -79,9 +92,11 @@ function stairs() {
     cheeks.push(block(x0 - 0.7, zFar, x0, zNear, 0, h + 0.55))
     cheeks.push(block(x1, zFar, x1 + 0.7, zNear, 0, h + 0.55))
   }
+  // 기단 앞면에서 내민 앞마당 단: 바닥에서 기단 윗면 높이까지 통으로 쌓은 석단.
+  const apron = block(APRON[0], APRON[2], APRON[1], APRON[3], 0, CASTLE_FLOOR_Y)
   return {
     treads: projectSurfaceUvs(merge(treads)),
-    cheeks: projectSurfaceUvs(merge(cheeks)),
+    cheeks: projectSurfaceUvs(merge([...cheeks, apron])),
   }
 }
 
@@ -154,26 +169,33 @@ function Gate() {
   )
 }
 
+function pavingPlane(width: number, depth: number) {
+  const geometry = new PlaneGeometry(width, depth)
+  const uv = geometry.attributes.uv
+  for (let index = 0; index < uv.count; index += 1) {
+    uv.setXY(
+      index,
+      (uv.getX(index) * width) / TILE,
+      (uv.getY(index) * depth) / TILE,
+    )
+  }
+  return geometry
+}
+
 /** 기단 위 앞마당: 판석 바닥, 둘레 난간, 약수문, 문 앞 석등, 참배길 계단. */
 export function CastleApproach() {
   const stone = useSurface('stone')
   const relief = useMemo(() => new Vector2(0.46, 0.46), [])
   const steps = useMemo(stairs, [])
   const rail = useMemo(parapet, [])
-  const paving = useMemo(() => {
-    const width = TOP_X1 - TOP_X0
-    const depth = TOP_Z1 - TOP_Z0
-    const geometry = new PlaneGeometry(width, depth)
-    const uv = geometry.attributes.uv
-    for (let index = 0; index < uv.count; index += 1) {
-      uv.setXY(
-        index,
-        (uv.getX(index) * width) / TILE,
-        (uv.getY(index) * depth) / TILE,
-      )
-    }
-    return geometry
-  }, [])
+  const paving = useMemo(
+    () => pavingPlane(TOP_X1 - TOP_X0, TOP_Z1 - TOP_Z0),
+    [],
+  )
+  const apronPaving = useMemo(
+    () => pavingPlane(APRON[1] - APRON[0], APRON[3] - APRON[2]),
+    [],
+  )
   return (
     <group>
       <mesh geometry={steps.treads} receiveShadow>
@@ -189,6 +211,23 @@ export function CastleApproach() {
           (TOP_X0 + TOP_X1) / 2,
           CASTLE_FLOOR_Y + 0.012,
           (TOP_Z0 + TOP_Z1) / 2,
+        ]}
+        receiveShadow
+      >
+        <meshStandardMaterial
+          {...stone}
+          normalScale={relief}
+          roughness={0.9}
+          color="#a39b93"
+        />
+      </mesh>
+      <mesh
+        geometry={apronPaving}
+        rotation-x={-Math.PI / 2}
+        position={[
+          (APRON[0] + APRON[1]) / 2,
+          CASTLE_FLOOR_Y + 0.012,
+          (APRON[2] + APRON[3]) / 2,
         ]}
         receiveShadow
       >
