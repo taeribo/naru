@@ -11,13 +11,15 @@ import {
   Vector3,
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { IS_PHONE } from './device'
 import { taperedTube } from './shapes'
 import { getBarkTexture, getBlossomTexture } from './textures'
 
 const GOLDEN_ANGLE = 2.39996
 const MAX_DEPTH = 3
 const TREE_SCALE = 1.6
-const FLOWER_COUNT = 26000
+// 휴대폰은 꽃 쿼드를 절반가량으로 줄인다(수관 윤곽은 가지 자리가 같아 유지).
+const FLOWER_COUNT = IS_PHONE ? 14000 : 26000
 const FLOWER_SIZE = 1.9
 type Anchor = { point: Vector3; spread: number }
 

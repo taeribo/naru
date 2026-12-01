@@ -109,31 +109,65 @@ const CENTER: Point[] = smoothCurve(
   6,
 )
 
-export function insideOutline(x: number, z: number) {
-  let inside = false
+/**
+ * 윤곽 선분을 평평한 배열로 둔다(ax, az, bx, bz). 지형·수심 지도를 만들 때 수만 번 불려
+ * 튜플 해체와 Math.hypot 비용이 시작 시간을 좌우했다.
+ */
+const EDGES = (() => {
+  const edges = new Float64Array(OUTLINE.length * 4)
   for (let a = 0, b = OUTLINE.length - 1; a < OUTLINE.length; b = a, a += 1) {
-    const [ax, az] = OUTLINE[a]
-    const [bx, bz] = OUTLINE[b]
+    edges.set([...OUTLINE[a], ...OUTLINE[b]], a * 4)
+  }
+  return edges
+})()
+
+// 한 지점에서 안팎 판정과 거리를 연달아 묻는 호출이 많아 마지막 결과를 기억한다.
+let insideX = NaN
+let insideZ = NaN
+let insideValue = false
+let distanceX = NaN
+let distanceZ = NaN
+let distanceValue = 0
+
+export function insideOutline(x: number, z: number) {
+  if (insideX === x && insideZ === z) return insideValue
+  let inside = false
+  for (let index = 0; index < EDGES.length; index += 4) {
+    const ax = EDGES[index]
+    const az = EDGES[index + 1]
+    const bx = EDGES[index + 2]
+    const bz = EDGES[index + 3]
     if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax)
       inside = !inside
   }
+  insideX = x
+  insideZ = z
+  insideValue = inside
   return inside
 }
 
 export function distanceToOutline(x: number, z: number) {
+  if (distanceX === x && distanceZ === z) return distanceValue
   let best = Infinity
-  for (let a = 0, b = OUTLINE.length - 1; a < OUTLINE.length; b = a, a += 1) {
-    const [ax, az] = OUTLINE[a]
-    const [bx, bz] = OUTLINE[b]
-    const dx = bx - ax
-    const dz = bz - az
+  for (let index = 0; index < EDGES.length; index += 4) {
+    const ax = EDGES[index]
+    const az = EDGES[index + 1]
+    const dx = EDGES[index + 2] - ax
+    const dz = EDGES[index + 3] - az
     const length2 = dx * dx + dz * dz
     const t = length2
       ? Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / length2))
       : 0
-    best = Math.min(best, Math.hypot(x - (ax + dx * t), z - (az + dz * t)))
+    const ex = x - (ax + dx * t)
+    const ez = z - (az + dz * t)
+    const squared = ex * ex + ez * ez
+    if (squared < best) best = squared
   }
-  return best
+  const value = Math.sqrt(best)
+  distanceX = x
+  distanceZ = z
+  distanceValue = value
+  return value
 }
 
 /** 물 위이거나 물가에서 margin(m) 안인가. 나무·건물을 비울 때 쓴다. */
@@ -142,29 +176,44 @@ export function isNearWater(x: number, z: number, margin = 0) {
   return insideOutline(x, z) || (margin > 0 && distanceToOutline(x, z) < margin)
 }
 
+/** 가운데 선 구간(ax, az, 진행 dx, dz). 길이가 0인 구간은 뺀다. */
+const CENTER_SEGMENTS = (() => {
+  const segments: number[] = []
+  for (let index = 0; index < CENTER.length - 1; index += 1) {
+    const [ax, az] = CENTER[index]
+    const dx = CENTER[index + 1][0] - ax
+    const dz = CENTER[index + 1][1] - az
+    if (dx * dx + dz * dz) segments.push(ax, az, dx, dz)
+  }
+  return new Float64Array(segments)
+})()
+
 /** 흐름 방향(단위 벡터): 가장 가까운 가운데 선 구간의 진행 방향. */
 export function flowAt(x: number, z: number): Point {
   let best = Infinity
-  let direction: Point = [1, 0]
-  for (let index = 0; index < CENTER.length - 1; index += 1) {
-    const [ax, az] = CENTER[index]
-    const [bx, bz] = CENTER[index + 1]
-    const dx = bx - ax
-    const dz = bz - az
-    const length2 = dx * dx + dz * dz
-    if (!length2) continue
+  let found = -1
+  for (let index = 0; index < CENTER_SEGMENTS.length; index += 4) {
+    const ax = CENTER_SEGMENTS[index]
+    const az = CENTER_SEGMENTS[index + 1]
+    const dx = CENTER_SEGMENTS[index + 2]
+    const dz = CENTER_SEGMENTS[index + 3]
     const t = Math.min(
       1,
-      Math.max(0, ((x - ax) * dx + (z - az) * dz) / length2),
+      Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)),
     )
-    const distance = Math.hypot(x - (ax + dx * t), z - (az + dz * t))
-    if (distance < best) {
-      best = distance
-      const length = Math.sqrt(length2)
-      direction = [dx / length, dz / length]
+    const ex = x - (ax + dx * t)
+    const ez = z - (az + dz * t)
+    const squared = ex * ex + ez * ez
+    if (squared < best) {
+      best = squared
+      found = index
     }
   }
-  return direction
+  if (found < 0) return [1, 0]
+  const dx = CENTER_SEGMENTS[found + 2]
+  const dz = CENTER_SEGMENTS[found + 3]
+  const length = Math.sqrt(dx * dx + dz * dz)
+  return [dx / length, dz / length]
 }
 
 /** 물가에서 d(m) 안쪽의 강바닥 깊이(m, 수면 아래). 가장자리는 가파르게 떨어지고 안쪽이 서서히 깊어진다. */

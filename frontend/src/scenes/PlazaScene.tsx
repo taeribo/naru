@@ -39,7 +39,6 @@ import { preloadSurfaces } from './surfaces'
 import { WaterGarden } from './WaterGarden'
 import { Zones } from './Zones'
 import { loadBrushFont } from '../features/brushFont'
-import { IS_PHONE } from './device'
 import { markSceneReady } from '../features/sceneReady'
 import type { ZoneId } from './Zones'
 import type { WorldPlayer } from '../services/world'
@@ -53,6 +52,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { ShareMaterials } from './ShareMaterials'
 import { Box3, PerspectiveCamera, Ray, Vector3 } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 
@@ -104,13 +104,18 @@ const PLAZA_CAMERA = {
     number,
   ],
   fov: 67,
-  near: 0.1,
+  near: 0.3,
   far: 800,
 }
+/**
+ * 궤도 중심은 캐릭터 바로 위 수직선에 둔다. 예전에는 캐릭터 2.4m 앞이어서, 화면을 돌리면
+ * 캐릭터가 중앙에서 옆으로 밀렸다(좁은 휴대폰 화면에서 특히 눈에 띔).
+ * 높이는 처음 시선 방향(약 1.4° 아래)이 그대로 되도록 고른 값이라 첫 구도는 같다.
+ */
 const CAMERA_TARGET: [number, number, number] = [
   0,
-  CAMERA_HEIGHT - 0.28,
-  ENTRY_POSITION[2] - 2.4,
+  CAMERA_HEIGHT - 0.22,
+  ENTRY_POSITION[2],
 ]
 
 function VisitorCamera({
@@ -230,15 +235,15 @@ function VisitorCamera({
   )
 }
 
-/** 휴대폰에서 셰이더를 미리 컴파일할 때 기다리는 최대 시간(ms). 넘으면 그냥 그리기 시작한다. */
+/** 셰이더를 미리 컴파일할 때 기다리는 최대 시간(ms). 넘으면 그냥 그리기 시작한다. */
 const WARM_UP_LIMIT = 8000
 
 /**
- * 휴대폰 전용: 장면이 다 준비되면 셰이더를 백그라운드에서 병렬로 컴파일하고(KHR_parallel_shader_compile),
+ * 장면이 다 준비되면 셰이더를 백그라운드에서 병렬로 컴파일하고(KHR_parallel_shader_compile),
  * 끝난 뒤에 그리기를 시작한다. 첫 그리기에서 컴파일하느라 화면이 몇 초씩 멈추던 것을 줄인다.
  * 그동안 입장 화면은 멈추지 않고 등불을 칠 수 있다.
  */
-function PhoneWarmUp({ onReady }: { onReady: () => void }) {
+function ShaderWarmUp({ onReady }: { onReady: () => void }) {
   const gl = useThree((state) => state.gl)
   const scene = useThree((state) => state.scene)
   const camera = useThree((state) => state.camera)
@@ -271,10 +276,10 @@ function AfterFirstFrame() {
 /** 해상도 배율 단계. 프레임이 떨어지면 한 단계씩 낮추고, 여유가 생기면 다시 올린다. */
 const DPR_STEPS = [0.75, 0.9, 1, 1.15, 1.35, 1.6, 2]
 /**
- * 화면별 최고 배율. 휴대폰은 화면이 작아 2배로 그려도 PC 1.35배보다 픽셀 수가 적어서,
- * 기기 배율(보통 2~3)에 가깝게 그려야 PC만큼 선명하다.
+ * 화면별 최고 배율. 휴대폰은 2배(약 130만 픽셀)로 그리면 PBR 재질·안개 비용이 커서
+ * 렉이 심했다. 1.6배(약 85만 픽셀)로 제한하고 프레임이 남으면 적응형이 올린다.
  */
-const DPR_CEILING = { compact: 2, wide: 1.35 }
+const DPR_CEILING = { compact: 1.6, wide: 1.35 }
 
 function topStep(ceiling: number) {
   let index = 0
@@ -392,11 +397,14 @@ export function PlazaScene({
 }) {
   const [canRender] = useState(supportsWebGl)
   const [snack, setSnack] = useState<Snack | null>(null)
-  // 휴대폰은 셰이더를 미리 컴파일한 뒤에 그리기 시작한다(PhoneWarmUp). PC는 처음부터 그린다.
-  const [drawing, setDrawing] = useState(!IS_PHONE)
+  // 셰이더를 미리 컴파일한 뒤에 그리기 시작한다(ShaderWarmUp). PC도 첫 그리기에서 컴파일하느라 멈추던 것을 피한다.
+  const [drawing, setDrawing] = useState(false)
   const startDrawing = useCallback(() => setDrawing(true), [])
   const [dpr, setDpr] = useState(() =>
-    Math.min(window.devicePixelRatio, window.innerWidth < 680 ? 2 : 1.35),
+    Math.min(
+      window.devicePixelRatio,
+      window.innerWidth < 680 ? DPR_CEILING.compact : DPR_CEILING.wide,
+    ),
   )
   const visitor = world.players.find((player) => player.id === world.id)
   if (!canRender) {
@@ -410,6 +418,7 @@ export function PlazaScene({
       className="plaza-canvas"
       camera={PLAZA_CAMERA}
       dpr={dpr}
+      gl={{ powerPreference: 'high-performance' }}
       frameloop={drawing ? 'always' : 'never'}
       shadows={
         window.matchMedia('(min-width: 680px) and (pointer: fine)').matches
@@ -459,7 +468,8 @@ export function PlazaScene({
         />
         <Sky />
         <AfterFirstFrame />
-        {!drawing && <PhoneWarmUp onReady={startDrawing} />}
+        <ShareMaterials />
+        {!drawing && <ShaderWarmUp onReady={startDrawing} />}
         <GardenTerrain />
         <EntranceArchitecture />
         <StreetStalls />

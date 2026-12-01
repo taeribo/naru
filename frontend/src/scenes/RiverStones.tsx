@@ -3,6 +3,7 @@ import { Color } from 'three'
 import { propSnow, snowProgramKey } from './snow'
 import { ROCK_BANKS, insideOutline, waterDepth } from './riverLayout'
 import { createRandom, resample } from './waterGardenLayout'
+import { IS_PHONE } from './device'
 import { jaggedRock, landY, placeInstances } from './waterGardenKit'
 import type { Placement } from './waterGardenKit'
 
@@ -81,7 +82,11 @@ function streamBoulders() {
 function bedPebbles() {
   const random = createRandom(2503)
   const items: Placement[] = []
-  for (let tries = 0; tries < 40000 && items.length < 900; tries += 1) {
+  for (
+    let tries = 0;
+    tries < 40000 && items.length < (IS_PHONE ? 300 : 900);
+    tries += 1
+  ) {
     const x = -26 + random() * 138
     const z = -104 + random() * 62
     if (!insideOutline(x, z)) continue

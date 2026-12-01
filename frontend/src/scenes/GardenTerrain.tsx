@@ -27,6 +27,7 @@ import {
   inRect,
 } from './terrain'
 import { createShrubGeometry } from './shrubGeometry'
+import { IS_PHONE } from './device'
 import { getGravelTexture } from './textures'
 
 /** 눈이 덮인 곳은 자갈 무늬를 약하게 섞어 눈밭이 어둡게 죽지 않게 한다. */
@@ -56,7 +57,12 @@ function snowyGround(shader: { vertexShader: string; fragmentShader: string }) {
 }
 
 function terrainGeometry() {
-  const geometry = new PlaneGeometry(292, 252, 224, 204)
+  const geometry = new PlaneGeometry(
+    292,
+    252,
+    IS_PHONE ? 168 : 224,
+    IS_PHONE ? 152 : 204,
+  )
   geometry.rotateX(-Math.PI / 2)
   geometry.translate(0, 0, -6)
   const positions = geometry.attributes.position

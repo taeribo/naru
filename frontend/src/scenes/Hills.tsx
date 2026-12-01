@@ -210,11 +210,11 @@ export function Hills() {
     () => LAYERS.map((layer, index) => createLayerGeometry(layer, index)),
     [],
   )
-  // 휴대폰은 안개 너머 먼 숲을 한 그루 걸러 그려 삼각형 수를 절반으로 줄인다.
+  // 휴대폰은 안개 너머 먼 숲을 5그루 중 2그루만 그려 삼각형 수를 60% 줄인다.
   const trees = useMemo(
     () =>
       createForest().map((batch) =>
-        IS_PHONE ? batch.filter((_, index) => index % 2 === 0) : batch,
+        IS_PHONE ? batch.filter((_, index) => index % 5 < 2) : batch,
       ),
     [],
   )

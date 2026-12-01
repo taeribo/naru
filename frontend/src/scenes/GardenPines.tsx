@@ -12,6 +12,7 @@ import {
 import type { InstancedMesh } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { taperedTube } from './shapes'
+import { IS_PHONE } from './device'
 
 export type PinePlacement = [position: [number, number, number], scale: number]
 
@@ -22,6 +23,9 @@ const VARIANTS = [
   { lean: -1.05, height: 4.85, width: 1.14, tiers: 5 },
   { lean: 0.58, height: 5.7, width: 1.16, tiers: 6 },
 ]
+
+/** 가지 하나에 달리는 잎뭉치 수. 휴대폰은 줄여 소나무 한 그루의 삼각형을 40% 덜어낸다. */
+const TUFTS = IS_PHONE ? 9 : 15
 
 function makePine(index: number) {
   const { lean, height, width, tiers } = VARIANTS[index]
@@ -59,9 +63,9 @@ function makePine(index: number) {
       ])
       limbs.push(taperedTube(branch, 0.105 - tier * 0.008, 0.021, 5))
 
-      for (let tuft = 0; tuft < 15; tuft++) {
+      for (let tuft = 0; tuft < TUFTS; tuft++) {
         const spread = Math.sin(tuft * 2.4 + angle)
-        const center = branch.getPointAt(0.43 + (tuft / 14) * 0.57)
+        const center = branch.getPointAt(0.43 + (tuft / (TUFTS - 1)) * 0.57)
         center.x += Math.sin(angle) * spread * 0.57
         center.z -= Math.cos(angle) * spread * 0.57
         center.y += 0.16 + Math.cos(tuft * 2.1) * 0.16
