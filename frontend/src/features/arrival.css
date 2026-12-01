@@ -12,7 +12,7 @@
   gap: 1.4rem;
   padding-inline: 1.5rem;
   text-align: center;
-  transition: opacity 0.6s 0.3s;
+  transition: opacity 0.45s;
   pointer-events: none;
 }
 

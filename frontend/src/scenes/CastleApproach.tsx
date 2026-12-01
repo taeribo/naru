@@ -140,10 +140,18 @@ function Gate() {
   return (
     <group>
       <mesh geometry={parts.posts} castShadow>
-        <meshStandardMaterial color="#8a4a30" roughness={0.85} />
+        <meshStandardMaterial
+          color="#8a4a30"
+          roughness={1}
+          envMapIntensity={0.2}
+        />
       </mesh>
       <mesh geometry={parts.beams} castShadow>
-        <meshStandardMaterial color="#5c3a28" roughness={0.9} />
+        <meshStandardMaterial
+          color="#5c3a28"
+          roughness={1}
+          envMapIntensity={0.2}
+        />
       </mesh>
       <mesh
         geometry={roof}

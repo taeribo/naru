@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
-import { Mesh, Raycaster, Sphere, Vector3 } from 'three'
+import { InstancedMesh, Mesh, Raycaster, Sphere, Vector3 } from 'three'
 import type { Intersection, Material, Object3D } from 'three'
 import type { WorldPlayer } from '../services/world'
 import { castleView } from './castleView'
@@ -46,6 +46,7 @@ export function CameraFade({ visitor }: { visitor: WorldPlayer | undefined }) {
     () => ({
       candidates: [] as Mesh[],
       spheres: new Map<Mesh, Sphere>(),
+      alongRay: [] as Mesh[],
       faded: new Map<Mesh, Faded>(),
       raycaster: new Raycaster(),
       head: new Vector3(),
@@ -78,13 +79,16 @@ export function CameraFade({ visitor }: { visitor: WorldPlayer | undefined }) {
       scene.traverse((object) => {
         if (!(object instanceof Mesh) || !object.visible) return
         if (materialsOf(object).some((material) => material.transparent)) return
-        const geometry = object.geometry
-        if (!geometry.boundingSphere) geometry.computeBoundingSphere()
-        if (!geometry.boundingSphere) return
-        const sphere = geometry.boundingSphere
+        if (keepsOpaque(object)) return
+        const bounds =
+          object instanceof InstancedMesh ? object : object.geometry
+        if (!bounds.boundingSphere) bounds.computeBoundingSphere()
+        if (!bounds.boundingSphere) return
+        const sphere = bounds.boundingSphere
           .clone()
           .applyMatrix4(object.matrixWorld)
-        if (sphere.radius > LARGE_RADIUS || keepsOpaque(object)) return
+        if (!(object instanceof InstancedMesh) && sphere.radius > LARGE_RADIUS)
+          return
         work.candidates.push(object)
         work.spheres.set(object, sphere)
       })
@@ -96,7 +100,7 @@ export function CameraFade({ visitor }: { visitor: WorldPlayer | undefined }) {
       const wanted = new Set<Mesh>()
       // 성 안에서는 벽에 맞춰 카메라를 당기는 처리가 따로 있어 건드리지 않는다.
       if (visitor && castleView.mode === 0) {
-        const { head, toCamera, raycaster, hits } = work
+        const { head, toCamera, raycaster, hits, alongRay } = work
         head.set(
           visitor.x,
           groundHeight(visitor.x, visitor.z, visitor.floor) + 1,
@@ -109,7 +113,20 @@ export function CameraFade({ visitor }: { visitor: WorldPlayer | undefined }) {
           raycaster.near = 0.4
           raycaster.far = reach
           hits.length = 0
-          raycaster.intersectObjects(work.candidates, false, hits)
+          alongRay.length = 0
+          // Reject meshes outside the short camera ray before testing their triangles.
+          for (const mesh of work.candidates) {
+            const sphere = work.spheres.get(mesh)
+            if (
+              mesh.visible &&
+              sphere &&
+              head.distanceToSquared(sphere.center) <=
+                (reach + sphere.radius) ** 2 &&
+              raycaster.ray.intersectsSphere(sphere)
+            )
+              alongRay.push(mesh)
+          }
+          raycaster.intersectObjects(alongRay, false, hits)
           for (const hit of hits) wanted.add(hit.object as Mesh)
         }
       }
