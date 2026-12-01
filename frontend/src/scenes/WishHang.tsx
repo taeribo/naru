@@ -7,11 +7,12 @@ import type { Seat, Snack } from './OnsenTamago'
 import { UNIQUE_MATERIAL } from './ShareMaterials'
 import { getEmaTexture } from './textures'
 import { ZONES } from './terrain'
+import { PODIUM_TOP, WISH_SCALE, WISH_YAW } from './hallLayout'
 import { HANG_RELEASE, HANG_SECONDS } from './VisitorModel'
 
-/** 소원패 걸이 구역의 놓임새(Zones.tsx의 소원패 Zone과 같다). */
-const RACK_YAW = -0.4
-const RACK_SCALE = 1.35
+/** 에마당 구역의 놓임새(hallLayout.ts). */
+const RACK_YAW = WISH_YAW
+const RACK_SCALE = WISH_SCALE
 /** 걸이 안쪽 좌표에서 새 소원패가 걸리는 자리: 맨 아래 가로대 가운데, 기존 패보다 살짝 앞. */
 const PLAQUE_LOCAL: [number, number, number] = [0.21, 0.85, -0.47]
 /** 걸이 앞에 서는 거리(걸이 안쪽 좌표, 걸이 판에서 앞으로). */
@@ -26,8 +27,8 @@ function toWorld(localX: number, localZ: number) {
   }
 }
 
-/** 구역 받침돌 윗면 높이(Zones.tsx 받침: 0.095 + 0.22/2, 구역 배율 1.35). 발이 묻히지 않게 이 위에 선다. */
-const PAD_TOP = 0.205 * RACK_SCALE
+/** 에마당 기단 윗면 높이(PODIUM_TOP × 구역 배율). 발이 묻히지 않게 이 위에 선다. */
+const PAD_TOP = PODIUM_TOP * RACK_SCALE
 
 /** 소원패를 걸 때 서는 자리. 걸이를 바라본다. */
 const HANG_SPOT: Seat = {

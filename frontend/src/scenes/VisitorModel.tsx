@@ -793,8 +793,52 @@ function bakedLook(look: VisitorLook, bathing = false): Baked {
   return result
 }
 
-/** 서 있기(걷기 포함), 의자에 앉기, 앉아서 무언가 먹기, 긴 국자로 달걀 넣기. */
-export type VisitorPose = 'stand' | 'sit' | 'eat' | 'ladle' | 'hang' | 'ring'
+/** 서 있기(걷기 포함), 의자에 앉기, 앉아서 무언가 먹기, 긴 국자로 달걀 넣기, 소원패 걸기, 종 치기, 샘물 마시기, 운세통 흔들기. */
+export type VisitorPose =
+  | 'stand'
+  | 'sit'
+  | 'eat'
+  | 'ladle'
+  | 'hang'
+  | 'ring'
+  | 'drink'
+  | 'draw'
+
+/** 대나무 국자로 샘물을 떠 마시는 동작 길이(초). */
+export const DRINK_SECONDS = 3.6
+
+/** 샘물 마시기: 팔 각도, 국자 꺾임(입으로 가져올 때 손목을 젖힌다), 몸 기울기. */
+function drinkMotion(time: number) {
+  const reach = smoothStep(time / 0.6)
+  const dip =
+    smoothStep((time - 0.6) / 0.4) * (1 - smoothStep((time - 1.2) / 0.3))
+  const lift =
+    smoothStep((time - 1.4) / 0.6) * (1 - smoothStep((time - 2.9) / 0.6))
+  const arm = 0.15 + 1.05 * reach * (1 - lift) - 0.2 * dip + 2.2 * lift
+  return {
+    arm: lift > 0 ? Math.max(arm, 0.15) : arm,
+    wrist: -1.9 * lift,
+    lean: 0.16 * dip * (1 - lift) - 0.05 * lift,
+  }
+}
+
+/** 운세통을 흔들어 막대를 뽑는 동작 길이(초). */
+export const DRAW_SECONDS = 2.8
+
+/** 운세통 흔들기: 두 손으로 들어 올려 흔들고, 기울여 막대를 빼낸 뒤 내린다. */
+function drawMotion(time: number) {
+  const hold = smoothStep(time / 0.5)
+  const shake =
+    time > 0.5 && time < 1.7 ? Math.sin((time - 0.5) * 22) * 0.12 : 0
+  const tilt =
+    smoothStep((time - 1.8) / 0.3) * (1 - smoothStep((time - 2.3) / 0.4))
+  const lower = smoothStep((time - 2.3) / 0.5)
+  return {
+    arms:
+      (0.15 + 1.35 * hold + shake + 0.45 * tilt) * (1 - lower) + 0.15 * lower,
+    tilt,
+  }
+}
 
 /** 종 치는 동작 길이(초): 줄을 잡고 → 뒤로 당겼다가 → 앞으로 밀어 치고 → 놓는다. */
 export const RING_SECONDS = 3
@@ -868,6 +912,20 @@ const LADLE_MATERIAL = new MeshStandardMaterial({
   side: DoubleSide,
 })
 
+const HISHAKU_LENGTH = 0.62
+const HISHAKU_HANDLE = new CylinderGeometry(0.012, 0.012, HISHAKU_LENGTH, 6)
+const HISHAKU_CUP = new CylinderGeometry(0.07, 0.065, 0.1, 10, 1, true)
+const HISHAKU_MATERIAL = new MeshStandardMaterial({
+  color: '#c8b678',
+  roughness: 0.85,
+  side: DoubleSide,
+})
+const OMIKUJI_BOX = new CylinderGeometry(0.075, 0.075, 0.32, 6)
+const OMIKUJI_MATERIAL = new MeshStandardMaterial({
+  color: '#b8432f',
+  roughness: 0.7,
+})
+
 const EGG_GEOMETRY = new SphereGeometry(0.05, 10, 8).scale(1, 1.25, 1)
 const EGG_MATERIAL = new MeshStandardMaterial({
   color: '#f3ecdc',
@@ -902,10 +960,24 @@ export function VisitorModel({
   const ladleTime = useRef(0)
   const hangTime = useRef(0)
   const ringTime = useRef(0)
+  const drinkTime = useRef(0)
+  const drawTime = useRef(0)
+  const lastPose = useRef(pose)
+  const hishaku = useRef<Group>(null)
+  const omikuji = useRef<Group>(null)
   const [holdingPlaque, setHoldingPlaque] = useState(true)
   const [holdingEgg, setHoldingEgg] = useState(true)
 
   useFrame((_state, delta) => {
+    // 자세가 바뀌면 동작 시계를 처음으로 되돌린다. 같은 체험을 다시 해도 처음부터 다시 움직인다.
+    if (lastPose.current !== pose) {
+      lastPose.current = pose
+      ladleTime.current = 0
+      hangTime.current = 0
+      ringTime.current = 0
+      drinkTime.current = 0
+      drawTime.current = 0
+    }
     const speed = pose === 'stand' ? Math.min(1, motion?.current ?? 0) : 0
     const seated = pose === 'sit' || pose === 'eat' ? 1 : 0
     const ease = Math.min(1, delta * 8)
@@ -919,7 +991,13 @@ export function VisitorModel({
     ladleTime.current = pose === 'ladle' ? ladleTime.current + delta : 0
     hangTime.current = pose === 'hang' ? hangTime.current + delta : 0
     ringTime.current = pose === 'ring' ? ringTime.current + delta : 0
+    drinkTime.current = pose === 'drink' ? drinkTime.current + delta : 0
+    drawTime.current = pose === 'draw' ? drawTime.current + delta : 0
     const ring = ringMotion(ringTime.current)
+    const drink = drinkMotion(drinkTime.current)
+    const draw = drawMotion(drawTime.current)
+    if (hishaku.current) hishaku.current.rotation.x = drink.wrist
+    if (omikuji.current) omikuji.current.rotation.x = -1.2 * draw.tilt
     const released = hangTime.current >= HANG_RELEASE
     if (pose === 'hang' && released === holdingPlaque)
       setHoldingPlaque(!released)
@@ -943,6 +1021,14 @@ export function VisitorModel({
         limb.rotation.x = ring.arms
         return
       }
+      if (pose === 'drink') {
+        limb.rotation.x = index === 1 ? drink.arm : 0.15
+        return
+      }
+      if (pose === 'draw') {
+        limb.rotation.x = draw.arms
+        return
+      }
       if (pose === 'hang') {
         limb.rotation.x = index === 1 ? hangAngle(hangTime.current) : 0.15
         return
@@ -962,7 +1048,8 @@ export function VisitorModel({
           : 0)
     if (root.current) {
       root.current.position.y = -model.hip * sit
-      root.current.rotation.x = pose === 'ring' ? -ring.lean : 0
+      root.current.rotation.x =
+        pose === 'ring' ? -ring.lean : pose === 'drink' ? -drink.lean : 0
     }
   })
 
@@ -1011,6 +1098,26 @@ export function VisitorModel({
                     rotation-x={Math.PI / 2}
                   />
                 )}
+              </group>
+            )}
+            {index === 1 && pose === 'drink' && (
+              <group position-y={-0.38} ref={hishaku}>
+                <mesh
+                  geometry={HISHAKU_HANDLE}
+                  material={HISHAKU_MATERIAL}
+                  position-y={-HISHAKU_LENGTH / 2}
+                />
+                <mesh
+                  geometry={HISHAKU_CUP}
+                  material={HISHAKU_MATERIAL}
+                  position={[0, -HISHAKU_LENGTH, -0.06]}
+                  rotation-x={Math.PI / 2}
+                />
+              </group>
+            )}
+            {index === 1 && pose === 'draw' && (
+              <group position={[-0.07, -0.42, -0.06]} ref={omikuji}>
+                <mesh geometry={OMIKUJI_BOX} material={OMIKUJI_MATERIAL} />
               </group>
             )}
             {index === 1 && pose === 'hang' && holdingPlaque && (

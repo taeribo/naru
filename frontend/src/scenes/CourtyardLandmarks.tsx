@@ -5,14 +5,13 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { ContactShade } from './ContactShade'
 import { createShrubGeometry } from './shrubGeometry'
 import { useSurface } from './surfaces'
-import { STAIRS, ZONES } from './terrain'
+import { STAIRS } from './terrain'
 
 const GARDEN_GROUPS = [
   [-8.6, STAIRS.bottomZ + 6.6],
   [8.6, STAIRS.bottomZ + 6.6],
   [-10.1, 20.8],
   [10.8, 19.5],
-  [ZONES.fortune[0] - 4.2, ZONES.fortune[1] + 3.2],
 ] as const
 
 function buildGarden() {

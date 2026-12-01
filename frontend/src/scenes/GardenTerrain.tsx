@@ -115,9 +115,10 @@ const GARDEN_TREE_GROUPS: [number, number, number][] = [
   [17, 39, 0.82],
   [-17, 19, 0.76],
   [16.8, 19, 0.64],
-  [ZONES.fortune[0] - 7, ZONES.fortune[1] + 3, 0.94],
-  [ZONES.wish[0] - 7, ZONES.wish[1] - 2.5, 0.86],
-  [ZONES.bell[0] + 6, ZONES.bell[1] + 1.5, 0.79],
+  // 체험 건물 뒤쪽 배경 군식: 지붕과 겹치지 않게 건물 뒤로 물렸다.
+  [ZONES.fortune[0] - 11, ZONES.fortune[1] + 10, 0.94],
+  [ZONES.wish[0] - 9.5, ZONES.wish[1] - 4, 0.86],
+  [ZONES.bell[0] + 9.5, ZONES.bell[1] + 3.5, 0.79],
 ]
 
 // Keep the new groves on the outer edges, clear of the courtyard and entrance.

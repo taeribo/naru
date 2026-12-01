@@ -32,6 +32,8 @@ import { Sky } from './Sky'
 import { FestivalRim } from './FestivalRim'
 import { Forecourt } from './Forecourt'
 import { PlazaGarden } from './PlazaGarden'
+import { DrinkWater } from './DrinkWater'
+import { FortuneDraw } from './FortuneDraw'
 import { OnsenApproach } from './OnsenApproach'
 import { OnsenTamago } from './OnsenTamago'
 import { WishHang } from './WishHang'
@@ -384,6 +386,8 @@ export function PlazaScene({
   world,
   wishSignal = 0,
   bellSignal = 0,
+  fortuneSignal = 0,
+  onFortuneDrawn,
 }: {
   onOpenZone: (zone: ZoneId) => void
   onCameraBearing: (bearing: number) => void
@@ -391,6 +395,10 @@ export function PlazaScene({
   wishSignal?: number
   /** 종 울리기를 누를 때마다 늘어나는 값. 늘어나면 종각으로 가서 종을 친다. */
   bellSignal?: number
+  /** 운세뽑기를 고를 때마다 늘어나는 값. 늘어나면 수여소 안으로 들어가 운세통을 흔든다. */
+  fortuneSignal?: number
+  /** 운세통을 다 흔들었을 때(운세 한지를 열 때). */
+  onFortuneDrawn?: () => void
   world: {
     players: WorldPlayer[]
     id: string | null
@@ -487,6 +495,20 @@ export function PlazaScene({
         />
         <WishHang
           signal={wishSignal}
+          visitor={visitor}
+          snack={snack}
+          onSnack={setSnack}
+          onMove={world.arrive ?? world.move}
+        />
+        <FortuneDraw
+          signal={fortuneSignal}
+          visitor={visitor}
+          snack={snack}
+          onSnack={setSnack}
+          onMove={world.arrive ?? world.move}
+          onDrawn={() => onFortuneDrawn?.()}
+        />
+        <DrinkWater
           visitor={visitor}
           snack={snack}
           onSnack={setSnack}

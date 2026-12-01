@@ -13,6 +13,7 @@ import {
   OUTER_STAIRS,
 } from './castleLayout'
 import { castleView } from './castleView'
+import { hallFloor } from './hallLayout'
 import {
   MAP_BOUNDS,
   ONSEN_HEIGHT,
@@ -101,7 +102,11 @@ function Visitor({
     // 계단·온천 돌계단을 오르내릴 때 높이가 툭툭 튀지 않게 부드럽게 따라간다.
     const { x, z } = group.current.position
     group.current.position.y +=
-      (Math.max(groundHeight(x, z, player.floor), onsenGround(x, z)) -
+      (Math.max(
+        groundHeight(x, z, player.floor),
+        onsenGround(x, z),
+        hallFloor(x, z),
+      ) -
         group.current.position.y) *
       blend
     // 탕 안에서 멈춰 있으면 물속에 앉아 쉬고, 움직이면 일어난다.

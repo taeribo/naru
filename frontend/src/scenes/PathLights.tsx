@@ -11,6 +11,8 @@ import {
 import type { InstancedMesh } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { propSnow, snowProgramKey } from './snow'
+import { TAMAGO_POSITION } from './OnsenTamago'
+import { ZONES } from './terrain'
 import {
   BRANCH_PATHS,
   COURT_BENCHES,
@@ -93,10 +95,18 @@ function distanceToLine(x: number, z: number, points: Point[]) {
   return best
 }
 
+/** 체험 건물(운세 수여소, 에마당, 종루, 온천 달걀 찻집)이 차지하는 둥근 자리 [x, z, 반지름]. */
+const HALL_CLEARINGS: [number, number, number][] = [
+  [-26.3, 7.5, 8],
+  [-31.2, -17.2, 6.5],
+  [ZONES.bell[0], ZONES.bell[1], 6],
+  [TAMAGO_POSITION[0], TAMAGO_POSITION[2], 7],
+]
+
 const near = (x: number, z: number, points: Point[], radius: number) =>
   points.some(([px, pz]) => Math.hypot(x - px, z - pz) < radius)
 
-/** 다른 길 위, 정원석 군, 소나무 둥치, 마당 벤치·석등과 겹치는 자리는 건너뛴다. */
+/** 다른 길 위, 체험 건물 자리, 정원석 군, 소나무 둥치, 마당 벤치·석등과 겹치는 자리는 건너뛴다. */
 function blocked(x: number, z: number, own: Point[]) {
   if (
     ALL_PATHS.some(
@@ -104,6 +114,8 @@ function blocked(x: number, z: number, own: Point[]) {
         points !== own && distanceToLine(x, z, points) < width / 2 + 0.9,
     )
   )
+    return true
+  if (HALL_CLEARINGS.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r))
     return true
   return (
     near(x, z, ROCK_GROUPS, 2.6) ||
