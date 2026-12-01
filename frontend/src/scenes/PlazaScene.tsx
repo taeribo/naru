@@ -1,3 +1,5 @@
+import type { RefObject } from 'react'
+import type { Group } from 'three'
 import { Castle } from './Castle'
 import {
   BALCONY_X,
@@ -17,7 +19,6 @@ import { CherryTree } from './CherryTree'
 import { EntranceArchitecture } from './EntranceArchitecture'
 import { CourtyardLandmarks } from './CourtyardLandmarks'
 import { Avenue } from './Avenue'
-import { Bonfires } from './Bonfire'
 import { Karesansui } from './Karesansui'
 import { SandoGuardians } from './Komainu'
 import { ChochinStrings } from './ChochinStrings'
@@ -40,7 +41,7 @@ import { WishHang } from './WishHang'
 import { BellRing } from './BellRing'
 import type { Snack } from './OnsenTamago'
 import { StreetStalls } from './StreetStalls'
-import { CHERRY_POSITION, ENTRY_SPAWN_Z, groundHeight } from './terrain'
+import { CHERRY_POSITION, ENTRY_SPAWN_Z } from './terrain'
 import { preloadSurfaces } from './surfaces'
 import { WaterGarden } from './WaterGarden'
 import { Zones } from './Zones'
@@ -52,6 +53,7 @@ import { OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import {
   Suspense,
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -59,6 +61,7 @@ import {
   useState,
 } from 'react'
 import { ShareMaterials } from './ShareMaterials'
+import { LightPool, PooledLight } from './lightPool'
 import { Box3, PerspectiveCamera, Ray, Vector3 } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 
@@ -125,10 +128,10 @@ const CAMERA_TARGET: [number, number, number] = [
 ]
 
 function VisitorCamera({
-  visitor,
+  ownPose,
   onBearing,
 }: {
-  visitor: WorldPlayer | undefined
+  ownPose: RefObject<Group | null>
   onBearing: (bearing: number) => void
 }) {
   const viewCamera = useThree((state) => state.camera)
@@ -150,17 +153,18 @@ function VisitorCamera({
     const camera = orbitCamera
     const mode = castleView.mode
     const orbit = controls.current
-    if (!visitor || !orbit) return
+    const pose = ownPose.current?.position
+    if (!pose || !orbit) return
     const anchor = (followed.current ??= {
       x: ENTRY_POSITION[0],
       y: ENTRY_POSITION[1],
       z: ENTRY_POSITION[2],
     })
     const blend = 1 - Math.exp(-8 * delta)
-    const dx = (visitor.x - anchor.x) * blend
-    const dz = (visitor.z - anchor.z) * blend
-    const dy =
-      (groundHeight(visitor.x, visitor.z, visitor.floor) - anchor.y) * blend
+    // Follow the same interpolated position that is rendered for the avatar.
+    const dx = pose.x - anchor.x
+    const dz = pose.z - anchor.z
+    const dy = pose.y - anchor.y
     anchor.y += dy
     anchor.x += dx
     anchor.z += dz
@@ -242,7 +246,7 @@ function VisitorCamera({
 }
 
 /** 셰이더를 미리 컴파일할 때 기다리는 최대 시간(ms). 넘으면 그냥 그리기 시작한다. */
-const WARM_UP_LIMIT = 8000
+const WARM_UP_LIMIT = 2200
 
 /**
  * 장면이 다 준비되면 셰이더를 백그라운드에서 병렬로 컴파일하고(KHR_parallel_shader_compile),
@@ -262,7 +266,10 @@ function ShaderWarmUp({ onReady }: { onReady: () => void }) {
     }
     const limit = window.setTimeout(start, WARM_UP_LIMIT)
     gl.compileAsync(scene, camera).then(start, start)
-    return () => window.clearTimeout(limit)
+    return () => {
+      started = true
+      window.clearTimeout(limit)
+    }
   }, [camera, gl, scene, onReady])
   return null
 }
@@ -380,6 +387,76 @@ function supportsWebGl() {
   }
 }
 
+// World snapshots update interactive objects, but fixed geometry and lighting stay mounted.
+const StaticPlaza = memo(function StaticPlaza() {
+  return (
+    <>
+      <fog attach="fog" args={['#ada3ad', 45, 258]} />
+      <hemisphereLight color="#dde4ff" groundColor="#a7896e" intensity={0.76} />
+      <directionalLight
+        position={[30, 18, -38]}
+        intensity={1.66}
+        color="#ffc28b"
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-43}
+        shadow-camera-right={43}
+        shadow-camera-top={43}
+        shadow-camera-bottom={-43}
+        shadow-normalBias={0.055}
+        shadow-bias={-0.0005}
+      />
+      <directionalLight
+        position={[-9, 10, 26]}
+        color="#ffd4b5"
+        intensity={0.36}
+      />
+      <LightPool />
+      <PooledLight
+        position={[-9, 2.8, 13.2]}
+        color="#ffb46b"
+        intensity={35}
+        distance={13}
+      />
+      <PooledLight
+        position={[10.4, 2.5, 10.6]}
+        color="#ffc07c"
+        intensity={36}
+        distance={13}
+      />
+      <Sky />
+      <GardenTerrain />
+      <EntranceArchitecture />
+      <StreetStalls />
+      <OnsenApproach />
+      <Forecourt />
+      <FestivalRim />
+      <ChochinStrings />
+      <SandoGuardians />
+      <Karesansui />
+      <Ground />
+      <Avenue />
+      <OnsenCompound />
+      <CourtyardLandmarks />
+      <PlazaGarden />
+      <Fuji />
+      <Hills />
+      <Japan />
+      <group position={CHERRY_POSITION}>
+        <group scale={PLAZA_TREE_SCALE / 1.3}>
+          <FlowerBed />
+        </group>
+        <CherryFence />
+        <group scale={PLAZA_TREE_SCALE}>
+          <CherryTree />
+          <CherryPetals />
+        </group>
+      </group>
+      <WaterGarden />
+    </>
+  )
+})
+
 export function PlazaScene({
   onOpenZone,
   onCameraBearing,
@@ -418,6 +495,7 @@ export function PlazaScene({
       window.innerWidth < 680 ? DPR_CEILING.compact : DPR_CEILING.wide,
     ),
   )
+  const ownPose = useRef<Group>(null)
   const visitor = world.players.find((player) => player.id === world.id)
   if (!canRender) {
     return (
@@ -442,50 +520,10 @@ export function PlazaScene({
       <ViewportSettings onDpr={setDpr} />
       <ThrottledShadows />
       <Suspense fallback={null}>
-        <fog attach="fog" args={['#ada3ad', 45, 258]} />
-        <hemisphereLight
-          color="#dde4ff"
-          groundColor="#a7896e"
-          intensity={0.76}
-        />
-        <directionalLight
-          position={[30, 18, -38]}
-          intensity={1.66}
-          color="#ffc28b"
-          castShadow
-          shadow-mapSize={[1024, 1024]}
-          shadow-camera-left={-43}
-          shadow-camera-right={43}
-          shadow-camera-top={43}
-          shadow-camera-bottom={-43}
-          shadow-normalBias={0.055}
-          shadow-bias={-0.0005}
-        />
-        <directionalLight
-          position={[-9, 10, 26]}
-          color="#ffd4b5"
-          intensity={0.36}
-        />
-        <pointLight
-          position={[-9, 2.8, 13.2]}
-          color="#ffb46b"
-          intensity={35}
-          distance={13}
-        />
-        <pointLight
-          position={[10.4, 2.5, 10.6]}
-          color="#ffc07c"
-          intensity={36}
-          distance={13}
-        />
-        <Sky />
+        <StaticPlaza />
         <AfterFirstFrame />
         <ShareMaterials />
         {!drawing && <ShaderWarmUp onReady={startDrawing} />}
-        <GardenTerrain />
-        <EntranceArchitecture />
-        <StreetStalls />
-        <OnsenApproach />
         <BellRing
           signal={bellSignal}
           visitor={visitor}
@@ -520,41 +558,17 @@ export function PlazaScene({
           snack={snack}
           onSnack={setSnack}
         />
-        <Forecourt />
-        <FestivalRim />
-        <ChochinStrings />
-        <Bonfires />
-        <SandoGuardians />
-        <Karesansui />
-        <Ground />
-        <Avenue />
-        <OnsenCompound />
-        <CourtyardLandmarks />
-        <PlazaGarden />
-        <Fuji />
-        <Hills />
-        <Japan />
         <Zones onSelect={onOpenZone} visitor={visitor} />
-        <group position={CHERRY_POSITION}>
-          <group scale={PLAZA_TREE_SCALE / 1.3}>
-            <FlowerBed />
-          </group>
-          <CherryFence />
-          <group scale={PLAZA_TREE_SCALE}>
-            <CherryTree />
-            <CherryPetals />
-          </group>
-        </group>
         <Castle visitor={visitor} />
-        <WaterGarden />
         <PlazaVisitors
           players={world.players}
           ownId={world.id}
+          ownPose={ownPose}
           onMove={world.move}
           snack={snack}
         />
       </Suspense>
-      <VisitorCamera visitor={visitor} onBearing={onCameraBearing} />
+      <VisitorCamera ownPose={ownPose} onBearing={onCameraBearing} />
       <CameraFade visitor={visitor} />
     </Canvas>
   )

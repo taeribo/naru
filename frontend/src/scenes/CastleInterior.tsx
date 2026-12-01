@@ -1,7 +1,6 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { DoubleSide, ExtrudeGeometry, PlaneGeometry, Shape } from 'three'
-import type { BufferGeometry, PointLight } from 'three'
-import { useFrame } from '@react-three/fiber'
+import type { BufferGeometry } from 'three'
 import { block, merge, panel } from './castleBlocks'
 import {
   CASTLE_FLOOR_Y,
@@ -18,6 +17,7 @@ import {
 import type { Segment } from './castleWalls'
 import { PlainWallRun, fitSegments, useCastleMaterials } from './castleWalls'
 import { castleView } from './castleView'
+import { PooledLight } from './lightPool'
 
 /** 천수각 중심을 원점으로 한 로컬 좌표. y는 1층 바닥(기단 윗면)이 0이다. */
 const LX0 = INNER_1F.x0 - CASTLE_TOWER[0]
@@ -352,7 +352,8 @@ function Stairwell({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
     })
     treads.rotateY(Math.PI / 2)
     treads.translate(STAIR_LX0, 0, 0)
-    const wallTop = RISE_TOTAL
+    // 2층 바닥 슬래브(두께 0.3)가 계단 구멍 둘레 옆면을 덮으므로, 벽은 슬래브 밑면까지만 올려 면이 겹치지 않게 한다.
+    const wallTop = RISE_TOTAL - 0.3
     // 남쪽 끝(계단 아래)은 사람이 드나들도록 열어 둔다.
     walls.push(
       block(HALL_X1, LZ0, STAIR_LX0, ENTRY_LZ, 0, wallTop),
@@ -483,16 +484,9 @@ export function CastleInterior() {
   )
 }
 
+const insideHall = () => (castleView.mode === 1 ? 1 : 0)
+
 export function CastleInteriorLights() {
-  const lights = useRef<(PointLight | null)[]>([])
-  useFrame(() => {
-    const on = castleView.mode === 1 ? 1 : 0
-    lights.current.forEach((light, index) => {
-      if (light)
-        light.intensity +=
-          (on * LIGHT_INTENSITY[index] - light.intensity) * 0.12
-    })
-  })
   return (
     <group position={[CASTLE_TOWER[0], CASTLE_FLOOR_Y, CASTLE_TOWER[1]]}>
       {/* 따뜻한 실내 조명(안에 있을 때만 켠다) */}
@@ -501,16 +495,14 @@ export function CastleInteriorLights() {
         [-4, 4.2, 4.5, '#ffd9a0', 22],
         [(HALL_X1 + LX1) / 2, 4.2, 0, '#ffd9a0', 18],
       ].map(([x, y, z, color, distance], index) => (
-        <pointLight
+        <PooledLight
           key={index}
-          ref={(light) => {
-            lights.current[index] = light
-          }}
           position={[x as number, y as number, z as number]}
           color={color as string}
-          intensity={0}
+          intensity={LIGHT_INTENSITY[index]}
           distance={distance as number}
           decay={1.6}
+          gate={insideHall}
         />
       ))}
     </group>

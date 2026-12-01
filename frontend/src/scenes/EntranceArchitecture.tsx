@@ -13,6 +13,7 @@ import { SnowCap } from './SnowCap'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import { Torii } from './Torii'
 import { STAIRS, TORII_Z } from './terrain'
+import { PooledLight } from './lightPool'
 
 type Model = 'shrine-hall' | 'tea-house' | 'stone-lantern' | 'mossy-boulders'
 type Position = [number, number, number]
@@ -219,8 +220,6 @@ const WINTER_BANKS = [
   [8.95, 27.35, 2.5, 0.87, -0.21],
   [-13.4, 24.7, 2.4, 0.8, -0.13],
   [13.5, 24.9, 2.5, 0.75, 0.17],
-  [-11.5, 14.4, 2.1, 1.15, 0.31],
-  [13.7, 12.5, 2.6, 1.12, -0.27],
 ]
 
 function WinterBanks() {
@@ -297,7 +296,6 @@ export function EntranceArchitecture() {
       <PaperLantern position={[16.45, 3.66, TORII_Z + 0.15]} />
       <PaperLantern position={[18.3, 3.66, TORII_Z + 1.03]} />
       <Kadomatsu x={-4.65} z={STAIRS.bottomZ + 0.25} />
-      <Kadomatsu x={4.65} z={STAIRS.bottomZ + 0.25} />
       <FestivalLantern position={[-6.4, 0, 34.4]} />
       <FestivalLantern position={[6.6, 0, 33.8]} />
       <FestivalLantern position={[-5.55, 0, STAIRS.bottomZ - 3.25]} />
@@ -306,13 +304,13 @@ export function EntranceArchitecture() {
       <FestivalLantern position={[12.4, 0, 16.1]} />
       <FestivalLantern position={[-8.4, 0, 3.7]} />
       <FestivalLantern position={[9.8, 0, 1.15]} />
-      <pointLight
+      <PooledLight
         position={[-6.4, 2.25, 34.4]}
         color="#ffbc68"
         intensity={20}
         distance={8}
       />
-      <pointLight
+      <PooledLight
         position={[6.6, 2.25, 33.8]}
         color="#ffb56c"
         intensity={23}
@@ -338,13 +336,13 @@ export function EntranceArchitecture() {
         position={[6.9, 0, STAIRS.bottomZ - 2.5]}
         scale={0.72}
       />
-      <pointLight
+      <PooledLight
         position={[-4.9, 2.0, STAIRS.bottomZ - 1.0]}
         color="#ffbb6c"
         intensity={36}
         distance={10}
       />
-      <pointLight
+      <PooledLight
         position={[4.95, 2.2, STAIRS.bottomZ - 3.2]}
         color="#ffbb6c"
         intensity={39}

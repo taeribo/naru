@@ -495,14 +495,6 @@ export const getCastleWallTexture = once(() =>
     ctx.fillRect(0, 0, size, 26)
     ctx.fillStyle = '#23232c'
     ctx.fillRect(0, size - 38, size, 38)
-    ctx.strokeStyle = '#efebe2'
-    ctx.lineWidth = 2
-    for (let line = 0; line < 16; line += 1) {
-      ctx.beginPath()
-      ctx.moveTo(line * 16, size - 38)
-      ctx.lineTo(line * 16 + 38, size)
-      ctx.stroke()
-    }
     drawCastleWindows(ctx, false)
   }),
 )

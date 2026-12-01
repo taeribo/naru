@@ -150,7 +150,7 @@ export function Karesansui() {
         <boxGeometry args={[WALL_LENGTH, 1.9, 0.55]} />
         <meshStandardMaterial color="#d9d1bf" roughness={1} />
       </mesh>
-      <mesh position={[centerX, 0.22, WALL_Z + 0.01]}>
+      <mesh position={[centerX, 0.22, WALL_Z]}>
         <boxGeometry args={[WALL_LENGTH + 0.02, 0.44, 0.57]} />
         <meshStandardMaterial color="#6f6558" roughness={1} />
       </mesh>

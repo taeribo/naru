@@ -10,8 +10,6 @@ import { STAIRS } from './terrain'
 const GARDEN_GROUPS = [
   [-8.6, STAIRS.bottomZ + 6.6],
   [8.6, STAIRS.bottomZ + 6.6],
-  [-10.1, 20.8],
-  [10.8, 19.5],
 ] as const
 
 function buildGarden() {

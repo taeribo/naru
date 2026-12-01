@@ -14,6 +14,7 @@ import { SnowCap } from './SnowCap'
 import { SteamPlume } from './SteamPlume'
 import { roofGeometry } from './shapes'
 import { projectSurfaceUvs, useSurface } from './surfaces'
+import { PooledLight } from './lightPool'
 
 const PLASTER = '#eee5d1'
 
@@ -371,19 +372,19 @@ export function OnsenHouse() {
         seed={13}
       />
 
-      <pointLight
+      <PooledLight
         position={[0, 3.4, 7.4]}
         color="#ffb766"
         intensity={24}
         distance={13}
       />
-      <pointLight
+      <PooledLight
         position={[-9, 3.2, 6.2]}
         color="#ffb766"
         intensity={14}
         distance={9}
       />
-      <pointLight
+      <PooledLight
         position={[9, 3.2, 6.2]}
         color="#ffb766"
         intensity={14}

@@ -2,7 +2,7 @@ import { CHERRY_POSITION, ZONES } from './terrain'
 
 /**
  * 광장 안쪽 회유 정원의 배치(순수 데이터). 도리이(z 26.5)에서 북쪽 온천 달걀 우물(-1.5, -31)까지
- * 완만한 S자로 이어지는 참배로, 벚나무를 입구에서 가리는 소나무 차폐 식재, 데미즈야와 호코라 배치.
+ * 완만한 S자로 이어지는 참배로, 데미즈야와 호코라 배치.
  * 걷는 구역은 광장 전체라 서버와 맞출 값은 없다. 길은 보이는 석판이고 막힘은 걷기 지도(walkable.png)가 정한다.
  */
 export type Point = [number, number]
@@ -40,7 +40,7 @@ export const BRANCH_PATHS: { points: Point[]; width: number }[] = [
       [-1.6, -12],
       [-9, -11],
       [-17, -8],
-      [-22.4, -1.5],
+      [-25, -1.5],
       [ZONES.fortune[0] + 0.4, ZONES.fortune[1] - 4],
     ],
     width: 3.25,
@@ -57,12 +57,6 @@ export const BRANCH_PATHS: { points: Point[]; width: number }[] = [
 
 /** 소나무 [x, z, 크기]. GardenPines와 같은 배치 단위다. */
 export type PineSpot = [x: number, z: number, scale: number]
-
-/** 도리이에서 벚나무가 한눈에 보이지 않게 가리는 군식. 벚나무 수관 아래로 파고들던 세 그루는 뺐다. */
-export const SCREEN_PINES: PineSpot[] = [
-  [-4.6, 13.6, 1.15],
-  [-14.4, 14.4, 1.0],
-]
 
 /** 호코라 자리(서쪽 끝)와 둘러싼 소나무. 동쪽 자리는 온천 달걀 찻집이 쓴다. yaw는 광장 안쪽을 바라보게 한다. */
 export interface Hokora {
@@ -106,7 +100,6 @@ export const COURT_LANTERNS = [
 
 /** 정원석 군: 길 안쪽 굽이마다 크고 작은 돌 세 개와 관목을 모아 둔다(참배로·곁길과 겹치지 않는 자리). */
 export const ROCK_GROUPS: Point[] = [
-  [8.8, 16],
   [-3.6, -4],
   [4.6, -12],
   [3.8, -22],
@@ -155,14 +148,6 @@ export function insidePond(x: number, z: number, margin = 0) {
     return Math.hypot(x - (ax + dx * t), z - (az + dz * t)) < margin
   })
 }
-
-/** 가장자리 벚나무(가벼운 수관). 큰 벚나무 신목보다 작고 꽃이 적다. */
-export const EDGE_CHERRIES: { x: number; z: number; scale: number }[] = [
-  { x: -30, z: -4, scale: 0.7 },
-  { x: 36, z: -2, scale: 0.75 },
-  { x: 12, z: -24, scale: 0.7 },
-]
-export const EDGE_CHERRY_FLOWERS = 5000
 
 /** 도리이 바로 안쪽에서 길을 지키는 코마이누 한 쌍. 정면(+z)이 스폰 쪽을 보고 길 안쪽으로 살짝 튼다. */
 export interface KomainuSpot {
@@ -216,10 +201,9 @@ export const SANDO_LANTERNS: { x: number; z: number; yaw: number }[] = [
   })
   .filter(
     ({ x, z }) =>
-      ![
-        ...SCREEN_PINES.map(([px, pz]): Point => [px, pz]),
-        ...ROCK_GROUPS,
-      ].some(([ox, oz]) => Math.hypot(x - ox, z - oz) < LANTERN_CLEARANCE),
+      !ROCK_GROUPS.some(
+        ([ox, oz]) => Math.hypot(x - ox, z - oz) < LANTERN_CLEARANCE,
+      ),
   )
 const SANDO_LANTERN_BLOCK_RADIUS = 0.7
 

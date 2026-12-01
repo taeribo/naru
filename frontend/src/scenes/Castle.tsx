@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Ref } from 'react'
-import { BoxGeometry, DoubleSide, MeshStandardMaterial } from 'three'
+import { BackSide, BoxGeometry, DoubleSide, MeshStandardMaterial } from 'three'
 import type { BufferGeometry, Group, Mesh } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { CastleApproach } from './CastleApproach'
@@ -49,6 +49,7 @@ const STONE_BASE = CASTLE_FLOOR_Y / CASTLE_SCALE
 
 /** 이 거리 안에 있을 때만 1층 실내를 그린다(m). */
 const INTERIOR_DRAW_RANGE = 75
+const INTERIOR_PREPARE_RANGE = 95
 
 const [TX, TZ] = CASTLE_TOWER
 
@@ -163,9 +164,11 @@ function upperFacade() {
 
 function upperCorners() {
   const box = CASTLE_TIER_BOXES[1]
-  const s = 0.3
+  const s = WALL_2F
+  // Project the trim past the wall planes so their faces do not coincide.
+  const trim = 0.02
   const post = (x: number, z: number) => {
-    const geometry = new BoxGeometry(s, box.y1 - box.y0, s)
+    const geometry = new BoxGeometry(s + trim, box.y1 - box.y0 + trim, s + trim)
     geometry.translate(x, (box.y0 + box.y1) / 2, z)
     return geometry
   }
@@ -247,14 +250,19 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
   const corners1 = useMemo(upperCorners, [])
   const roofs = useMemo(
     () =>
-      CASTLE_TIER_BOXES.map((box) =>
-        roofGeometry(
+      CASTLE_TIER_BOXES.map((box) => {
+        const roof = roofGeometry(
           box.roofHalfWidth / CASTLE_SCALE,
           box.roofHalfDepth / CASTLE_SCALE,
           3.2,
           0.9,
-        ),
-      ),
+        )
+        // The top and underside render opposite faces of the same roof.
+        const count = roof.getIndex()!.count
+        roof.addGroup(0, count, 0)
+        roof.addGroup(0, count, 1)
+        return roof
+      }),
     [],
   )
 
@@ -263,6 +271,14 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
   const facade = useRef<Mesh>(null)
   const crown = useRef<Group>(null)
   const interior = useRef<Group>(null)
+  const nearInterior =
+    visitor !== undefined &&
+    Math.hypot(visitor.x - CASTLE_POSITION[0], visitor.z - CASTLE_POSITION[1]) <
+      INTERIOR_PREPARE_RANGE
+  const [interiorPrepared, setInteriorPrepared] = useState(false)
+  useEffect(() => {
+    if (nearInterior) setInteriorPrepared(true)
+  }, [nearInterior])
   const visitorRef = useRef(visitor)
   visitorRef.current = visitor
 
@@ -296,7 +312,7 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
       {...roofSurface}
       color={ROOF_TINT}
       roughness={0.7}
-      side={DoubleSide}
+      attach="material-0"
     />
   )
   const beam = (box: TierBox) => (
@@ -328,6 +344,13 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
       scale={CASTLE_SCALE}
     >
       {roofMaterial}
+      <meshStandardMaterial
+        attach="material-1"
+        side={BackSide}
+        color="#38281f"
+        roughness={1}
+        envMapIntensity={0.25}
+      />
     </mesh>
   )
   const topY = CASTLE_TOP_Y
@@ -357,9 +380,11 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
         {roofAt(t0, 0)}
         {beam(t0)}
       </group>
-      <group ref={interior}>
-        <CastleInterior />
-      </group>
+      {(interiorPrepared || nearInterior) && (
+        <group ref={interior}>
+          <CastleInterior />
+        </group>
+      )}
       {/* 현관 위 편액 */}
       <mesh position={[TX, t0.y0 + DOOR_HEIGHT + 1.15, t0.z1 + 0.04]}>
         <boxGeometry args={[5.2, 1.6, 0.12]} />
@@ -374,13 +399,18 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
         <mesh
           key={side}
           position={[
-            TX + side * (DOOR_WIDTH / 2 + 0.11),
+            TX + side * (DOOR_WIDTH / 2 + 0.105),
             t0.y0 + DOOR_HEIGHT / 2,
             t0.z1 - WALL_1F / 2,
           ]}
         >
-          <boxGeometry args={[0.22, DOOR_HEIGHT, WALL_1F + 0.1]} />
-          <meshStandardMaterial color="#8a4a30" roughness={0.85} />
+          {/* The inner jamb projects past the masonry reveal to avoid coincident faces. */}
+          <boxGeometry args={[0.23, DOOR_HEIGHT, WALL_1F + 0.1]} />
+          <meshStandardMaterial
+            color="#8a4a30"
+            roughness={1}
+            envMapIntensity={0.2}
+          />
         </mesh>
       ))}
 
