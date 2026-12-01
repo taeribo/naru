@@ -21,6 +21,7 @@ import {
   AREAS_1F,
   AREAS_2F,
   CASTLE_FLOOR_Y,
+  CASTLE_PLAZA_OBSTACLE,
   CASTLE_UPPER_Y,
   DOOR_AREA,
   FORECOURT,
@@ -36,7 +37,7 @@ import { WATER_GARDEN_AREAS, gardenHeight } from './waterGardenLayout'
 export type { Rect }
 
 /** 광장 북쪽 변 왼쪽(11시 쪽) 틈에서 곧게 올라 성 앞마당 단(APRON)에 닿는 참배길(폭 8). */
-export const AVENUE: Rect[] = [[-52, -44, APRON[3], -38]]
+export const AVENUE: Rect[] = [OUTER_STAIRS.rect]
 
 /**
  * 온천 테라스: 광장 동쪽 바깥에 ONSEN_HEIGHT만큼 돋운 판. 광장 동쪽 변에서 돌계단(ONSEN_STAIRS)으로
@@ -63,7 +64,7 @@ const ONSEN_YARD: Rect = [60, 75, -27, -3]
 export const ONSEN_SITE: Rect = [ONSEN_STAIRS.x0, 92, -40, -2]
 
 /** 성은 광장 북서쪽에 높은 기단 위로 선다. 지형이 평평하게 유지되는 구역: 광장, 참배길, 성·온천 부지. */
-export const CASTLE_SITE: Rect = [-75, -21, -103, -50]
+export const CASTLE_SITE: Rect = [-75, -21, -89, -36]
 const FLAT_AREAS: Rect[] = [
   [WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ],
   ...AVENUE,
@@ -127,6 +128,8 @@ export function isWalkable(
 ) {
   if (floors && inRect(x, z, floors.stair)) return true
   if (floor > 0) return !!floors?.upperAreas.some((area) => inRect(x, z, area))
+  if (inRect(x, z, CASTLE_PLAZA_OBSTACLE))
+    return inRect(x, z, OUTER_STAIRS.rect) || inRect(x, z, APRON)
   return WALKABLE_AREAS.some((area) => inRect(x, z, area))
 }
 

@@ -135,16 +135,7 @@ function lay({ from, to, inward, yaw, seed, kindOffset }: Line) {
   }
 }
 
-// 북쪽 변: 왼쪽 끝(x −52~−44)은 성으로 가는 참배길 입구라 비우고, 본전 앞 중앙(x −16~16)도 비운다.
-lay({
-  from: [-40, minZ + INSET],
-  to: [-17.5, minZ + INSET],
-  inward: [0, 1],
-  yaw: 0,
-  seed: 11,
-  kindOffset: 0,
-})
-// 서쪽 변: 북쪽 모서리 아래부터 스폰 옆까지.
+// 새 성 계단 앞의 북서쪽 노점과 서쪽 줄의 앞부분을 비운다.
 lay({
   from: [minX + INSET, minZ + 8],
   to: [minX + INSET, 41],
@@ -153,6 +144,16 @@ lay({
   seed: 23,
   kindOffset: 3,
 })
+// 서쪽 줄의 남은 가게와 초롱은 기존 좌표를 유지한다.
+for (let index = RIM_SHOPS.length - 1; index >= 0; index -= 1) {
+  if (RIM_SHOPS[index].z < -17) {
+    RIM_SHOPS.splice(index, 1)
+    RIM_STRINGS.splice(index, 1)
+  }
+}
+for (let index = RIM_SEPARATORS.length - 1; index >= 0; index -= 1) {
+  if (RIM_SEPARATORS[index].z < -17) RIM_SEPARATORS.splice(index, 1)
+}
 // 동쪽 변: 온천 테라스 계단 앞(z −40~−2)을 비우고 그 남쪽에서 스폰 옆까지.
 lay({
   from: [maxX - INSET, 4],

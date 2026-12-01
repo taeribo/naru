@@ -5,14 +5,21 @@
  */
 export type Rect = readonly [number, number, number, number]
 
+/** 약수문 중심을 기존 바깥 계단의 첫 단(z -38.1)에 맞춘다. */
+const CASTLE_FORWARD_Z = 14
+const castleZ = (z: number) => z + CASTLE_FORWARD_Z
+
 /** 기단과 천수각 그룹의 스케일(원래 모델 단위 → m). */
 export const CASTLE_SCALE = 0.88
-/** 기단 중심. 아래 앞면이 참배길 끝(z −50)에 닿는다. 기단은 기존 참배길에 연결된다. */
-export const CASTLE_BASE_CENTER: readonly [number, number] = [-48, -75.5]
+/** 기단 중심. 앞쪽 약수문과 참배 계단을 포함해 전진한 위치. */
+export const CASTLE_BASE_CENTER: readonly [number, number] = [
+  -48,
+  castleZ(-75.5),
+]
 /** 기단 윗면 높이 = 성 1층 바닥 높이. */
 export const CASTLE_FLOOR_Y = 5
 /** 천수각 중심. 앞마당 공간을 위해 기단 중심에서 4.4m 뒤로 물렸다. */
-export const CASTLE_TOWER: readonly [number, number] = [-48, -79.9]
+export const CASTLE_TOWER: readonly [number, number] = [-48, castleZ(-79.9)]
 
 /** 층 한 칸의 원래 모델 치수(폭은 기존보다 20% 넓고, 네 단의 합계 높이는 약 2.71m 높다). 층 사이에 EAVE_GAP의 처마가 낀다. */
 const RAW_TIERS = [
@@ -113,23 +120,30 @@ export const DOOR_HEIGHT = 4.2
 /* ------------------------- 바깥: 계단, 문, 앞마당 ------------------------- */
 
 /** 기단 앞으로 내민 앞마당 단의 정면 z. 계단은 여기서 시작해 광장 쪽으로 내려간다. */
-export const APRON_FRONT_Z = -50
+export const APRON_FRONT_Z = castleZ(-50)
 
-/** 참배길 돌계단: 앞마당 단 앞면(z −50)에서 광장 북쪽 변(z −38)까지 30단. */
+/** 참배길 돌계단: 앞마당 단에서 광장 쪽으로 내려오는 30단. */
 export const OUTER_STAIRS = {
-  rect: [-52, -44, APRON_FRONT_Z, -38.1] as Rect,
+  rect: [-52, -44, APRON_FRONT_Z, castleZ(-38.1)] as Rect,
   steps: 30,
   rise: CASTLE_FLOOR_Y / 30,
 }
 /** 기단 윗면 앞마당(걸을 수 있는 구역). 계단 끝에서 천수각 현관 앞까지. */
-export const FORECOURT: Rect = [BASE_TOP.x0, BASE_TOP.x1, t1.z1, -56.2]
+export const FORECOURT: Rect = [BASE_TOP.x0, BASE_TOP.x1, t1.z1, castleZ(-56.2)]
 /** 기단 앞면에서 계단 쪽으로 내민 석단. 약수문과 계단 시작점이 이 위에 있다. */
-export const APRON: Rect = [-57, -39, -56.2, APRON_FRONT_Z]
+export const APRON: Rect = [-57, -39, castleZ(-56.2), APRON_FRONT_Z]
+/** 광장 안에서 높은 석단과 계단 날개벽이 차지하는 영역. */
+export const CASTLE_PLAZA_OBSTACLE: Rect = [
+  APRON[0],
+  APRON[1],
+  -38,
+  OUTER_STAIRS.rect[3],
+]
 /** 약수문: 기둥 네 개, 박공 지붕. 앞마당 단의 앞쪽에 서서 계단 시작점을 이룬다. */
 export const GATE = {
   x: -48,
-  z0: -53.2,
-  z1: -51,
+  z0: castleZ(-53.2),
+  z1: castleZ(-51),
   halfWidth: 6.5,
   height: 10,
 }
@@ -141,7 +155,10 @@ export const GATE = {
  * 칸막이 벽으로 대청과 나뉘며, 1층에서는 남쪽 끝으로 진입한다.
  */
 export const STAIR_X: readonly [number, number] = [-38.6, -35.2]
-export const STAIR_Z: readonly [number, number] = [-85.7, -72.2]
+export const STAIR_Z: readonly [number, number] = [
+  castleZ(-85.7),
+  castleZ(-72.2),
+]
 export const INNER_STAIR: Rect = [
   STAIR_X[0],
   STAIR_X[1],
@@ -164,7 +181,7 @@ export const INNER_STAIR_STEPS = 33
 /** 칸막이 벽(계단통 서쪽 벽)의 방 쪽 면. 방(일지간·이지간·삼지간)의 동쪽 끝이다. */
 export const HALL_X1 = STAIR_X[0] - 0.6
 /** 계단통 서쪽 벽이 시작하는 z. 이 남쪽은 입구로 열려 있다. */
-export const STAIR_ENTRY_Z = -73.6
+export const STAIR_ENTRY_Z = castleZ(-73.6)
 
 export const DOOR_AREA: Rect = [
   CASTLE_TOWER[0] - DOOR_WIDTH / 2,
@@ -179,6 +196,16 @@ export const AREAS_1F: Rect[] = [
   [HALL_X1, STAIR_X[1], STAIR_ENTRY_Z, INNER_1F.z1],
   [STAIR_X[1], INNER_1F.x1, STAIR_Z[1], INNER_1F.z1],
 ]
+
+export const CASTLE_GROUND_AREAS = [
+  OUTER_STAIRS.rect,
+  APRON,
+  FORECOURT,
+  DOOR_AREA,
+  INNER_STAIR,
+  ...AREAS_1F,
+]
+export const CASTLE_ENTRY_Z = OUTER_STAIRS.rect[3]
 
 /** 2층 남쪽·동쪽 회랑의 반 폭(성 중심 기준)과 남쪽 회랑 깊이. */
 export const BALCONY_X = 15.2

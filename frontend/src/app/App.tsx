@@ -14,7 +14,12 @@ import {
   loadWalkableMap,
   planRoute,
 } from '../scenes/navigation'
-import { MAP_BOUNDS, ONSEN_ENTRY_APPROACH } from '../scenes/terrain'
+import {
+  CASTLE_FLOORS,
+  MAP_BOUNDS,
+  ONSEN_ENTRY_APPROACH,
+  inRect,
+} from '../scenes/terrain'
 import { ZONE_LABELS } from '../scenes/Zones'
 import type { ZoneId } from '../scenes/Zones'
 import { loadBrushFont } from '../features/brushFont'
@@ -62,7 +67,11 @@ export function App() {
       sendMove(x, z)
       return
     }
-    const points = planRoute(ownPlayer, { x, z }, exact)
+    const planned = planRoute(ownPlayer, { x, z }, exact)
+    const points = planned.filter((point, index) => {
+      const previous = planned[index - 1] ?? ownPlayer
+      return Math.hypot(previous.x - point.x, previous.z - point.z) > 0.01
+    })
     const first = points.shift()
     route.current = points
     if (first) sendMove(first.x, first.z)
@@ -73,7 +82,12 @@ export function App() {
     const next = route.current[0]
     const current = heading.current
     if (!ownPlayer || !current || !next) return
-    if (Math.hypot(ownPlayer.x - current.x, ownPlayer.z - current.z) > 0.3)
+    const castle = CASTLE_FLOORS
+    const onStair = castle && inRect(current.x, current.z, castle.stair)
+    if (
+      Math.hypot(ownPlayer.x - current.x, ownPlayer.z - current.z) >
+      (onStair ? 0.05 : 0.3)
+    )
       return
     route.current = route.current.slice(1)
     sendMove(next.x, next.z)

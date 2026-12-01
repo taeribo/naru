@@ -154,7 +154,7 @@ class WorldRoomsTest {
         WorldRooms.Player last = null;
         long tick = 1;
         // The avenue leaves the plaza at its north-west corner and climbs to the apron and the forecourt.
-        for (double[] stop : new double[][] {{-48, -38}, {-48, -45}, {-48, -50.5}, {-48, -53}, {-48, -60}}) {
+        for (double[] stop : new double[][] {{-48, -24}, {-48, -31}, {-48, -36.5}, {-48, -39}, {-48, -46}}) {
             world.move("visitor", stop[0], stop[1]);
             for (int step = 0; step < 600; step++, tick++) {
                 var update = world.tick(now + tick * 100L);
@@ -166,9 +166,9 @@ class WorldRoomsTest {
         world.move("visitor", -72, -60);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
         // The apron in front of the base is only 18m wide; beside it the base slope is not walkable.
-        world.move("visitor", -58.5, -53);
+        world.move("visitor", -58.5, -39);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
-        world.move("visitor", -38, -45);
+        world.move("visitor", -55, -29);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
         world.move("visitor", -48, -100);
         assertThat(world.tick(now + tick * 100L)).isEmpty();
@@ -183,8 +183,8 @@ class WorldRoomsTest {
         WorldRooms.Player last = null;
 
         double[][] route = {
-            {-48, -38}, {-48, -53}, {-48, -60}, {-48, -66}, {-48, -70.5},
-            {-37, -70.5}, {-37, -72.5},
+            {-48, -24}, {-48, -39}, {-48, -46}, {-48, -52}, {-48, -56.5},
+            {-37, -56.5}, {-37, -58.5},
         };
         for (double[] stop : route) {
             world.move("visitor", stop[0], stop[1]);
@@ -196,10 +196,10 @@ class WorldRoomsTest {
         }
 
         // The stairwell wall closes the stair off from the hall except at its foot just right of the entrance.
-        world.move("visitor", -39.0, -80);
+        world.move("visitor", -39.0, -66);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
 
-        world.move("visitor", -37, -85.4);
+        world.move("visitor", -37, -71.4);
         for (int step = 0; step < 600 && last.floor() == 0; step++, tick++) {
             var update = world.tick(now + tick * 100L);
             if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
@@ -207,7 +207,7 @@ class WorldRoomsTest {
         assertThat(last.floor()).isEqualTo(1);
 
         for (double[] stop : new double[][] {
-                {-34, last.z()}, {-34, -80}, {-34, -70}, {-50, -70}, {-50, -80},
+                {-34, last.z()}, {-34, -66}, {-34, -56}, {-50, -56}, {-50, -66},
         }) {
             world.move("visitor", stop[0], stop[1]);
             for (int step = 0; step < 600; step++, tick++) {
@@ -218,7 +218,7 @@ class WorldRoomsTest {
         }
 
         // The balcony ends at its rail.
-        world.move("visitor", -50, -67);
+        world.move("visitor", -50, -53);
         assertThat(world.tick(now + tick * 100L)).isEmpty();
     }
 

@@ -114,3 +114,13 @@ node scripts/world-load.mjs
 스크립트는 단계마다 임의의 루프백 포트에 Spring Boot를 띄웁니다. 10개 공간을 허용하고 60명, 150명, 300명을 차례로 접속시킵니다. 각 단계에서 20초 동안 접속자당 초당 최대 두 번의 이동 요청을 보내고, 마지막 단계에서는 301번째 접속자의 대기 순번도 확인합니다. 단계가 끝나면 해당 테스트 서버를 종료합니다.
 
 출력의 `joinMs`는 WebSocket 생성부터 입장 응답까지입니다. `movementPeerMs`는 이동 요청 전송부터 같은 공간의 다른 접속자가 캐릭터 위치 변화를 처음 관측할 때까지입니다. CPU는 논리 코어 하나를 100%로 환산한 JVM 평균 사용률이고 RSS는 1초 간격으로 표본을 뽑은 JVM 최대 상주 메모리입니다. 이 테스트는 로컬 WebSocket과 서버의 공간 관리 경로를 측정합니다. 실제 기기 렌더링, MySQL, 프록시, 외부 네트워크, 장시간 운영 성능은 각각 별도 검증이 필요합니다.
+
+### 서버 배포용 Compose
+
+저장소 루트의 `compose.production.yaml`은 운영용 독립 구성입니다. 프론트엔드 빌드 결과는 Caddy가 제공하며 REST API와 두 WebSocket 경로는 같은 주소에서 Spring Boot로 전달합니다. 백엔드와 MySQL은 Docker 내부 네트워크에서 연결합니다.
+
+1. Git에서 제외되는 `.env.production`에 `NARU_SITE_ADDRESS`, `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `NARU_FORTUNE_KEY_V1`을 설정합니다. DB 암호는 각각 다른 값을 사용하고, 운세 키는 `openssl rand -hex 32`로 생성해 백엔드 재시작 후에도 유지합니다.
+2. 실제 도메인을 쓸 때는 사이트 주소에 도메인만 입력하고 `NARU_BIND_ADDRESS=0.0.0.0`으로 설정합니다. DNS를 서버에 연결하고 Caddy가 사용하는 TCP 80·443 포트를 허용합니다. 로컬 검증에서는 `NARU_SITE_ADDRESS=http://localhost`와 `NARU_HTTP_PORT=8088`, `NARU_HTTPS_PORT=8443`을 사용합니다.
+3. `docker compose --env-file .env.production -f compose.production.yaml up -d mysql`로 DB를 준비합니다. 신규 환경에서는 적용이 승인된 빈 DB에 [소원 저장 스키마](../backend/db/migrations/V001__lantern_persistence.sql)를 먼저 적용합니다. 이 구성은 SQL을 자동 실행하지 않습니다.
+4. `docker compose --env-file .env.production -f compose.production.yaml up -d --build --wait`를 실행합니다. 팀원용 주소에서 화면, 운세, 소원패 저장과 다른 브라우저의 실시간 갱신, 같은 공간의 이동을 확인합니다. `/api/health`의 응답은 API 프로세스 상태 확인에 사용합니다.
+5. 공개 전에 MySQL 백업을 서버 밖에 보관하고 복원을 검증합니다. 첫 검증은 기본 2개 공간에서 진행하며, 실제 동시접속 상한은 HTTPS·WSS 경로를 쓴 별도 부하 측정으로 결정합니다.
