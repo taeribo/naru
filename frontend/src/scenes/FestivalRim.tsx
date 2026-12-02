@@ -9,6 +9,7 @@ import {
 import type { InstancedMesh } from 'three'
 import { Architecture } from './EntranceArchitecture'
 import { RIM_SEPARATORS, RIM_SHOPS, RIM_STRINGS } from './festivalLayout'
+import type { RimShop, RimString } from './festivalLayout'
 import { Nobori } from './Japan'
 import { Shop } from './StreetStalls'
 import { PooledLight } from './lightPool'
@@ -16,13 +17,19 @@ import { PooledLight } from './lightPool'
 const UP = new Vector3(0, 1, 0)
 
 /** 가게 앞 처마를 따라 건 황금빛 초롱 줄: 줄은 한 번에, 초롱은 밝기별로 두 덩어리로 그린다. */
-function LanternStrings() {
+export function LanternStrings({
+  shops,
+  strings,
+}: {
+  shops: RimShop[]
+  strings: RimString[]
+}) {
   const { rope, bright, dim } = useMemo(() => {
     const positions: number[] = []
     const brightPoints: Vector3[] = []
     const dimPoints: Vector3[] = []
-    RIM_STRINGS.forEach(({ points }, shopIndex) => {
-      const target = RIM_SHOPS[shopIndex].glow ? brightPoints : dimPoints
+    strings.forEach(({ points }, shopIndex) => {
+      const target = shops[shopIndex].glow ? brightPoints : dimPoints
       points.forEach((point, index) => {
         if (index > 0) {
           const previous = points[index - 1]
@@ -36,7 +43,7 @@ function LanternStrings() {
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
     return { rope: geometry, bright: brightPoints, dim: dimPoints }
-  }, [])
+  }, [shops, strings])
 
   const place = (points: Vector3[]) => (mesh: InstancedMesh) => {
     const matrix = new Matrix4()
@@ -141,7 +148,7 @@ export function FestivalRim() {
           <Shop kind={kind} shadow={false} />
         </group>
       ))}
-      <LanternStrings />
+      <LanternStrings shops={RIM_SHOPS} strings={RIM_STRINGS} />
       <Separators />
       {lights.map(({ x, z, yaw }, index) => (
         <PooledLight

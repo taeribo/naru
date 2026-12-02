@@ -14,7 +14,7 @@ import type { InstancedMesh } from 'three'
  * (기둥 좌표를 바꾸면 이 값도 맞춘다). 줄은 선 하나, 등은 색별 인스턴스 메시 둘과 꼭지 하나로 그리고
  * 실제 광원은 쓰지 않는다(주변은 기존 석등 불빛이 밝힌다).
  */
-interface Span {
+export interface Span {
   from: [number, number]
   to: [number, number]
   /** 줄 한가운데가 양끝보다 처지는 깊이(m). */
@@ -43,12 +43,12 @@ function pointOn({ from, to, sag }: Span, u: number): Vector3 {
   )
 }
 
-function build() {
+function build(spans: Span[]) {
   const rope: number[] = []
   const red: Vector3[] = []
   const cream: Vector3[] = []
   const caps: Vector3[] = []
-  SPANS.forEach((span, spanIndex) => {
+  spans.forEach((span, spanIndex) => {
     for (let step = 0; step < SEGMENTS; step++) {
       rope.push(
         ...pointOn(span, step / SEGMENTS).toArray(),
@@ -88,7 +88,12 @@ function place(points: Vector3[], scale: Vector3) {
 }
 
 export function ChochinStrings() {
-  const { geometry, red, cream, caps } = useMemo(build, [])
+  return <LanternSpans spans={SPANS} />
+}
+
+/** 두 기둥 사이에 건 초롱 줄들. */
+export function LanternSpans({ spans }: { spans: Span[] }) {
+  const { geometry, red, cream, caps } = useMemo(() => build(spans), [spans])
   const capGeometry = useMemo(
     () => new CylinderGeometry(0.15, 0.15, 0.06, 8),
     [],

@@ -23,6 +23,7 @@ import {
   ONSEN_SITE,
   FRONT_WALL_Z,
   ZONES,
+  distanceBeyondFlat,
   elevation,
   inRect,
 } from './terrain'
@@ -92,7 +93,22 @@ function terrainGeometry() {
       0.6 * Math.sin(x * 0.27 + z * 0.14) + 0.4 * Math.cos(z * 0.43 - x * 0.28),
     )
     color.lerp(frost, shoulder * patch * 0.63)
-    const snowAmount = bankSnow(x, z)
+    // 광장 바깥 땅은 멀어질수록 눈이 덮이되, 흙과 이끼가 군데군데 비친다(검은 빈 땅으로 보이지 않게).
+    const away = Math.min(
+      1,
+      Math.max(0, (distanceBeyondFlat(x, z) - 0.5) / 5.5),
+    )
+    const outerPatch =
+      0.62 +
+      0.38 *
+        (0.5 +
+          0.5 *
+            Math.sin(x * 0.21 + Math.cos(z * 0.17) * 2.1) *
+            Math.cos(z * 0.13 - x * 0.09))
+    const snowAmount = Math.max(
+      bankSnow(x, z),
+      away * away * (3 - 2 * away) * outerPatch * 0.92,
+    )
     color.lerp(snow, snowAmount * 0.9)
     cover[index] = snowAmount
     // 강바닥: 얕은 곳은 밝은 자갈, 깊어질수록 젖은 어두운 돌바닥.
@@ -113,8 +129,9 @@ const GARDEN_TREE_GROUPS: [number, number, number][] = [
   [15.8, 32, 0.71],
   [-16.5, 41, 0.67],
   [17, 39, 0.82],
+  // (-17, 19)의 군식은 서쪽 가로 골목이, (16.8, 19)의 군식은 동쪽 가로 골목(요코초)이 지나가 뺐다.
   // 체험 건물 뒤쪽 배경 군식: 지붕과 겹치지 않게 건물 뒤로 물렸다.
-  [ZONES.wish[0] - 9.5, ZONES.wish[1] - 4, 0.86],
+  [ZONES.wish[0] - 12, ZONES.wish[1] - 9, 0.86],
   [ZONES.bell[0] + 9.5, ZONES.bell[1] + 3.5, 0.79],
 ]
 
@@ -145,6 +162,26 @@ const BACKGROUND_GROVES: [number, number, number][] = [
   [-20.6, -70.3, 1.32],
 ]
 
+// 스폰 뒤(남쪽) 설원: 입구 길(|x| < 14)을 비우고 소나무 군집으로 광장 밖을 채운다.
+const SOUTH_GROVES: [number, number, number][] = [
+  [-22, 58, 1.2],
+  [-34, 64, 1.35],
+  [-46, 56, 1.15],
+  [-58, 68, 1.4],
+  [-18, 76, 1.45],
+  [-38, 84, 1.3],
+  [-62, 90, 1.5],
+  [22, 60, 1.25],
+  [35, 66, 1.4],
+  [47, 57, 1.15],
+  [60, 70, 1.4],
+  [19, 79, 1.45],
+  [40, 88, 1.3],
+  [64, 94, 1.5],
+  [-4, 96, 1.5],
+  [8, 104, 1.45],
+]
+
 // 테두리 노점 거리 군집 사이의 소나무: 가게 뒤쪽 숲과 이어진다.
 const RIM_TREES = RIM_SEPARATORS.filter(({ type }) => type === 'tree').map(
   ({ x, z }): [number, number, number] => [x, z, 0.92],
@@ -153,6 +190,7 @@ const RIM_TREES = RIM_SEPARATORS.filter(({ type }) => type === 'tree').map(
 const TREES = [
   ...GARDEN_TREE_GROUPS,
   ...BACKGROUND_GROVES,
+  ...SOUTH_GROVES,
   ...RIM_TREES,
   // 개울 북쪽·동쪽 둑 바깥: 물이 좁아져 비는 땅을 소나무 군집으로 메운다.
   ...STREAM_TREES,

@@ -8,6 +8,8 @@ import {
 } from './castleLayout'
 import { insideKaresansui } from './karesansuiLayout'
 import { onsenOpen } from './onsenEntry'
+import { insideLaneShop } from './laneLayout'
+import { insidePagoda } from './pagodaLayout'
 import { insidePond, insideSandoProp } from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
 import {
@@ -178,6 +180,8 @@ export function loadWalkableMap() {
           (!inCastleApproach && (hit || cherry < CHERRY_BED_RADIUS)) ||
           insidePond(center.x, center.z) ||
           insideSandoProp(center.x, center.z) ||
+          insideLaneShop(center.x, center.z) ||
+          insidePagoda(center.x, center.z) ||
           insideKaresansui(center.x, center.z)
         )
           solid[row * COLUMNS + column] = 1

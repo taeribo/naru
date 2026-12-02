@@ -79,10 +79,11 @@ const PLACES: Place[] = [
     name: '소원패',
     sub: '에마당',
     photo: 'wish',
-    x: -31,
-    z: -17,
+    x: ZONES.wish[0],
+    z: ZONES.wish[1],
     r: 5,
-    walkTo: { x: -27.4, z: -14.3 },
+    // 에마당 앞(WISH_YAW 방향 앞쪽 약 5.8m).
+    walkTo: { x: ZONES.wish[0] + 3.9, z: ZONES.wish[1] - 4.3 },
   },
   {
     name: '종울리기',

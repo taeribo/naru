@@ -13,8 +13,8 @@ export const PODIUM_TOP = 0.205
 /** 종루: 앞(당목 줄 쪽)이 곁길에서 오는 남서쪽을 본다. */
 export const BELL_YAW = -0.8
 export const BELL_SCALE = 1.4
-/** 에마당: 앞이 곁길에서 오는 동남쪽을 본다. */
-export const WISH_YAW = 0.93
+/** 에마당: 벚나무 마당 서쪽에 서서 앞이 운세 곁길에서 오는 북동쪽을 본다. */
+export const WISH_YAW = 2.4
 export const WISH_SCALE = 1.35
 /** 운세 수여소: 참배로 곁길과 벚나무 마당을 바라본다. */
 export const FORTUNE_YAW = 2.4
