@@ -11,6 +11,7 @@ import {
 } from './hallLayout'
 import { ZONES } from './terrain'
 import { DRAW_SECONDS } from './VisitorModel'
+import { playShake, playStickDraw } from '../features/sfx'
 
 /** 운세통 앞(수여소 마루 위)에 서서 운세통을 바라본다. */
 const DRAW_SPOT: Seat = {
@@ -68,6 +69,17 @@ export function FortuneDraw({
     }, DRAW_SECONDS * 1000)
     return () => window.clearTimeout(timer)
   }, [drawing, onSnack])
+
+  // VisitorModel의 drawMotion과 맞춘다: 0.5~1.7초 흔들고, 1.8초쯤 기울여 막대를 뽑는다.
+  useEffect(() => {
+    if (!drawing) return
+    const shake = window.setTimeout(() => playShake(1.2), 500)
+    const stick = window.setTimeout(playStickDraw, 1800)
+    return () => {
+      window.clearTimeout(shake)
+      window.clearTimeout(stick)
+    }
+  }, [drawing])
 
   if (!mine) return null
   return (
