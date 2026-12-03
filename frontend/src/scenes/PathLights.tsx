@@ -35,9 +35,10 @@ import {
  * 짙은 청동 기둥 위 젖빛 유리에서 따뜻한 빛이 새어 나와 발밑 석판을 둥글게 밝힌다.
  * 실제 광원 대신 발광 재질과 바닥 빛 웅덩이(가산 합성)만 써서 모바일 비용이 거의 없다.
  */
-const POST_HEIGHT = 0.42
-const GLASS_HEIGHT = 0.2
-const GLOW_SIZE = 2.6
+/** 이전 크기의 두 배. */
+const POST_HEIGHT = 0.84
+const GLASS_HEIGHT = 0.4
+const GLOW_SIZE = 5.2
 /** 길 가장자리에서 등까지 띄우는 거리(m). */
 const EDGE_GAP = 0.45
 
@@ -160,23 +161,25 @@ function pathLightSpots(): Spot[] {
   const spots: Spot[] = [
     { x: -39.5, z: 12.3, yaw: Math.PI / 2 },
     { x: -39.2, z: -12.3, yaw: Math.PI / 2 },
+    // 온천 계단 입구(z -17~-11, 중심 -14) 양옆에 같은 간격으로 마주 선다.
     { x: 52.5, z: -11.8, yaw: Math.PI / 2 },
+    { x: 52.5, z: -16.2, yaw: Math.PI / 2 },
   ]
   ROUTES.forEach((route) => routeSpots(route, spots))
   return spots
 }
 
 function buildPost() {
-  const post = new BoxGeometry(0.12, POST_HEIGHT, 0.12).translate(
+  const post = new BoxGeometry(0.24, POST_HEIGHT, 0.24).translate(
     0,
     POST_HEIGHT / 2,
     0,
   )
-  const base = new BoxGeometry(0.17, 0.05, 0.17).translate(0, 0.025, 0)
+  const base = new BoxGeometry(0.34, 0.1, 0.34).translate(0, 0.05, 0)
   // 유리 위아래의 얇은 테
-  const lower = new BoxGeometry(0.15, 0.02, 0.15).translate(
+  const lower = new BoxGeometry(0.3, 0.04, 0.3).translate(
     0,
-    POST_HEIGHT + 0.01,
+    POST_HEIGHT + 0.02,
     0,
   )
   const geometry = mergeGeometries([post, base, lower])
@@ -184,7 +187,7 @@ function buildPost() {
   return geometry
 }
 
-const capY = POST_HEIGHT + 0.02 + GLASS_HEIGHT
+const capY = POST_HEIGHT + 0.04 + GLASS_HEIGHT
 
 function buildGlowTexture() {
   const size = 128
@@ -248,10 +251,10 @@ export function PathLights() {
       <instancedMesh
         args={[undefined, undefined, count]}
         ref={(mesh) =>
-          place(mesh, spots, upright(POST_HEIGHT + 0.02 + GLASS_HEIGHT / 2))
+          place(mesh, spots, upright(POST_HEIGHT + 0.04 + GLASS_HEIGHT / 2))
         }
       >
-        <boxGeometry args={[0.13, GLASS_HEIGHT, 0.13]} />
+        <boxGeometry args={[0.26, GLASS_HEIGHT, 0.26]} />
         <meshStandardMaterial
           color="#fff1d6"
           emissive="#ffb35c"
@@ -262,10 +265,10 @@ export function PathLights() {
       </instancedMesh>
       <instancedMesh
         args={[undefined, undefined, count]}
-        ref={(mesh) => place(mesh, spots, upright(capY + 0.02))}
+        ref={(mesh) => place(mesh, spots, upright(capY + 0.04))}
         castShadow
       >
-        <boxGeometry args={[0.19, 0.04, 0.19]} />
+        <boxGeometry args={[0.38, 0.08, 0.38]} />
         <meshStandardMaterial
           color="#2e2823"
           metalness={0.55}

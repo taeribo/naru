@@ -198,6 +198,13 @@ const BRIDGE_AREA: Rect = [
   BRIDGE.z0,
 ]
 const SHORE_PATH: Rect = [-17, -3.8, -40.3, BRIDGE.z0]
+/** 징검다리 입구 앞 물가 공터: 광장 쪽에서 어느 각도로든 접근할 수 있게 넓게 연다. */
+const STEPPING_APRON: Rect = [
+  STEPPING.x - 5,
+  STEPPING.x + 5,
+  -41.5,
+  PLAZA_NORTH_Z,
+]
 const STEPPING_AREA: Rect = [
   STEPPING.x - STEPPING.halfWidth,
   STEPPING.x + STEPPING.halfWidth,
@@ -212,6 +219,7 @@ export const WATER_GARDEN_AREAS: Rect[] = [
   BRIDGE_AREA,
   SHORE_PATH,
   STEPPING_AREA,
+  STEPPING_APRON,
   ISLAND_YARD,
   ISLAND_NECK,
 ]
@@ -241,6 +249,7 @@ export function gardenHeight(x: number, z: number, baseY: number) {
     if (z >= STEPPING.shoreZ) return baseY + shoreBerm(x, z)
     return Math.max(STEPPING_TOP, islandHeight(x, z) ?? STEPPING_TOP)
   }
+  if (inside(x, z, STEPPING_APRON)) return baseY + shoreBerm(x, z)
   if (inside(x, z, SHORE_PATH)) return baseY + shoreBerm(x, z)
   return undefined
 }

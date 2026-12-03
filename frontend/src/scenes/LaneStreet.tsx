@@ -1,5 +1,6 @@
 import { LanternStrings } from './FestivalRim'
 import { Shop } from './StreetStalls'
+import { SHOP_SCALE_XYZ } from './shopStyles'
 import { LANE_SHOPS, LANE_STRINGS } from './laneLayout'
 import { PooledLight } from './lightPool'
 
@@ -10,7 +11,12 @@ export function LaneStreet() {
   return (
     <group>
       {LANE_SHOPS.map(({ x, z, yaw, kind }, index) => (
-        <group key={index} position={[x, 0, z]} rotation-y={yaw}>
+        <group
+          key={index}
+          position={[x, 0, z]}
+          rotation-y={yaw}
+          scale={[...SHOP_SCALE_XYZ]}
+        >
           <Shop kind={kind} shadow={false} />
         </group>
       ))}

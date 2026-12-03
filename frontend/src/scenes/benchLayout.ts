@@ -2,7 +2,8 @@ import type { Seat } from './OnsenTamago'
 
 import { COURT_BENCHES, COURT_BENCH_SCALE } from './plazaGardenLayout'
 
-export const BENCH_SCALE = [1.32, 1.14, 1.18] as const
+/** 광장에서 작아 보여 이전 크기의 두 배로 키웠다. */
+export const BENCH_SCALE = [2.64, 2.28, 2.36] as const
 export const SEAT_HEIGHT = 0.47
 
 // 참배로와 순환길에서 한 걸음 비켜난 곳에 놓고, 좌석은 광장 안쪽을 향한다.

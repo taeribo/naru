@@ -26,15 +26,29 @@ import {
 } from './ExperienceHalls'
 import { PAVILION } from './hallLayout'
 import { projectSurfaceUvs, useSurface } from './surfaces'
+import { ONSEN_HEIGHT } from './terrain'
 
-/** 온천 달걀 우물을 놓는 자리: 광장 뒤편 빈 바닥. */
 /**
- * 온천 돌계단 북쪽, 개울가 빈 마당. 연못과 온천 계단 사이를 비워 두고 온천 담장 옆에 붙인다.
- * 찻집 앞(안쪽 +z)이 서쪽(팔각정·연못 쪽)을 보게 돌린다.
+ * 온천 달걀 우물을 놓는 자리: 온천 테라스 북쪽 난간 앞(후지산을 마주 보는 쪽). 예전 대나무 울타리 북쪽 빈터다.
+ * 찻집 앞(+z)이 남쪽(탕 쪽)을 보고, 달걀을 넣는 사람은 그 앞에서 북쪽(후지산 쪽)을 향해 선다.
  */
-export const TAMAGO_POSITION: [number, number, number] = [50, 0, -27]
-export const TAMAGO_YAW = -Math.PI / 2
+export const TAMAGO_POSITION: [number, number, number] = [
+  69,
+  ONSEN_HEIGHT,
+  -35.4,
+]
+export const TAMAGO_YAW = 0
 const SCALE = 1.8
+
+/** 예전 자리(광장 뒤편 빈 마당). 찍어 둔 걷기 지도에 막힌 칸으로 남아 있어 길찾기에서 연다. */
+export const OLD_TAMAGO = { x: 50, z: -27, radius: 3.4 }
+
+/** 우물·찻집 둘레(여유 포함)인지. 우물 앞 서는 자리(+1.75)는 비워 둔다. */
+export function insideTamago(x: number, z: number) {
+  const dx = x - TAMAGO_POSITION[0]
+  const dz = z - TAMAGO_POSITION[2]
+  return Math.abs(dx) <= 2.4 && dz >= -3.4 && dz <= 1.05
+}
 
 /** 우물 앞에서 버튼이 나타나는 거리. */
 const NEAR_DISTANCE = 6.5
@@ -57,7 +71,7 @@ export type Snack = { spot: Seat; arrived: boolean; pose: VisitorPose }
 /** 국자로 달걀을 넣을 때 서는 자리: 우물 바로 앞에서 우물을 바라본다. */
 const LADLE_SPOT: Seat = {
   x: TAMAGO_POSITION[0] + Math.sin(TAMAGO_YAW) * 1.75,
-  y: 0,
+  y: ONSEN_HEIGHT,
   z: TAMAGO_POSITION[2] + Math.cos(TAMAGO_YAW) * 1.75,
   yaw: TAMAGO_YAW,
 }
@@ -499,7 +513,11 @@ export function OnsenTamago({
           position={
             eating || ate
               ? [snack?.spot.x ?? PAVILION.x, 2.75, snack?.spot.z ?? PAVILION.z]
-              : [TAMAGO_POSITION[0], 5.6, TAMAGO_POSITION[2]]
+              : [
+                  TAMAGO_POSITION[0],
+                  TAMAGO_POSITION[1] + 5.6,
+                  TAMAGO_POSITION[2],
+                ]
           }
           center
           zIndexRange={[3, 0]}

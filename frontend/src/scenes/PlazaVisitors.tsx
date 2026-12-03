@@ -33,7 +33,7 @@ import {
   ISLAND_YARD,
   bridgeHeight,
 } from './waterGardenLayout'
-import { VisitorModel, lookFor } from './VisitorModel'
+import { VISITOR_SCALE, VisitorModel, lookFor } from './VisitorModel'
 import type { OutfitColorId, VisitorOutfit } from './VisitorModel'
 import type { Snack } from './OnsenTamago'
 import { nicknamesFor } from './nickname'
@@ -169,7 +169,7 @@ function Visitor({
           <SledModel />
         </group>
       )}
-      <Html position-y={1.72} center zIndexRange={[1, 0]}>
+      <Html position-y={1.72 * VISITOR_SCALE} center zIndexRange={[1, 0]}>
         <span
           ref={tag}
           className={own ? 'visitor-tag visitor-tag--own' : 'visitor-tag'}
@@ -181,7 +181,11 @@ function Visitor({
         !bathing &&
         !sledding &&
         !(snack?.arrived && snack.spot.y > 0.1) && (
-          <mesh rotation-x={-Math.PI / 2} position-y={0.025}>
+          <mesh
+            rotation-x={-Math.PI / 2}
+            position-y={0.025}
+            scale={VISITOR_SCALE}
+          >
             <ringGeometry args={[0.37, 0.43, 22]} />
             <meshBasicMaterial color="#ffe2a2" />
           </mesh>

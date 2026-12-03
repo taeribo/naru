@@ -50,7 +50,7 @@ export const AVENUE: Rect[] = [OUTER_STAIRS.rect]
  * 계단은 광장 경계(x 54) 바깥에서 시작해, 광장 걷기 지도(walkable.png)와 겹치지 않는다.
  */
 export const ONSEN_HEIGHT = 3.5
-export const ONSEN_TERRACE: Rect = [60, 92, -40, -2]
+export const ONSEN_TERRACE: Rect = [60, 104, -40, 22]
 export const ONSEN_WALL_X = ONSEN_TERRACE[0]
 export const ONSEN_STAIRS = {
   x0: 54,
@@ -64,9 +64,11 @@ export const ONSEN_ACCESS: Rect[] = [
   [ONSEN_STAIRS.x0, ONSEN_STAIRS.x1, ONSEN_STAIRS.z0, ONSEN_STAIRS.z1],
 ]
 /** 걸을 수 있는 온천 앞마당. 동쪽 본채의 기단과 현관은 제외한다. */
-const ONSEN_YARD: Rect = [60, 75, -27, -3]
+const ONSEN_YARD: Rect = [60, 80.5, -27, 20.5]
+/** 탕 북쪽 앞마당: 후지산을 마주 보는 북쪽 난간 앞까지. 달걀 삶기 시설이 선다. 서버 AREAS와 같다. */
+const ONSEN_NORTH_YARD: Rect = [60, 80.5, -38.8, -27]
 /** 지형·나무·마을 배치에서 비우는 온천 구역(계단 포함). */
-export const ONSEN_SITE: Rect = [ONSEN_STAIRS.x0, 92, -40, -2]
+export const ONSEN_SITE: Rect = [ONSEN_STAIRS.x0, 104, -40, 22]
 
 /** 성은 광장 북서쪽에 높은 기단 위로 선다. 지형이 평평하게 유지되는 구역: 광장, 참배길, 성·온천 부지. */
 export const CASTLE_SITE: Rect = [-75, -21, -89, -36]
@@ -86,6 +88,7 @@ export const WALKABLE_AREAS: Rect[] = [
   ...AVENUE,
   ...ONSEN_ACCESS,
   ONSEN_YARD,
+  ONSEN_NORTH_YARD,
   APRON,
   FORECOURT,
   DOOR_AREA,
@@ -192,7 +195,9 @@ export const WEST_EXPERIENCE_APPROACH = {
   fortune: { x: ZONES.fortune[0] + 4.5, z: ZONES.fortune[1] },
   wish: { x: ZONES.wish[0] + 5.8, z: ZONES.wish[1] },
 }
-export const ONSEN_HOUSE = { x: 83, z: -21, yaw: -Math.PI / 2 }
+export const ONSEN_HOUSE = { x: 91.5, z: -9, yaw: -Math.PI / 2 }
+/** 본채(기단 포함) 확대 배율. 계란 삶기 건물에 맞춰 두 배로 키웠다. */
+export const ONSEN_HOUSE_SCALE = 2
 export const ONSEN_BATH_YAW = Math.PI / 2
 // 남쪽 돌계단 앞에서 멈추고, 탕으로는 직접 걸어 들어간다.
 export const ONSEN_ENTRY_APPROACH = {

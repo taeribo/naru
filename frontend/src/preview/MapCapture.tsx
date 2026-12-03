@@ -13,6 +13,11 @@ import { Castle } from '../scenes/Castle'
 import { ChochinStrings } from '../scenes/ChochinStrings'
 import { CherryFence } from '../scenes/CherryFence'
 import { Karesansui } from '../scenes/Karesansui'
+import { AmbientCrowd } from '../scenes/AmbientCrowd'
+import { KoiPond } from '../scenes/KoiPond'
+import { Mallards } from '../scenes/Mallards'
+import { RiverWildlife } from '../scenes/RiverWildlife'
+import { Animals } from '../scenes/Animals'
 import { CherryTree } from '../scenes/CherryTree'
 import { CourtyardLandmarks } from '../scenes/CourtyardLandmarks'
 import { EntranceArchitecture } from '../scenes/EntranceArchitecture'
@@ -27,6 +32,8 @@ import { Japan } from '../scenes/Japan'
 import { FlowerBed, Ground } from '../scenes/Landmarks'
 import { OnsenApproach } from '../scenes/OnsenApproach'
 import { OnsenCompound } from '../scenes/OnsenCompound'
+import { OnsenBamboo } from '../scenes/BambooFence'
+import { RockBath } from '../scenes/RockBath'
 import { OnsenTamago } from '../scenes/OnsenTamago'
 import { PlazaGarden } from '../scenes/PlazaGarden'
 import { Sky } from '../scenes/Sky'
@@ -79,7 +86,28 @@ const VIEWS: Record<
   hokoraWest: { from: [-33, 3.5, 16], at: [-41, 1.8, 22] },
   screen: { from: [0, 3.4, 33], at: [-6, 4, 8] },
   pond: { from: [26, 4.2, -2], at: [26, 0.4, -18] },
+  koi: { from: [-30, 5.5, 26], at: [-30, 0.8, 37.5] },
+  otter: { from: [24, 3.2, -35.5], at: [22.5, 0.4, -40.8] },
+  wildlife: { from: [18, 1.3, -36.6], at: [18, 0.3, -39.5] },
+  wildlifeW: { from: [2, 5, -30], at: [2, 0, -42] },
+  wildlifeE: { from: [44, 5, -30], at: [44, 0, -42] },
+  stepEntrance: { from: [9.2, 3, -35], at: [9.2, 0, -42] },
+  koiWide: { from: [-33, 5, 28], at: [-33, 0.2, 35.5] },
+  koiFountain: { from: [-17, 4.2, 28], at: [-19, 1.2, 35.5] },
+  koiWheel: { from: [-41.5, 4.5, 29], at: [-41.5, 1.4, 38] },
   forecourt: { from: [-44, 7.2, -44], at: [-59.6, 5.4, -50] },
+  crowd: { from: [2.5, 2.4, 43], at: [0, 1.1, 28] },
+  cat: { from: [-17.2, 2.4, -11.4], at: [-12.9, 1.2, -5.4] },
+  farSide: { from: [40, 5, 30], at: [110, 8, 10] },
+  benches: { from: [-4, 3, 33], at: [-13, 1, 26.5] },
+  eggBamboo: { from: [76, 7, -26], at: [76, 6, -45] },
+  onsenHouse: { from: [58, 14, 16], at: [92, 6, -10] },
+  rockBath: { from: [62, 9, 0], at: [72, 2, 12] },
+  rockBathSide: { from: [66, 3.5, 11], at: [77.1, 2, 11.2] },
+  spout1: { from: [69.5, 3.5, -15], at: [69.5, 2, -25.7] },
+  spoutPond: { from: [-48, 5, 33], at: [-42, 2.5, 39] },
+  onsenSouth: { from: [76, 8, 6], at: [76, 6, 26] },
+  eggOnsen: { from: [72, 8.2, -23], at: [69, 5.2, -35.4] },
   balcony: {
     from: [CASTLE_TOWER[0], CASTLE_UPPER_Y + 1.7, INNER_2F.z1 + DECK_OUT - 0.4],
     at: [-4, 0, 4],
@@ -347,6 +375,11 @@ createRoot(document.getElementById('root')!).render(
         <>
           <ChochinStrings />
           <Karesansui />
+          <AmbientCrowd />
+          <Animals />
+          <Mallards />
+          <RiverWildlife />
+          <KoiPond visitor={undefined} snack={null} onSnack={() => {}} />
         </>
       )}
       <LaneStreet />
@@ -359,6 +392,8 @@ createRoot(document.getElementById('root')!).render(
       <Hills />
       <Avenue />
       <OnsenCompound />
+      <OnsenBamboo />
+      <RockBath />
       <Castle />
       {!WALKABLE && <WaterGarden />}
       <Japan />

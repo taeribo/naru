@@ -24,18 +24,25 @@ import { LaneStreet } from './LaneStreet'
 import { Pagoda } from './Pagoda'
 import { ChochinStrings } from './ChochinStrings'
 import { OnsenCompound } from './OnsenCompound'
+import { OnsenBamboo } from './BambooFence'
+import { RockBath } from './RockBath'
 import { FlowerBed, Ground } from './Landmarks'
 import { Fuji } from './Fuji'
 import { GardenTerrain } from './GardenTerrain'
 import { Hills } from './Hills'
 import { Japan } from './Japan'
 import { PlazaBenches } from './PlazaBenches'
+import { AmbientCrowd } from './AmbientCrowd'
+import { Animals } from './Animals'
 import { PlazaVisitors } from './PlazaVisitors'
 import { Sky } from './Sky'
 import { FestivalRim } from './FestivalRim'
 import { Forecourt } from './Forecourt'
 import { PlazaGarden } from './PlazaGarden'
 import { DrinkWater } from './DrinkWater'
+import { KoiPond } from './KoiPond'
+import { Mallards } from './Mallards'
+import { RiverWildlife } from './RiverWildlife'
 import { SledShelter, SledTrail } from './Sled'
 import { sledView } from './sledLayout'
 import { FortuneDraw } from './FortuneDraw'
@@ -448,6 +455,8 @@ const StaticPlaza = memo(function StaticPlaza() {
       <Ground />
       <Avenue />
       <OnsenCompound />
+      <OnsenBamboo />
+      <RockBath />
       <CourtyardLandmarks />
       <PlazaGarden />
       <Fuji />
@@ -569,6 +578,7 @@ export function PlazaScene({
           onSnack={setSnack}
           onMove={world.arrive ?? world.move}
         />
+        <KoiPond visitor={visitor} snack={snack} onSnack={setSnack} />
         <OnsenTamago
           visitor={visitor}
           onMove={world.arrive ?? world.move}
@@ -597,6 +607,10 @@ export function PlazaScene({
           snack={snack}
           sledding={sled === 'riding'}
         />
+        <AmbientCrowd />
+        <Animals />
+        <Mallards />
+        <RiverWildlife />
       </Suspense>
       <VisitorCamera ownPose={ownPose} onBearing={onCameraBearing} />
       <CameraFade visitor={visitor} />

@@ -7,10 +7,18 @@ import {
   OUTER_STAIRS,
 } from './castleLayout'
 import { insideKaresansui } from './karesansuiLayout'
+import { OLD_TAMAGO, insideTamago } from './OnsenTamago'
 import { onsenOpen } from './onsenEntry'
 import { insideBench } from './benchLayout'
 import { insideLaneShop } from './laneLayout'
 import { insidePagoda } from './pagodaLayout'
+import {
+  OLD_POND,
+  POND_CENTER,
+  POND_HALF,
+  insideBambooWall,
+  insidePond,
+} from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
 import {
   CASTLE_FLOORS,
@@ -178,10 +186,13 @@ export function loadWalkableMap() {
         if (
           !isWalkable(center.x, center.z) ||
           (!inCastleApproach && (hit || cherry < CHERRY_BED_RADIUS)) ||
+          insidePond(center.x, center.z) ||
+          insideBambooWall(center.x, center.z) ||
           insideLaneShop(center.x, center.z) ||
           insideBench(center.x, center.z) ||
           insidePagoda(center.x, center.z) ||
-          insideKaresansui(center.x, center.z)
+          insideKaresansui(center.x, center.z) ||
+          insideTamago(center.x, center.z)
         )
           solid[row * COLUMNS + column] = 1
       }
@@ -191,6 +202,28 @@ export function loadWalkableMap() {
     for (let index = 0; index < grown.length; index += 1) {
       const { x, z } = centerOf(index)
       if (onsenOpen(x, z)) grown[index] = 0
+      // 연못이 입구 서쪽으로 옮겨 가 예전 연못 둘레의 막힌 칸을 연다.
+      if (
+        ((x - OLD_POND.x) / OLD_POND.radiusX) ** 2 +
+          ((z - OLD_POND.z) / OLD_POND.radiusZ) ** 2 <
+        1
+      )
+        grown[index] = 0
+      // 옛 마른 정원 자리에 연못이 들어서 찍은 지도의 막힌 칸을 연다. 연못 안쪽과 다른 구조물은 그대로 막는다.
+      if (
+        Math.abs(x - POND_CENTER[0]) < POND_HALF.x + 4 &&
+        z > POND_CENTER[1] - POND_HALF.z - 1 &&
+        isWalkable(x, z) &&
+        !insidePond(x, z) &&
+        !insideBambooWall(x, z) &&
+        !insideBench(x, z) &&
+        !insideLaneShop(x, z) &&
+        !insidePagoda(x, z)
+      )
+        grown[index] = 0
+      // 달걀 우물이 온천 테라스로 옮겨 가 예전 자리의 막힌 칸을 연다.
+      if (Math.hypot(x - OLD_TAMAGO.x, z - OLD_TAMAGO.z) < OLD_TAMAGO.radius)
+        grown[index] = 0
     }
     blocked = grown
   }

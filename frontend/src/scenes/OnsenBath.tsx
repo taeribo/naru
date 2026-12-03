@@ -14,13 +14,23 @@ import {
   Vector2,
   Vector3,
 } from 'three'
+import { MeshStandardMaterial } from 'three'
 import type { InstancedMesh, MeshPhysicalMaterial } from 'three'
 import { SteamPlume } from './SteamPlume'
+import { StoneSpout } from './StoneSpout'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import { PooledLight } from './lightPool'
 
 /** 탕 안쪽 반지름(가로, 세로). 로컬 좌표는 탕 한가운데가 원점이다. */
-export const BATH = { a: 8.4, b: 4.7, curb: 0.95, water: 0.5 }
+/** 눈 쌓인 바위·테두리에 얹는 부드러운 눈(점무늬 없는 단색). */
+export const SOFT_SNOW = new MeshStandardMaterial({
+  color: '#eef1f5',
+  roughness: 1,
+})
+
+/** 탕 물높이. 키 큰 방문객이 가슴께까지 잠기도록 깊게 잡고 돌 테두리도 같이 높인다. */
+export const BATH = { a: 8.4, b: 4.7, curb: 0.95, water: 0.82 }
+const CURB_HEIGHT = 1.12
 
 function random(seed: number) {
   let state = seed
@@ -48,12 +58,12 @@ export const ENTRY = {
   z: -1.0,
   halfWidth: 0.85,
   steps: [
-    { from: -10.6, to: -10.1, top: 0.16 },
-    { from: -10.1, to: -9.6, top: 0.32 },
-    { from: -9.6, to: -9.1, top: 0.48 },
-    { from: -9.1, to: -7.2, top: 0.66 },
-    { from: -7.2, to: -6.7, top: 0.42 },
-    { from: -6.7, to: -6.2, top: 0.24 },
+    { from: -10.6, to: -10.1, top: 0.28 },
+    { from: -10.1, to: -9.6, top: 0.56 },
+    { from: -9.6, to: -9.1, top: 0.84 },
+    { from: -9.1, to: -7.2, top: 1.14 },
+    { from: -7.2, to: -6.7, top: 0.7 },
+    { from: -6.7, to: -6.2, top: 0.36 },
   ],
 }
 
@@ -69,11 +79,17 @@ function outline(a: number, b: number, count = 56) {
 }
 
 /** 돌계단: 납작한 자연석 디딤돌을 높이대로 쌓는다. */
-function EntrySteps() {
+export interface BathEntry {
+  z: number
+  halfWidth: number
+  steps: { from: number; to: number; top: number }[]
+}
+
+export function EntrySteps({ entry = ENTRY }: { entry?: BathEntry }) {
   const stone = useSurface('stone')
   return (
-    <group position-z={ENTRY.z}>
-      {ENTRY.steps.map(({ from, to, top }, index) => (
+    <group position-z={entry.z}>
+      {entry.steps.map(({ from, to, top }, index) => (
         <mesh
           key={index}
           position={[(from + to) / 2, top / 2, 0]}
@@ -81,7 +97,7 @@ function EntrySteps() {
           castShadow
           receiveShadow
         >
-          <boxGeometry args={[to - from + 0.04, top, ENTRY.halfWidth * 2]} />
+          <boxGeometry args={[to - from + 0.04, top, entry.halfWidth * 2]} />
           <meshStandardMaterial
             {...stone}
             color={index === 3 ? '#a59fa6' : '#8f8994'}
@@ -93,7 +109,11 @@ function EntrySteps() {
       {[-1, 1].map((side) => (
         <mesh
           key={side}
-          position={[-9.85, 0.12, side * (ENTRY.halfWidth + 0.14)]}
+          position={[
+            (entry.steps[0].from + entry.steps[2].to) / 2,
+            0.12,
+            side * (entry.halfWidth + 0.14),
+          ]}
           castShadow
         >
           <boxGeometry args={[1.6, 0.24, 0.22]} />
@@ -138,37 +158,44 @@ function createRippleNormal() {
 }
 
 /** 돌 테두리, 바위, 우윳빛 온천수. */
-function Pool() {
+export function Pool({
+  a = BATH.a,
+  b = BATH.b,
+  entry = ENTRY,
+  waterColor = '#3fa2b4',
+  waterGlow = '#1f7d8c',
+  snow = 0.55,
+}: {
+  a?: number
+  b?: number
+  entry?: BathEntry
+  waterColor?: string
+  waterGlow?: string
+  /** 바위·테두리에 눈이 쌓이는 비율(0~1). */
+  snow?: number
+}) {
   const stone = useSurface('stone')
   const { curb, rocks, ground, waterGeometry, ripples } = useMemo(() => {
-    const inner = outline(BATH.a, BATH.b)
-    const outer = outline(BATH.a + BATH.curb, BATH.b + BATH.curb)
+    const inner = outline(a, b)
+    const outer = outline(a + BATH.curb, b + BATH.curb)
     const shape = new Shape(outer)
     shape.holes.push(new Path(inner))
     const extruded = new ExtrudeGeometry(shape, {
-      depth: 0.62,
+      depth: CURB_HEIGHT,
       bevelEnabled: false,
       curveSegments: 1,
     })
     extruded.rotateX(-Math.PI / 2)
     projectSurfaceUvs(extruded)
-    const water = new ShapeGeometry(
-      new Shape(outline(BATH.a + 0.05, BATH.b + 0.05)),
-    )
+    const water = new ShapeGeometry(new Shape(outline(a + 0.05, b + 0.05)))
     water.rotateX(-Math.PI / 2)
-    const floor = new ShapeGeometry(
-      new Shape(outline(BATH.a + 0.05, BATH.b + 0.05)),
-    )
+    const floor = new ShapeGeometry(new Shape(outline(a + 0.05, b + 0.05)))
     floor.rotateX(-Math.PI / 2)
     const rand = random(31)
-    const rim = outline(
-      BATH.a + BATH.curb + 0.15,
-      BATH.b + BATH.curb + 0.15,
-      34,
-    )
+    const rim = outline(a + BATH.curb + 0.15, b + BATH.curb + 0.15, 34)
     // 돌계단 자리의 바위는 치워 입구를 낸다.
     const opening = (x: number, z: number) =>
-      x < 0 && Math.abs(z - ENTRY.z) < ENTRY.halfWidth + 1.2
+      x < 0 && Math.abs(z - entry.z) < entry.halfWidth + 1.2
     const stones = rim
       .filter((point) => !opening(point.x, -point.y))
       .map((point) => ({
@@ -185,7 +212,7 @@ function Pool() {
       waterGeometry: water,
       ripples: createRippleNormal(),
     }
-  }, [])
+  }, [a, b, entry])
   const water = useRef<MeshPhysicalMaterial>(null)
   const rockMesh = useRef<InstancedMesh>(null)
 
@@ -215,10 +242,46 @@ function Pool() {
       )
     return {
       rockMatrices: rocks.map(({ x, z, size, yaw, lean }) =>
-        make(x, 0.32, z, yaw, size * 1.2, size * 0.62 * lean, size),
+        make(x, 0.82, z, yaw, size * 1.2, size * 0.62 * lean, size),
+      ),
+      // 바위 윗면에 군데군데 얹힌 눈과, 돌 테두리 위의 얇은 눈 자락.
+      capMatrices: rocks.flatMap(({ x, z, size, yaw, lean }, index) =>
+        ((index * 37) % 100) / 100 < snow
+          ? [
+              make(
+                x,
+                0.82 + size * 0.62 * lean * 0.78,
+                z,
+                yaw,
+                size * 1.0,
+                size * 0.2 * lean,
+                size * 0.82,
+              ),
+            ]
+          : [],
+      ),
+      curbMatrices: outline(
+        a + BATH.curb * 0.5,
+        b + BATH.curb * 0.5,
+        44,
+      ).flatMap((point, index) =>
+        ((index * 53) % 100) / 100 < snow * 0.4 &&
+        !(point.x < 0 && Math.abs(-point.y - entry.z) < entry.halfWidth + 1.4)
+          ? [
+              make(
+                point.x,
+                CURB_HEIGHT + 0.01,
+                -point.y,
+                index * 1.7,
+                0.55 + ((index * 29) % 10) / 14,
+                0.05,
+                0.28 + ((index * 17) % 10) / 40,
+              ),
+            ]
+          : [],
       ),
     }
-  }, [rocks])
+  }, [rocks, snow, a, b, entry])
 
   return (
     <group>
@@ -228,8 +291,8 @@ function Pool() {
       <mesh geometry={waterGeometry} position-y={BATH.water}>
         <meshPhysicalMaterial
           ref={water}
-          color="#3fa2b4"
-          emissive="#1f7d8c"
+          color={waterColor}
+          emissive={waterGlow}
           emissiveIntensity={0.55}
           transparent
           opacity={0.92}
@@ -258,6 +321,23 @@ function Pool() {
         <icosahedronGeometry args={[1, 1]} />
         <meshStandardMaterial {...stone} color="#8b858f" roughness={1} />
       </instancedMesh>
+      {[matrices.capMatrices, matrices.curbMatrices].map((list, kind) =>
+        list.length ? (
+          <instancedMesh
+            key={kind}
+            args={[undefined, undefined, list.length]}
+            receiveShadow
+            frustumCulled={false}
+            material={SOFT_SNOW}
+            onUpdate={(mesh) => {
+              list.forEach((m, index) => mesh.setMatrixAt(index, m))
+              mesh.instanceMatrix.needsUpdate = true
+            }}
+          >
+            <sphereGeometry args={[1, 14, 8]} />
+          </instancedMesh>
+        ) : null,
+      )}
     </group>
   )
 }
@@ -394,56 +474,6 @@ function Floaters() {
   )
 }
 
-/** 대나무를 엮은 사방 울타리(요쓰메가키) 한 구간. */
-function BambooFence({
-  from,
-  to,
-}: {
-  from: [number, number]
-  to: [number, number]
-}) {
-  const dx = to[0] - from[0]
-  const dz = to[1] - from[1]
-  const length = Math.hypot(dx, dz)
-  const yaw = Math.atan2(-dz, dx)
-  const count = Math.max(2, Math.round(length / 0.5))
-  return (
-    <group position={[from[0], 0, from[1]]} rotation-y={yaw}>
-      <instancedMesh
-        args={[undefined, undefined, count + 1]}
-        castShadow
-        frustumCulled={false}
-        onUpdate={(mesh) => {
-          const matrix = new Matrix4()
-          for (let index = 0; index <= count; index++) {
-            matrix.makeTranslation((index / count) * length, 1.15, 0)
-            mesh.setMatrixAt(index, matrix)
-          }
-          mesh.instanceMatrix.needsUpdate = true
-        }}
-      >
-        <cylinderGeometry args={[0.06, 0.068, 2.3, 7]} />
-        <meshStandardMaterial color="#a8b36f" roughness={0.6} />
-      </instancedMesh>
-      {[0.45, 1.2, 1.9].map((y) => (
-        <mesh
-          key={y}
-          position={[length / 2, y, 0.08]}
-          rotation-z={Math.PI / 2}
-          castShadow
-        >
-          <cylinderGeometry args={[0.045, 0.045, length + 0.1, 6]} />
-          <meshStandardMaterial color="#8f9a58" roughness={0.65} />
-        </mesh>
-      ))}
-      <mesh position={[length / 2, 2.35, 0]}>
-        <boxGeometry args={[length + 0.2, 0.07, 0.14]} />
-        <meshStandardMaterial color="#e8ecf2" roughness={1} />
-      </mesh>
-    </group>
-  )
-}
-
 /** 시시오도시: 물이 차면 기울어 대나무 소리를 내는 장치. */
 function ShishiOdoshi() {
   const arm = useRef<Group>(null)
@@ -528,10 +558,8 @@ export function OnsenBath() {
       <Pool />
       <EntrySteps />
       <Floaters />
+      <StoneSpout x={9.7} z={1.5} aim={Math.PI} />
 
-      {/* 대나무 울타리: 남쪽과 동쪽 */}
-      <BambooFence from={[-9.5, 8.2]} to={[12.8, 8.2]} />
-      <BambooFence from={[12.8, 8.2]} to={[12.8, -6.8]} />
       <group position={[9.4, 0, 6.6]} rotation-y={-0.4}>
         <ShishiOdoshi />
       </group>
@@ -543,19 +571,19 @@ export function OnsenBath() {
 
       {/* 탕 위로 피어오르는 김 */}
       <SteamPlume
-        position={[0, 0.55, 0]}
-        radius={7.4}
-        height={4.8}
-        count={120}
+        position={[0, 1.05, 0]}
+        radius={8.4}
+        height={7.2}
+        count={170}
         size={2.6}
         opacity={0.4}
         seed={3}
       />
       <SteamPlume
-        position={[0.5, 0.55, 0.5]}
-        radius={3.4}
-        height={6.2}
-        count={40}
+        position={[0.5, 1.05, 0.5]}
+        radius={4.2}
+        height={9}
+        count={70}
         size={2.2}
         opacity={0.4}
         speed={0.07}

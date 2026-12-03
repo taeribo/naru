@@ -803,7 +803,11 @@ export type VisitorPose =
   | 'ring'
   | 'drink'
   | 'draw'
+  | 'feed'
   | 'sled'
+
+/** 잉어에게 먹이를 던지는 동작 길이(초). */
+export const FEED_SECONDS = 4.6
 
 /** 대나무 국자로 샘물을 떠 마시는 동작 길이(초). */
 export const DRINK_SECONDS = 3.6
@@ -952,6 +956,9 @@ const EGG_MATERIAL = new MeshStandardMaterial({
  * motion.current(0~1)에 따라 팔다리를 흔들며 걷는다. 한 명당 그리기 5번.
  * pose가 sit이면 엉덩이가 원점에 오도록 내려앉고, eat이면 손에 든 달걀을 입으로 가져간다.
  */
+/** 광장 풍경에 비해 작아 보여 캐릭터를 이전 크기의 1.5배로 키운다(발 위치는 그대로). */
+export const VISITOR_SCALE = 2
+
 export function VisitorModel({
   look,
   motion,
@@ -977,6 +984,7 @@ export function VisitorModel({
   const ringTime = useRef(0)
   const drinkTime = useRef(0)
   const drawTime = useRef(0)
+  const feedTime = useRef(0)
   const push = useRef(0)
   const lastPose = useRef(pose)
   const hishaku = useRef<Group>(null)
@@ -1009,6 +1017,7 @@ export function VisitorModel({
     ringTime.current = pose === 'ring' ? ringTime.current + delta : 0
     drinkTime.current = pose === 'drink' ? drinkTime.current + delta : 0
     drawTime.current = pose === 'draw' ? drawTime.current + delta : 0
+    feedTime.current = pose === 'feed' ? feedTime.current + delta : 0
     // 썰매: 움직이는 동안 꼬챙이를 찍어 뒤로 미는 박자.
     const gliding = pose === 'sled' ? Math.min(1, motion?.current ?? 0) : 0
     push.current = gliding > 0 ? push.current + delta * 6.5 : 0
@@ -1053,6 +1062,12 @@ export function VisitorModel({
         limb.rotation.x = draw.arms
         return
       }
+      if (pose === 'feed') {
+        // 오른팔을 앞으로 뻗어 먹이를 한 줌씩 뿌린다. 왼팔은 가볍게 든다.
+        limb.rotation.x =
+          index === 1 ? -0.95 + Math.sin(feedTime.current * 5) * 0.4 : 0.3
+        return
+      }
       if (pose === 'hang') {
         limb.rotation.x = index === 1 ? hangAngle(hangTime.current) : 0.15
         return
@@ -1071,20 +1086,22 @@ export function VisitorModel({
           ? Math.sin(Math.min(1, hangTime.current / 2.4) * Math.PI) * 0.06
           : 0)
     if (root.current) {
-      root.current.position.y = -model.hip * sit
+      root.current.position.y = -model.hip * sit * VISITOR_SCALE
       root.current.rotation.x =
         pose === 'ring'
           ? -ring.lean
           : pose === 'drink'
             ? -drink.lean
-            : pose === 'sled'
-              ? -0.14 * stroke
-              : 0
+            : pose === 'feed'
+              ? -0.12
+              : pose === 'sled'
+                ? -0.14 * stroke
+                : 0
     }
   })
 
   return (
-    <group ref={root}>
+    <group ref={root} scale={VISITOR_SCALE}>
       {[-1, 1].map((side, index) => (
         <group
           key={side}
