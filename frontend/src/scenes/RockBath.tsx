@@ -1,6 +1,9 @@
-import { useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef } from 'react'
 import { Matrix4, Quaternion, Vector3 } from 'three'
-import type { InstancedMesh } from 'three'
+import type { Group, InstancedMesh } from 'three'
+import { SPHERE, bake } from './bakedParts'
+import type { Part } from './bakedParts'
 import { EntrySteps, Pool, SOFT_SNOW } from './OnsenBath'
 import { GardenPines } from './GardenPines'
 import type { PinePlacement } from './GardenPines'
@@ -161,43 +164,120 @@ function Boulders() {
 
 /** 물 위에 선 나무 기둥 정자: 굵은 기둥 넷, 들보, 눈 덮인 사각 지붕. */
 function Gazebo() {
-  const post = 1.35
+  const post = 2.0
   return (
     <group position={[3.8, 0, 0]}>
       {[-1, 1].flatMap((sx) =>
         [-1, 1].map((sz) => (
           <mesh
             key={`${sx}${sz}`}
-            position={[sx * post, 1.55, sz * post]}
+            position={[sx * post, 2.0, sz * post]}
             castShadow
           >
-            <cylinderGeometry args={[0.13, 0.16, 3.1, 8]} />
+            <cylinderGeometry args={[0.18, 0.22, 4.0, 8]} />
             <meshStandardMaterial color="#5a4030" roughness={0.95} />
           </mesh>
         )),
       )}
       {[-1, 1].map((s) => (
         <group key={s}>
-          <mesh position={[0, 2.95, s * post]} castShadow>
-            <boxGeometry args={[post * 2 + 0.7, 0.18, 0.2]} />
+          <mesh position={[0, 3.85, s * post]} castShadow>
+            <boxGeometry args={[post * 2 + 0.9, 0.24, 0.26]} />
             <meshStandardMaterial color="#4d3828" roughness={0.95} />
           </mesh>
-          <mesh position={[s * post, 2.95, 0]} castShadow>
-            <boxGeometry args={[0.2, 0.18, post * 2 + 0.7]} />
+          <mesh position={[s * post, 3.85, 0]} castShadow>
+            <boxGeometry args={[0.26, 0.24, post * 2 + 0.9]} />
             <meshStandardMaterial color="#4d3828" roughness={0.95} />
           </mesh>
         </group>
       ))}
       {/* 지붕과 눈 */}
-      <mesh position={[0, 3.55, 0]} rotation-y={Math.PI / 4} castShadow>
-        <coneGeometry args={[2.75, 1.1, 4]} />
+      <mesh position={[0, 4.6, 0]} rotation-y={Math.PI / 4} castShadow>
+        <coneGeometry args={[3.9, 1.5, 4]} />
         <meshStandardMaterial color="#3f332c" roughness={0.9} />
       </mesh>
-      <mesh position={[0, 3.66, 0]} rotation-y={Math.PI / 4}>
-        <coneGeometry args={[2.62, 1.0, 4]} />
+      <mesh position={[0, 4.74, 0]} rotation-y={Math.PI / 4}>
+        <coneGeometry args={[3.7, 1.35, 4]} />
         <primitive object={SOFT_SNOW} attach="material" />
       </mesh>
     </group>
+  )
+}
+
+/* ------------------------------ 원숭이 ------------------------------ */
+
+const FUR = '#a69685'
+const FUR_DARK = '#7d6f63'
+const FACE = '#d98878'
+
+/** 물에 몸을 담근 일본원숭이의 윗몸(머리가 -z 쪽). 원점은 물 밑 엉덩이 자리. */
+function monkeyBody(): Part[] {
+  return [
+    { geometry: SPHERE, color: FUR, position: [0, 0.3, 0.02], scale: [0.21, 0.28, 0.18] },
+    { geometry: SPHERE, color: FUR_DARK, position: [0, 0.5, 0.06], scale: [0.2, 0.12, 0.16] },
+    { geometry: SPHERE, color: FUR, position: [0.2, 0.42, -0.05], scale: [0.075, 0.16, 0.075] },
+    { geometry: SPHERE, color: FUR, position: [-0.2, 0.42, -0.05], scale: [0.075, 0.16, 0.075] },
+  ]
+}
+function monkeyHead(): Part[] {
+  return [
+    { geometry: SPHERE, color: FUR, position: [0, 0, 0], scale: [0.13, 0.12, 0.12] },
+    { geometry: SPHERE, color: FUR_DARK, position: [0, 0.07, 0.01], scale: [0.12, 0.06, 0.11] },
+    { geometry: SPHERE, color: FACE, position: [0, -0.015, -0.085], scale: [0.095, 0.085, 0.06] },
+    { geometry: SPHERE, color: '#e9a396', position: [0, -0.045, -0.13], scale: [0.04, 0.03, 0.03] },
+    { geometry: SPHERE, color: '#1b1411', position: [0.04, 0.02, -0.13], scale: [0.014, 0.014, 0.014] },
+    { geometry: SPHERE, color: '#1b1411', position: [-0.04, 0.02, -0.13], scale: [0.014, 0.014, 0.014] },
+    { geometry: SPHERE, color: FACE, position: [0.135, 0, 0.0], scale: [0.03, 0.045, 0.025] },
+    { geometry: SPHERE, color: FACE, position: [-0.135, 0, 0.0], scale: [0.03, 0.045, 0.025] },
+    // 머리 위에 소복이 앉은 눈.
+    { geometry: SPHERE, color: '#eef1f5', position: [0, 0.115, 0.01], scale: [0.075, 0.03, 0.07] },
+  ]
+}
+
+const MONKEY_SPOTS: { x: number; z: number; yaw: number; phase: number }[] = [
+  { x: -3.4, z: 2.4, yaw: 0.9, phase: 0.3 },
+  { x: -1.8, z: -2.9, yaw: -2.2, phase: 2.1 },
+  { x: 0.4, z: 3.9, yaw: 2.6, phase: 4.2 },
+]
+
+function Monkey({ x, z, yaw, phase, body, head }: (typeof MONKEY_SPOTS)[number] & {
+  body: ReturnType<typeof bake>
+  head: ReturnType<typeof bake>
+}) {
+  const group = useRef<Group>(null)
+  const neck = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime + phase
+    if (group.current) group.current.position.y = 0.82 - 0.32 + Math.sin(t * 0.9) * 0.012
+    // 느긋하게 두리번거리고 가끔 고개를 숙인다.
+    if (neck.current) {
+      neck.current.rotation.y = Math.sin(t * 0.35) * 0.7
+      neck.current.rotation.x = Math.max(0, Math.sin(t * 0.21 + 1)) * 0.35
+    }
+  })
+  return (
+    <group ref={group} position={[x, 0.5, z]} rotation-y={yaw} scale={1.25}>
+      <mesh geometry={body} castShadow>
+        <meshStandardMaterial vertexColors roughness={1} />
+      </mesh>
+      <group ref={neck} position={[0, 0.66, -0.03]}>
+        <mesh geometry={head} castShadow>
+          <meshStandardMaterial vertexColors roughness={1} />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+
+/** 따뜻한 물에 몸을 담그고 쉬는 눈 원숭이 세 마리. */
+function SnowMonkeys() {
+  const geometry = useMemo(() => ({ body: bake(monkeyBody()), head: bake(monkeyHead()) }), [])
+  return (
+    <>
+      {MONKEY_SPOTS.map((spot, index) => (
+        <Monkey key={index} {...spot} body={geometry.body} head={geometry.head} />
+      ))}
+    </>
   )
 }
 
@@ -228,6 +308,7 @@ export function RockBath() {
         <EntrySteps entry={ROCK_BATH_ENTRY} />
         <Boulders />
         <Gazebo />
+        <SnowMonkeys />
         <SteamPlume
           position={[0, 1.0, 0]}
           radius={6.4}
@@ -238,8 +319,9 @@ export function RockBath() {
           seed={21}
         />
         <PooledLight
-          position={[3.8, 2.6, 0]}
+          position={[3.8, 3.4, 0]}
           color="#ffb766"
+
           intensity={9}
           distance={9}
         />

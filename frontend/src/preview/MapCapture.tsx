@@ -101,7 +101,7 @@ const VIEWS: Record<
   eggBamboo: { from: [76, 7, -26], at: [76, 6, -45] },
   onsenHouse: { from: [58, 14, 16], at: [92, 6, -10] },
   rockBath: { from: [62, 9, 0], at: [72, 2, 12] },
-  rockBathSide: { from: [78, 5, 16], at: [68, 2.5, 8] },
+  rockBathSide: { from: [64, 3.8, 3], at: [69.5, 1.5, 9] },
   onsenSouth: { from: [76, 8, 6], at: [76, 6, 26] },
   eggOnsen: { from: [72, 8.2, -23], at: [69, 5.2, -35.4] },
   balcony: {
