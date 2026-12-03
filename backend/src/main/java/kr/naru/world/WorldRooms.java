@@ -36,7 +36,7 @@ public class WorldRooms {
     private static final double[][] AREAS = {
             {-54, 54, -38, FRONT_LIMIT_Z},
             {54, 60, -17, -11},
-            {60, 75, -27, -3},
+            {60, 75, -27, 18},
             {60, 75, -38.8, -27},
             // Water garden by the castle (waterGardenLayout.ts): bridge, shore path, stepping stones, island.
             {-1.7, 1.7, -53.9, -38},

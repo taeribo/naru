@@ -98,6 +98,8 @@ const VIEWS: Record<
   farSide: { from: [40, 5, 30], at: [110, 8, 10] },
   benches: { from: [-4, 3, 33], at: [-13, 1, 26.5] },
   eggBamboo: { from: [76, 7, -26], at: [76, 6, -45] },
+  onsenHouse: { from: [58, 14, 16], at: [92, 6, -10] },
+  onsenSouth: { from: [76, 8, 6], at: [76, 6, 26] },
   eggOnsen: { from: [72, 8.2, -23], at: [69, 5.2, -35.4] },
   balcony: {
     from: [CASTLE_TOWER[0], CASTLE_UPPER_Y + 1.7, INNER_2F.z1 + DECK_OUT - 0.4],

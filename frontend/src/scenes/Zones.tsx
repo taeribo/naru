@@ -18,7 +18,13 @@ import {
 } from './hallLayout'
 import { OnsenBath } from './OnsenBath'
 import { OnsenHouse } from './OnsenHouse'
-import { ONSEN_BATH_YAW, ONSEN_HEIGHT, ONSEN_HOUSE, ZONES } from './terrain'
+import {
+  ONSEN_BATH_YAW,
+  ONSEN_HEIGHT,
+  ONSEN_HOUSE,
+  ONSEN_HOUSE_SCALE,
+  ZONES,
+} from './terrain'
 
 export const ZONE_LABELS = {
   bell: '종울리기',
@@ -201,6 +207,7 @@ export function Zones({
             ONSEN_HOUSE.z - ZONES.rest[1],
           ]}
           rotation-y={ONSEN_HOUSE.yaw}
+          scale={ONSEN_HOUSE_SCALE}
         >
           <OnsenHouse />
         </group>

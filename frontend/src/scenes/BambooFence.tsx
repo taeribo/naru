@@ -201,13 +201,17 @@ function lowFence() {
 function onsenPositions() {
   const spots: [number, number][] = []
   const rows = IS_PHONE ? [0] : [0, 1]
-  rows.forEach((row) => {
-    for (let x = ONSEN_TERRACE[0] + 1; x <= ONSEN_TERRACE[1] + 3; x += 1.95) {
-      const z = ONSEN_TERRACE[2] - 1.6 - row * 1.3 + ((x * 7) % 0.4)
-      const sx = x + (row ? 0.65 : 0)
-      if (!insideOutline(sx, z)) spots.push([sx, z])
-    }
-  })
+  // 북쪽(후지산 쪽)과, 탕을 바라볼 때 오른쪽인 남쪽에 대칭으로 두른다.
+  for (const side of [-1, 1]) {
+    const edge = side < 0 ? ONSEN_TERRACE[2] : ONSEN_TERRACE[3]
+    rows.forEach((row) => {
+      for (let x = ONSEN_TERRACE[0] + 1; x <= ONSEN_TERRACE[1] + 3; x += 1.95) {
+        const z = edge + side * (1.6 + row * 1.3) + ((x * 7) % 0.4)
+        const sx = x + (row ? 0.65 : 0)
+        if (!insideOutline(sx, z)) spots.push([sx, z])
+      }
+    })
+  }
   return spots
 }
 
