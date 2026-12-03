@@ -157,7 +157,7 @@ function pondRing(count: number, grow: number, scaleBase: number, phase: number)
   for (let index = 0; index < count; index += 1) {
     const angle = ((index + phase) / count) * Math.PI * 2
     const toFeed = Math.atan2(Math.sin(angle - feedGap), Math.cos(angle - feedGap))
-    if (Math.abs(toFeed) < 0.42) continue
+    if (Math.abs(toFeed) < 0.7) continue
     const wobble = 1 + 0.35 * Math.sin(index * 2.3 + phase)
     spots.push([
       POND_CENTER[0] + Math.cos(angle) * (POND_HALF.x + grow * wobble),
@@ -168,16 +168,16 @@ function pondRing(count: number, grow: number, scaleBase: number, phase: number)
   return spots
 }
 export const POND_PINES: PineSpot[] = [
-  ...pondRing(26, 4.6, 1.05, 0),
-  ...pondRing(30, 2.7, 0.62, 0.5),
+  ...pondRing(18, 4.6, 1.05, 0),
+  ...pondRing(21, 2.7, 0.62, 0.5),
 ]
 /** 소나무 사이를 메우는 낮은 관목 무리(소나무 없이 관목과 돌만 둔다). */
 export const POND_FILL: PineSpot[] = pondRing(44, 1.5, 0.75, 0.25)
 
 /** 먹이 주는 자리: 연못 남쪽 가장자리 바깥에서 북쪽(연못)을 본다. 이 앞은 돌을 비워 둔다. */
-export const KOI_SPOT = { x: POND_CENTER[0], z: 40.3, yaw: 0 } as const
+export const KOI_SPOT = { x: POND_CENTER[0], z: 39.6, yaw: 0 } as const
 /** 먹이가 떨어져 잉어가 모이는 물 위 자리(연못 안쪽 남쪽 가장자리 근처). */
-export const KOI_TARGET: Point = [POND_CENTER[0], 37.2]
+export const KOI_TARGET: Point = [POND_CENTER[0], 37.9]
 
 /** 예전 연못 자리(광장 동쪽). 찍어 둔 걷기 지도에 막힌 칸이 남아 있어 길찾기에서 연다. */
 export const OLD_POND = { x: 26, z: -18, radiusX: 9.8, radiusZ: 7.4 }

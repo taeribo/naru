@@ -356,7 +356,7 @@ function PlazaPond() {
     const stones: Plant[] = []
     curve.getSpacedPoints(76).forEach((point, index) => {
       // 먹이 주는 자리 앞은 비워 둔다.
-      if (Math.hypot(point.x - KOI_SPOT.x, point.z - KOI_SPOT.z) < 3.4) return
+      if (Math.hypot(point.x - KOI_SPOT.x, point.z - KOI_SPOT.z) < 4.4) return
       const dx = point.x - POND_CENTER[0]
       const dz = point.z - POND_CENTER[1]
       const length = Math.hypot(dx, dz) || 1
