@@ -135,6 +135,9 @@ function PlaqueLettering() {
   )
 }
 
+/** 이전 크기의 2배(높이 포함). */
+const TORII_SCALE = 2
+
 export function Torii() {
   const wood = useSurface('wood')
   const crown = useMemo(() => beam(6.22, 0.31, 0.52, 1.28), [])
@@ -142,7 +145,10 @@ export function Torii() {
   const braid = useMemo(() => [0, 1, 2].map(braidGeometry), [])
 
   return (
-    <group position={[0, TORII_BASE_Y, TORII_Z]} scale-y={1.08}>
+    <group
+      position={[0, TORII_BASE_Y, TORII_Z]}
+      scale={[TORII_SCALE, TORII_SCALE * 1.08, TORII_SCALE]}
+    >
       {[-1, 1].map((side) => (
         <group
           key={side}

@@ -21,7 +21,7 @@ import { ENTRY_STALL_WALL_SHIFT, STAIRS } from './terrain'
 import {
   NOREN_HEIGHT,
   NOREN_Y,
-  SHOP_SCALE,
+  SHOP_SCALE_XYZ,
   STYLES,
   norenPanels,
 } from './shopStyles'
@@ -636,7 +636,7 @@ export function StreetStalls() {
           key={index}
           position={[side * STALL_X, 0, z + ENTRY_STALL_WALL_SHIFT]}
           rotation-y={(-side * Math.PI) / 2}
-          scale={SHOP_SCALE}
+          scale={[...SHOP_SCALE_XYZ]}
         >
           <Shop kind={kind} glow={index % 3 === 0} />
         </group>

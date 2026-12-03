@@ -15,10 +15,10 @@ export const BELL_YAW = 0
 export const BELL_SCALE = 1.4
 /** 에마당: 벚나무 마당 서쪽에 서서 앞이 운세 곁길에서 오는 북동쪽을 본다. */
 export const WISH_YAW = Math.PI / 2
-export const WISH_SCALE = 1.6
+export const WISH_SCALE = 1.9
 /** 운세 수여소: 참배로 곁길과 벚나무 마당을 바라본다. */
 export const FORTUNE_YAW = Math.PI / 2
-export const FORTUNE_SCALE = 1.5
+export const FORTUNE_SCALE = 1.8
 
 /** 운세 수여소(구역 안쪽 좌표): 앞이 트인 세 칸 건물. 마루 위로 걸어 들어가 운세통을 흔든다. */
 export const FORTUNE_HALL = {

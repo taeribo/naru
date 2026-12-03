@@ -12,7 +12,7 @@ import { RIM_SEPARATORS, RIM_SHOPS, RIM_STRINGS } from './festivalLayout'
 import type { RimShop, RimString } from './festivalLayout'
 import { Nobori } from './Japan'
 import { Shop } from './StreetStalls'
-import { SHOP_SCALE } from './shopStyles'
+import { SHOP_SCALE_XYZ } from './shopStyles'
 import { PooledLight } from './lightPool'
 
 const UP = new Vector3(0, 1, 0)
@@ -143,7 +143,7 @@ export function FestivalRim() {
           key={index}
           position={[x, 0, z]}
           rotation-y={yaw}
-          scale={SHOP_SCALE}
+          scale={[...SHOP_SCALE_XYZ]}
         >
           <Shop kind={kind} shadow={false} />
         </group>
