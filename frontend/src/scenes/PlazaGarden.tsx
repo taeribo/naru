@@ -7,8 +7,6 @@ import {
   CylinderGeometry,
   DoubleSide,
   Matrix4,
-  Shape,
-  ShapeGeometry,
   Vector3,
 } from 'three'
 import type { BufferGeometry, InstancedMesh } from 'three'
@@ -20,6 +18,7 @@ import { ContactShade } from './ContactShade'
 import { SnowCap } from './SnowCap'
 import { PathLights } from './PathLights'
 import { createShrubGeometry } from './shrubGeometry'
+import { PondWater } from './PondWater'
 import { pineSnow, propSnow, snowProgramKey } from './snow'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import {
@@ -28,7 +27,6 @@ import {
   COURT_LANTERNS,
   DEMIZUYA,
   HOKORA,
-  KOI_SPOT,
   POND_CENTER,
   POND_CONTROLS,
   POND_FILL,
@@ -328,37 +326,29 @@ const STONE_TONES = ['#8c8884', '#7f7b78', '#99948e'].map(
 )
 
 /**
- * 입구 서쪽 잉어 연못: 맑은 물을 눈 얹은 돌이 두른다. 먹이 주는 자리(KOI_SPOT) 앞은 돌을 비운다.
+ * 입구 서쪽 잉어 연못: 맑은 물을 눈 얹은 돌이 두른다.
  * 둘레 돌은 걷기 지도에서 막히는 높이(0.5m 넘게)로 쌓는다.
  */
 function PlazaPond() {
-  const { water, rocks } = useMemo(() => {
+  const { rocks } = useMemo(() => {
     const curve = new CatmullRomCurve3(
       POND_CONTROLS.map(([x, z]) => new Vector3(x, 0, z)),
       true,
       'centripetal',
     )
-    const outline = curve.getSpacedPoints(72)
-    const shapeOf = (grow: number) => {
-      const shape = new Shape()
-      outline.forEach((point, index) => {
-        const dx = point.x - POND_CENTER[0]
-        const dz = point.z - POND_CENTER[1]
-        const length = Math.hypot(dx, dz) || 1
-        const x = point.x + (dx / length) * grow
-        const z = point.z + (dz / length) * grow
-        if (index === 0) shape.moveTo(x, -z)
-        else shape.lineTo(x, -z)
-      })
-      return shape
-    }
     const random = createRandom(61)
     const stones: Plant[] = []
-    curve.getSpacedPoints(76).forEach((point, index) => {
-      // 먹이 주는 자리 앞은 비워 둔다.
-      if (Math.hypot(point.x - KOI_SPOT.x, point.z - KOI_SPOT.z) < 4.4) return
-      const dx = point.x - POND_CENTER[0]
-      const dz = point.z - POND_CENTER[1]
+    const ring = curve.getSpacedPoints(112)
+    ring.forEach((point, index) => {
+      // 물가의 바깥쪽 법선: 이웃 점으로 접선을 구해 중심에서 먼 쪽으로 돌린다.
+      const before = ring[(index + ring.length - 1) % ring.length]
+      const after = ring[(index + 1) % ring.length]
+      let dx = after.z - before.z
+      let dz = before.x - after.x
+      if (dx * (point.x - POND_CENTER[0]) + dz * (point.z - POND_CENTER[1]) < 0) {
+        dx = -dx
+        dz = -dz
+      }
       const length = Math.hypot(dx, dz) || 1
       const out = 0.35 + random() * 0.45
       const size = 0.7 + random() * 0.55
@@ -373,20 +363,11 @@ function PlazaPond() {
         color: STONE_TONES[index % STONE_TONES.length],
       })
     })
-    return {
-      water: new ShapeGeometry(shapeOf(0), 36),
-      rocks: stones,
-    }
+    return { rocks: stones }
   }, [])
   return (
     <group>
-      <mesh geometry={water} rotation-x={-Math.PI / 2} position-y={0.075}>
-        <meshStandardMaterial
-          color="#3a6f7c"
-          roughness={0.08}
-          metalness={0.15}
-        />
-      </mesh>
+      <PondWater />
       <instancedMesh
         args={[undefined, undefined, rocks.length]}
         ref={(mesh) => setup(mesh, rocks)}

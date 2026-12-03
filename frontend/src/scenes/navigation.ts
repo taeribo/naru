@@ -12,7 +12,12 @@ import { onsenOpen } from './onsenEntry'
 import { insideBench } from './benchLayout'
 import { insideLaneShop } from './laneLayout'
 import { insidePagoda } from './pagodaLayout'
-import { OLD_POND, insidePond } from './plazaGardenLayout'
+import {
+  OLD_POND,
+  POND_CENTER,
+  POND_HALF,
+  insidePond,
+} from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
 import {
   CASTLE_FLOORS,
@@ -200,6 +205,17 @@ export function loadWalkableMap() {
         ((x - OLD_POND.x) / OLD_POND.radiusX) ** 2 +
           ((z - OLD_POND.z) / OLD_POND.radiusZ) ** 2 <
         1
+      )
+        grown[index] = 0
+      // 옛 마른 정원 자리에 연못이 들어서 찍은 지도의 막힌 칸을 연다. 연못 안쪽과 다른 구조물은 그대로 막는다.
+      if (
+        Math.abs(x - POND_CENTER[0]) < POND_HALF.x + 4 &&
+        z > POND_CENTER[1] - 5 &&
+        isWalkable(x, z) &&
+        !insidePond(x, z) &&
+        !insideBench(x, z) &&
+        !insideLaneShop(x, z) &&
+        !insidePagoda(x, z)
       )
         grown[index] = 0
       // 달걀 우물이 온천 테라스로 옮겨 가 예전 자리의 막힌 칸을 연다.

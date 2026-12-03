@@ -11,18 +11,20 @@ import {
   KOI_SPOT,
   KOI_TARGET,
   POND_CENTER,
+  POND_HALF,
 } from './plazaGardenLayout'
+import { POND_WATER_Y } from './PondWater'
 import { FEED_SECONDS } from './VisitorModel'
 
 /** 연못 가까이 가면 먹이 주기 버튼이 나타나는 거리(연못 중심 기준, 연못이 길어 넉넉히). */
-const NEAR_DISTANCE = 18
+const NEAR_DISTANCE = 9
 const FEED_SPOT: Seat = { x: KOI_SPOT.x, z: KOI_SPOT.z, y: 0, yaw: KOI_SPOT.yaw }
 /** 잉어의 크기 배율(캐릭터가 커져 몸길이 약 0.8m로 맞춘다). */
 const KOI_SCALE = 1.3
-const KOI_COUNT = 20
-const WATER_Y = 0.12
+const KOI_COUNT = 34
+const WATER_Y = POND_WATER_Y
 /** 헤엄 범위(연못 반지름 8.6 × 3.7에서 가장자리 돌을 뺀 값). */
-const SWIM = { x: 10.8, z: 2.5 }
+const SWIM = { x: 17, z: 2.4 }
 const PELLETS = 16
 /** 던지는 손의 위치(자리 기준): 캐릭터 앞(북쪽)으로 뻗은 오른손. */
 const HAND = { x: 0.55, y: 1.45, z: -0.9 }
@@ -221,7 +223,7 @@ function Koi({
     previous.current = [x, z]
     // 꼬리를 흔들듯 몸을 좌우로 살짝 비튼다. 먹이 앞에서는 더 활발하다.
     const wiggle = Math.sin(t * (5 + 4 * w) + index) * (0.1 + 0.08 * w)
-    fish.position.set(x, WATER_Y - 0.01 + Math.sin(t * 1.3 + index) * 0.01, z)
+    fish.position.set(x, WATER_Y - 0.075 + Math.sin(t * 1.3 + index) * 0.012, z)
     fish.rotation.y = yaw.current + wiggle * 0.5
     if (tail.current) tail.current.rotation.y = -wiggle * 3.2
   })
@@ -325,8 +327,10 @@ export function KoiPond({
   const feeding = useRef(false)
   const near =
     !!visitor &&
-    Math.hypot(visitor.x - POND_CENTER[0], visitor.z - POND_CENTER[1]) <
-      NEAR_DISTANCE
+    Math.hypot(
+      Math.max(Math.abs(visitor.x - POND_CENTER[0]) - POND_HALF.x, 0),
+      visitor.z - POND_CENTER[1],
+    ) < NEAR_DISTANCE
   const mine = snack?.pose === 'feed'
   const arrived = mine && !!snack?.arrived
 

@@ -136,8 +136,9 @@ export const COURT_LANTERNS = [
  * 입구 서쪽 잉어 연못(예전 마른 정원 자리). 동서로 긴 타원에 가장자리를 조금 일렁이게 한 닫힌 곡선이다.
  * 둘레를 돌이 두르고 안쪽은 걸을 수 없다(navigation.ts가 걷기 지도에 더한다).
  */
-export const POND_CENTER: Point = [-26, 35]
-const POND_HALF = { x: 13, z: 3.9 }
+export const POND_CENTER: Point = [-30, 35]
+/** 서쪽 끝은 광장 담(x -54)과 3m쯤 떼어 사람이 지나갈 길만 남긴다. */
+export const POND_HALF = { x: 19, z: 3.9 }
 export const POND_CONTROLS: Point[] = Array.from({ length: 12 }, (_, index) => {
   const angle = (index / 12) * Math.PI * 2
   const wobble = 1 + 0.07 * Math.sin(angle * 3 + 1)
@@ -151,13 +152,18 @@ export const POND_CONTROLS: Point[] = Array.from({ length: 12 }, (_, index) => {
  * 연못을 촘촘히 두르는 조경: 둘레 바깥으로 소나무를 겹겹이 심고(안쪽 줄은 낮은 크기) 사이사이 관목을 채운다.
  * 먹이 주는 자리가 있는 남쪽 한가운데는 비워 둔다.
  */
-const feedGap = Math.PI / 2
-function pondRing(count: number, grow: number, scaleBase: number, phase: number): PineSpot[] {
+function pondRing(
+  count: number,
+  grow: number,
+  scaleBase: number,
+  phase: number,
+  /** 이 둘레 위치(코사인, 사인)에 심을지. */
+  keep: (cos: number, sin: number) => boolean,
+): PineSpot[] {
   const spots: PineSpot[] = []
   for (let index = 0; index < count; index += 1) {
     const angle = ((index + phase) / count) * Math.PI * 2
-    const toFeed = Math.atan2(Math.sin(angle - feedGap), Math.cos(angle - feedGap))
-    if (Math.abs(toFeed) < 0.7) continue
+    if (!keep(Math.cos(angle), Math.sin(angle))) continue
     const wobble = 1 + 0.35 * Math.sin(index * 2.3 + phase)
     spots.push([
       POND_CENTER[0] + Math.cos(angle) * (POND_HALF.x + grow * wobble),
@@ -167,15 +173,19 @@ function pondRing(count: number, grow: number, scaleBase: number, phase: number)
   }
   return spots
 }
+/** 소나무는 양쪽 끝에만: 앞쪽(길 쪽)은 열어 두어 먹이 주는 모습이 다른 사람에게 보이게 한다. */
+const atEnds = (cos: number, sin: number) => Math.abs(cos) > 0.8 && sin < 0.25
+const northAndEnds = (cos: number, sin: number) =>
+  sin < -0.2 || Math.abs(cos) > 0.9
 export const POND_PINES: PineSpot[] = [
-  ...pondRing(18, 4.6, 1.05, 0),
-  ...pondRing(21, 2.7, 0.62, 0.5),
+  ...pondRing(70, 4.6, 1.05, 0, atEnds),
+  ...pondRing(80, 2.7, 0.62, 0.5, atEnds),
 ]
 /** 소나무 사이를 메우는 낮은 관목 무리(소나무 없이 관목과 돌만 둔다). */
-export const POND_FILL: PineSpot[] = pondRing(44, 1.5, 0.75, 0.25)
+export const POND_FILL: PineSpot[] = pondRing(110, 1.5, 0.75, 0.25, northAndEnds)
 
 /** 먹이 주는 자리: 연못 남쪽 가장자리 바깥에서 북쪽(연못)을 본다. 이 앞은 돌을 비워 둔다. */
-export const KOI_SPOT = { x: POND_CENTER[0], z: 39.6, yaw: 0 } as const
+export const KOI_SPOT = { x: POND_CENTER[0], z: 40.9, yaw: 0 } as const
 /** 먹이가 떨어져 잉어가 모이는 물 위 자리(연못 안쪽 남쪽 가장자리 근처). */
 export const KOI_TARGET: Point = [POND_CENTER[0], 37.9]
 
