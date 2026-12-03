@@ -9,7 +9,7 @@ import { ambienceOutput } from './ambience'
  */
 
 export type FootSurface = 'snow' | 'stone' | 'wood'
-export type LoopName = 'slide'
+export type LoopName = 'slide' | 'water'
 
 /** 효과음 버스(소리 설정의 효과음 음량) 아래 크기. 버스 기본값이 약 0.9다. */
 const SFX_LEVEL = 1
@@ -304,9 +304,47 @@ function slideLoop(out: Out, gain: GainNode): () => void {
   }
 }
 
+/** A quiet stream bed with a softer, uneven layer of ripples. */
+function waterLoop(out: Out, gain: GainNode): () => void {
+  const { context } = out
+  const source = noiseLoop(out)
+  const filter = context.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.value = 720
+  filter.Q.value = 0.65
+  const bed = context.createGain()
+  bed.gain.value = 0.11
+  source.connect(filter).connect(bed).connect(gain)
+
+  const timer = window.setInterval(() => {
+    grain(
+      out,
+      context.currentTime + Math.random() * 0.09,
+      {
+        frequency: jitter(1450, 0.45),
+        sweepTo: 920,
+        q: 1.25,
+        level: jitter(0.055, 0.35),
+        attack: 0.03,
+        decay: jitter(0.27, 0.26),
+      },
+      gain,
+    )
+  }, 290)
+
+  return () => {
+    window.clearInterval(timer)
+    source.stop()
+    source.disconnect()
+    filter.disconnect()
+    bed.disconnect()
+  }
+}
+
 const LOOP_MAKERS: Record<LoopName, (out: Out, gain: GainNode) => () => void> =
   {
     slide: slideLoop,
+    water: waterLoop,
   }
 
 /**

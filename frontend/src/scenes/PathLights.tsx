@@ -12,7 +12,7 @@ import type { InstancedMesh } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { propSnow, snowProgramKey } from './snow'
 import { TAMAGO_POSITION } from './OnsenTamago'
-import { ZONES } from './terrain'
+import { ONSEN_STAIRS, ZONES } from './terrain'
 import {
   FORTUNE_HALL,
   FORTUNE_SCALE,
@@ -107,6 +107,9 @@ const HALL_CLEARINGS: [number, number, number][] = [
   [FORTUNE_CENTER.x, FORTUNE_CENTER.z, 8],
   [WISH_CENTER.x, WISH_CENTER.z, 6.5],
   [TAMAGO_POSITION[0], TAMAGO_POSITION[2], 7],
+  // Leave the two sides of the onsen stair entrance clear of path lights.
+  [ONSEN_STAIRS.x0 - 1.5, ONSEN_STAIRS.z0 + 0.8, 2.5],
+  [ONSEN_STAIRS.x0 - 1.5, ONSEN_STAIRS.z1 - 0.8, 2.5],
 ]
 
 const near = (x: number, z: number, points: Point[], radius: number) =>
@@ -161,9 +164,6 @@ function pathLightSpots(): Spot[] {
   const spots: Spot[] = [
     { x: -39.5, z: 12.3, yaw: Math.PI / 2 },
     { x: -39.2, z: -12.3, yaw: Math.PI / 2 },
-    // 온천 계단 입구(z -17~-11, 중심 -14) 양옆에 같은 간격으로 마주 선다.
-    { x: 52.5, z: -11.8, yaw: Math.PI / 2 },
-    { x: 52.5, z: -16.2, yaw: Math.PI / 2 },
   ]
   ROUTES.forEach((route) => routeSpots(route, spots))
   return spots
