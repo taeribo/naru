@@ -123,6 +123,8 @@ const VIEWS: Record<
   teaSide: { from: [-52, 7.5, -92], at: [-35, 6.2, -100] },
   gardenWater: { from: [-54, 12, -85], at: [-54, 4.5, -96] },
   gardenPond: { from: [-46, 7.4, -84], at: [-55, 5.0, -95.5] },
+  teaIn: { from: [-31, 6.5, -103.5], at: [-40, 5.8, -97.5] },
+  teaInPond: { from: [-31, 6.3, -102], at: [-52, 5.4, -94] },
   stairHall: { from: [-47, 8.6, -63], at: [-37, 6.3, -73] },
   gardenTea: { from: [-47, 7, -88], at: [-33, 6.5, -100] },
   balcony: {

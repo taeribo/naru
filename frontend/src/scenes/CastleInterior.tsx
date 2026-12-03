@@ -189,18 +189,27 @@ function Stairwell({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
     })
     treads.rotateY(Math.PI / 2)
     treads.translate(STAIR_LX0, 0, 0)
-    // 계단통 벽은 없앤다: 계단이 방에서 그대로 보이게 계단 디딤판만 그린다.
+    // 방에서 가까운 서쪽 벽은 없애 계단이 그대로 보이게 하고, 동·북쪽 벽은 그대로 둔다.
+    // 2층 바닥 슬래브(두께 0.3)가 계단 구멍 둘레 옆면을 덮으므로, 벽은 슬래브 밑면까지만 올린다.
+    const wallTop = RISE_TOTAL - 0.3
+    const walls: BufferGeometry[] = [
+      block(STAIR_LX1, LZ0, LX1, STAIR_LZ1, 0, wallTop),
+      block(STAIR_LX0, LZ0, STAIR_LX1, STAIR_LZ0, 0, wallTop),
+    ]
     // 밝은 디딤판을 얹어 옆에서도 계단 단이 또렷이 읽히게 한다.
     const caps = Array.from({ length: INNER_STAIR_STEPS }, (_, index) => ({
       z: -(fromZ - (index + 0.5) * run),
       y: (RISE_TOTAL * (index + 0.5)) / INNER_STAIR_STEPS + 0.07,
     }))
-    return { treads, caps, run }
+    return { treads, caps, run, walls: merge(walls) }
   }, [])
   return (
     <group>
       <mesh geometry={parts.treads}>
         <primitive object={mats.hinoki} attach="material" />
+      </mesh>
+      <mesh geometry={parts.walls}>
+        <primitive object={mats.plaster} attach="material" />
       </mesh>
       {parts.caps.map((cap, index) => (
         <mesh

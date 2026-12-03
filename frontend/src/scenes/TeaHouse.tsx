@@ -26,6 +26,7 @@ import type { Snack } from './OnsenTamago'
 import { roofSnow, snowProgramKey } from './snow'
 import { roofGeometry } from './shapes'
 import { SteamPlume } from './SteamPlume'
+import { teaView } from './teaView'
 import { useSurface } from './surfaces'
 import { DRINK_SECONDS } from './VisitorModel'
 
@@ -239,6 +240,38 @@ function OpenWall({
           >
             <boxGeometry args={[0.12, HEAD - SILL, 0.12]} />
           </mesh>
+        )
+      })}
+      {/* 칸 하나 걸러 닫힌 한지 쇼지 문, 나머지는 열어 정원을 본다 */}
+      {Array.from({ length: posts + 1 }, (_, bay) => {
+        if (bay % 2 === 0) return null
+        const bayW = w / (posts + 1)
+        const center = -w / 2 + (bay + 0.5) * bayW
+        const height = HEAD - SILL - 0.1
+        return (
+          <group
+            key={bay}
+            position={
+              alongZ
+                ? [0, SILL + 0.05 + height / 2, center]
+                : [center, SILL + 0.05 + height / 2, 0]
+            }
+            rotation-y={alongZ ? Math.PI / 2 : 0}
+          >
+            <mesh material={PAPER}>
+              <planeGeometry args={[bayW - 0.14, height]} />
+            </mesh>
+            {[-0.25, 0.25].map((u) => (
+              <mesh key={u} material={WOOD} position={[u * bayW, 0, 0.01]}>
+                <boxGeometry args={[0.035, height, 0.03]} />
+              </mesh>
+            ))}
+            {[-0.3, 0, 0.3].map((v) => (
+              <mesh key={v} material={WOOD} position={[0, v * height, 0.01]}>
+                <boxGeometry args={[bayW - 0.14, 0.035, 0.03]} />
+              </mesh>
+            ))}
+          </group>
         )
       })}
     </group>
@@ -709,15 +742,12 @@ export function TeaHouse({
     [],
   )
   const tatami = useMemo(getTatami, [])
-  const roofGroup = useRef<Group>(null)
-  const outsideWindows = useRef<Group>(null)
   const [stage, setStage] = useState<Stage>('idle')
   const [seat, setSeat] = useState(0)
   const visitorRef = useRef(visitor)
   visitorRef.current = visitor
-  const fade = useRef(1)
 
-  useFrame((_state, delta) => {
+  useFrame(() => {
     const v = visitorRef.current
     const inside =
       !!v &&
@@ -725,25 +755,8 @@ export function TeaHouse({
       v.x < TEAHOUSE_INNER[1] + 0.2 &&
       v.z > TEAHOUSE_INNER[2] - 0.2 &&
       v.z < TEAHOUSE_INNER[3] + 0.2
-    // 안에서는 벽을 투명하게 하고 지붕을 숨긴다.
-    fade.current +=
-      ((inside ? 0.12 : 1) - fade.current) * Math.min(1, delta * 6)
-    const opacity =
-      Math.abs(fade.current - (inside ? 0.12 : 1)) < 0.01
-        ? inside
-          ? 0.12
-          : 1
-        : fade.current
-    const transparent = opacity < 0.999
-    if (PLASTER.opacity !== opacity || PLASTER.transparent !== transparent) {
-      PLASTER.opacity = opacity
-      if (PLASTER.transparent !== transparent) {
-        PLASTER.transparent = transparent
-        PLASTER.needsUpdate = true
-      }
-    }
-    if (roofGroup.current) roofGroup.current.visible = !inside
-    if (outsideWindows.current) outsideWindows.current.visible = !inside
+    // 벽과 지붕은 그대로 두고, 카메라가 방 안에 머물도록 알린다.
+    teaView.inside = inside
   })
 
   return (
@@ -812,9 +825,7 @@ export function TeaHouse({
         </mesh>
       ))}
       <Posts />
-      <group ref={outsideWindows}>
-        <Windows outside />
-      </group>
+      <Windows outside />
       <Windows outside={false} />
       {/* 문 앞 마루 */}
       <mesh
@@ -850,7 +861,7 @@ export function TeaHouse({
         decay={1.6}
       />
       {/* 지붕: 눈 덮인 기와 */}
-      <group ref={roofGroup}>
+      <group>
         <mesh geometry={roof} position-y={WALL_HEIGHT} castShadow>
           <meshStandardMaterial
             onBeforeCompile={roofSnow}
@@ -868,6 +879,17 @@ export function TeaHouse({
         >
           <boxGeometry args={[WIDTH * 0.35, 0.12, 0.5]} />
         </mesh>
+        {/* 천장 보: 안에서 올려다보면 서까래 천장이 보인다 */}
+        {[-3.6, -1.2, 1.2, 3.6].map((x) => (
+          <mesh key={x} material={WOOD} position={[x, WALL_HEIGHT - 0.2, 0]}>
+            <boxGeometry args={[0.2, 0.22, DEPTH - 0.6]} />
+          </mesh>
+        ))}
+        {[-2.6, 0, 2.6].map((z) => (
+          <mesh key={z} material={WOOD} position={[0, WALL_HEIGHT - 0.14, z]}>
+            <boxGeometry args={[WIDTH - 0.6, 0.12, 0.14]} />
+          </mesh>
+        ))}
         {/* 보 */}
         <mesh material={WOOD} position={[0, WALL_HEIGHT - 0.05, 0]}>
           <boxGeometry args={[WIDTH + 0.2, 0.16, DEPTH + 0.2]} />
