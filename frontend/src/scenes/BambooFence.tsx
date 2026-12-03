@@ -11,7 +11,7 @@ import type { InstancedMesh } from 'three'
 import { IS_PHONE } from './device'
 import { bake } from './bakedParts'
 import type { Part, Vec3 } from './bakedParts'
-import { POND_CENTER, POND_HALF } from './plazaGardenLayout'
+import { BAMBOO_EAST, POND_CENTER, POND_HALF } from './plazaGardenLayout'
 import { insideOutline, riverbedHeight } from './riverLayout'
 import { ONSEN_TERRACE, elevation } from './terrain'
 
@@ -151,7 +151,7 @@ function fencePositions() {
   const west = POND_CENTER[0] - POND_HALF.x - 5
   const rows = IS_PHONE ? [0] : [0, 1]
   rows.forEach((row) => {
-    for (let x = west + 4; x <= -7; x += 1.95) {
+    for (let x = west + 4; x <= BAMBOO_EAST; x += 1.95) {
       spots.push([x + (row ? 0.65 : 0), south + row * 1.2 + ((x * 7) % 0.4)])
     }
     for (let z = POND_CENTER[1]; z <= 46.5; z += 2.25) {
@@ -164,7 +164,7 @@ function fencePositions() {
 /** 대나무 담장 앞의 낮은 울타리: 말린 대나무 기둥 사이에 가로대 셋을 걸고 가는 대를 촘촘히 세운다. */
 function lowFence() {
   const west = POND_CENTER[0] - POND_HALF.x - 1
-  const east = -7
+  const east = BAMBOO_EAST
   const z = POND_CENTER[1] + POND_HALF.z + 1.4
   const parts: Part[] = []
   const dry = '#c2a86e'

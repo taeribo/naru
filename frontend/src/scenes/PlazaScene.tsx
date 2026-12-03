@@ -16,6 +16,8 @@ import { CherryPetals } from './CherryPetals'
 import { CameraFade } from './CameraFade'
 import { castleView } from './castleView'
 import { teaView } from './teaView'
+import { isPointBlocked } from './navigation'
+import { isWalkable } from './terrain'
 import { CherryFence } from './CherryFence'
 import { CherryTree } from './CherryTree'
 import { EntranceArchitecture } from './EntranceArchitecture'
@@ -494,6 +496,24 @@ function DevStats() {
       return rows.slice(0, limit)
     }
     ;(window as unknown as { __naruTop?: typeof top }).__naruTop = top
+    // 걷기 지도 그리기: # = 걷기 지도에서 막힘, S = 서버가 막음, . = 걸을 수 있음.
+    const grid = (
+      x0: number,
+      x1: number,
+      z0: number,
+      z1: number,
+      step = 0.5,
+    ) => {
+      const lines: string[] = []
+      for (let z = z0; z <= z1; z += step) {
+        let line = ''
+        for (let x = x0; x <= x1; x += step)
+          line += !isWalkable(x, z) ? 'S' : isPointBlocked(x, z) ? '#' : '.'
+        lines.push(z.toFixed(1).padStart(6) + ' ' + line)
+      }
+      return lines.join('\n')
+    }
+    ;(window as unknown as { __naruGrid?: typeof grid }).__naruGrid = grid
     ;(window as unknown as { __naruStats?: () => unknown }).__naruStats = read
     return () => {
       delete (window as unknown as { __naruStats?: () => unknown }).__naruStats

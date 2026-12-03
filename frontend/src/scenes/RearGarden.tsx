@@ -259,14 +259,9 @@ function gardenRocks() {
     )
   }
   const clusters: [number, number, number][] = [
-    [GARDEN_TEAHOUSE[0] - 0.9, GARDEN_TEAHOUSE[3] + 0.5, 4],
-    [GARDEN_TEAHOUSE[1] + 0.7, GARDEN_TEAHOUSE[3] + 0.6, 4],
-    [GARDEN_TEAHOUSE[0] - 0.8, GARDEN_TEAHOUSE[2] + 1.2, 3],
-    [GARDEN_TEAHOUSE[1] + 0.7, GARDEN_TEAHOUSE[2] + 2.5, 3],
     [EXIT_DOOR.x1 + 1.1, -79.4, 3],
     [GARDEN_KARESANSUI[1] + 0.9, GARDEN_KARESANSUI[2] + 0.8, 3],
     [GARDEN[0] + 1.5, GARDEN_Z0 + 2, 4],
-    [GARDEN[1] - 1.5, GARDEN_Z0 + 2.5, 4],
   ]
   for (const [cx, cz, count] of clusters) {
     for (let n = 0; n < count; n += 1) {
@@ -669,6 +664,10 @@ const PLUMS: {
   },
   { x: TX + 17.6, z: -91.5, seed: 34, scale: 1.25, yaw: 5.2, variety: 'red' },
   { x: TX - 17.3, z: -91.5, seed: 40, scale: 1.3, yaw: 0.9, variety: 'white' },
+  // 연못 서쪽과 북쪽 둑을 ㄱ자로 감싸는 매화
+  { x: TX - 16.5, z: -96.3, seed: 61, scale: 1.3, yaw: 1.4, variety: 'red' },
+  { x: TX - 8.5, z: -103.4, seed: 67, scale: 1.25, yaw: 3.8, variety: 'white' },
+  { x: TX - 14.2, z: -102, seed: 73, scale: 1.2, yaw: 5.5, variety: 'red' },
 ]
 
 /* ------------------------------ 전체 ------------------------------ */

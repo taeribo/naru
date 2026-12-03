@@ -140,11 +140,14 @@ export const KOI_TARGET: Point = [POND_CENTER[0], 37.9]
 /** 예전 연못 자리(광장 동쪽). 찍어 둔 걷기 지도에 막힌 칸이 남아 있어 길찾기에서 연다. */
 export const OLD_POND = { x: 26, z: -18, radiusX: 9.8, radiusZ: 7.4 }
 
+/** 대나무 담장의 동쪽 끝. 이 동쪽은 입구 왼쪽 가게가 서 있어, 대나무가 가게를 뚫지 않게 여기서 끝낸다. */
+export const BAMBOO_EAST = -13
+
 /** 연못 뒤 대나무 담장(낮은 울타리와 두 줄 숲)이 차지하는 띠. 걷기 지도에서 막는다. */
 export function insideBambooWall(x: number, z: number) {
   return (
     x >= POND_CENTER[0] - POND_HALF.x - 1 &&
-    x <= -7 &&
+    x <= BAMBOO_EAST &&
     z >= POND_CENTER[1] + POND_HALF.z + 1.1 &&
     z <= POND_CENTER[1] + POND_HALF.z + 5.2
   )
