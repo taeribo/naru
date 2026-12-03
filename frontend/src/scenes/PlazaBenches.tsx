@@ -24,7 +24,14 @@ export function PlazaBenches({
       Math.hypot(visitor.x - x, visitor.z - z) <= INTERACTION_RANGE
 
     return (
-      <group key={`${x}:${z}`} position={[x, 0, z]}>
+      <group
+        key={`${x}:${z}`}
+        position={[
+          x,
+          index < BENCHES.length ? seat.y - SEAT_HEIGHT * BENCH_SCALE[1] : 0,
+          z,
+        ]}
+      >
         {index < BENCHES.length && (
           <group rotation-y={yaw} scale={[...BENCH_SCALE]}>
             {[-0.22, -0.07, 0.08, 0.23].map((depth) => (
@@ -58,7 +65,16 @@ export function PlazaBenches({
           </group>
         )}
         {((near && !snack) || (active && snack.arrived)) && (
-          <Html position-y={seat.y + 1.12} center zIndexRange={[3, 0]} occlude>
+          <Html
+            position-y={
+              index < BENCHES.length
+                ? SEAT_HEIGHT * BENCH_SCALE[1] + 1.12
+                : seat.y + 1.12
+            }
+            center
+            zIndexRange={[3, 0]}
+            occlude
+          >
             <button
               type="button"
               className="zone-label zone-label--nearby"
