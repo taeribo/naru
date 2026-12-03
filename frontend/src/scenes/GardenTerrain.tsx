@@ -159,6 +159,19 @@ const BACKGROUND_GROVES: [number, number, number][] = [
   [-20.6, -70.3, 1.32],
 ]
 
+// 양옆 먼 숲: 정면 숲처럼 광장 바깥 시야 끝(|x| 78~130)까지 소나무 군집을 이어 심는다.
+const SIDE_FAR_GROVES: [number, number, number][] = [-1, 1].flatMap((side) =>
+  Array.from({ length: 30 }, (_, index): [number, number, number] => {
+    const row = index % 5
+    const column = Math.floor(index / 5)
+    return [
+      side * (78 + row * 11 + Math.sin(index * 2.3) * 4),
+      -46 + column * 20 + Math.cos(index * 1.7) * 5,
+      1.05 + ((index * 7) % 6) * 0.14,
+    ]
+  }),
+)
+
 // 스폰 뒤(남쪽) 설원: 입구 길(|x| < 14)을 비우고 소나무 군집으로 광장 밖을 채운다.
 const SOUTH_GROVES: [number, number, number][] = [
   [-22, 58, 1.2],
@@ -187,6 +200,7 @@ const RIM_TREES = RIM_SEPARATORS.filter(({ type }) => type === 'tree').map(
 const TREES = [
   ...GARDEN_TREE_GROUPS,
   ...BACKGROUND_GROVES,
+  ...SIDE_FAR_GROVES,
   ...SOUTH_GROVES,
   ...RIM_TREES,
   // 개울 북쪽·동쪽 둑 바깥: 물이 좁아져 비는 땅을 소나무 군집으로 메운다.

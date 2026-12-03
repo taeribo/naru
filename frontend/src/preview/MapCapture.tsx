@@ -13,6 +13,8 @@ import { Castle } from '../scenes/Castle'
 import { ChochinStrings } from '../scenes/ChochinStrings'
 import { CherryFence } from '../scenes/CherryFence'
 import { Karesansui } from '../scenes/Karesansui'
+import { AmbientCrowd } from '../scenes/AmbientCrowd'
+import { Animals } from '../scenes/Animals'
 import { CherryTree } from '../scenes/CherryTree'
 import { CourtyardLandmarks } from '../scenes/CourtyardLandmarks'
 import { EntranceArchitecture } from '../scenes/EntranceArchitecture'
@@ -78,6 +80,10 @@ const VIEWS: Record<
   screen: { from: [0, 3.4, 33], at: [-6, 4, 8] },
   pond: { from: [26, 4.2, -2], at: [26, 0.4, -18] },
   forecourt: { from: [-44, 7.2, -44], at: [-59.6, 5.4, -50] },
+  crowd: { from: [2.5, 2.4, 43], at: [0, 1.1, 28] },
+  cat: { from: [-17.2, 2.4, -11.4], at: [-12.9, 1.2, -5.4] },
+  farSide: { from: [40, 5, 30], at: [110, 8, 10] },
+  benches: { from: [-4, 3, 33], at: [-13, 1, 26.5] },
   balcony: {
     from: [CASTLE_TOWER[0], CASTLE_UPPER_Y + 1.7, INNER_2F.z1 + DECK_OUT - 0.4],
     at: [-4, 0, 4],
@@ -345,6 +351,8 @@ createRoot(document.getElementById('root')!).render(
         <>
           <ChochinStrings />
           <Karesansui />
+          <AmbientCrowd />
+          <Animals />
         </>
       )}
       <LaneStreet />

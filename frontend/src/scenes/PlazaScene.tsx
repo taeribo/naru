@@ -30,6 +30,8 @@ import { GardenTerrain } from './GardenTerrain'
 import { Hills } from './Hills'
 import { Japan } from './Japan'
 import { PlazaBenches } from './PlazaBenches'
+import { AmbientCrowd } from './AmbientCrowd'
+import { Animals } from './Animals'
 import { PlazaVisitors } from './PlazaVisitors'
 import { Sky } from './Sky'
 import { FestivalRim } from './FestivalRim'
@@ -576,6 +578,8 @@ export function PlazaScene({
           onMove={world.move}
           snack={snack}
         />
+        <AmbientCrowd />
+        <Animals />
       </Suspense>
       <VisitorCamera ownPose={ownPose} onBearing={onCameraBearing} />
       <CameraFade visitor={visitor} />

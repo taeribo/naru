@@ -305,7 +305,7 @@ function CourtBenches() {
           key={`${x}:${z}`}
           model="stone-lantern"
           position={[x, 0, z]}
-          scale={0.95}
+          scale={1.9}
         />
       ))}
     </>
