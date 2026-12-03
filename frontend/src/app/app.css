@@ -584,7 +584,7 @@ textarea:focus-visible {
   max-width: none;
   max-height: calc(100% - 2rem);
   padding: 0;
-  overflow: hidden;
+  overflow: auto;
   border: 1.5px solid #e6c08a99;
   border-radius: 26px;
   background: #2a1646ee;
@@ -623,7 +623,7 @@ textarea:focus-visible {
 
 .plaza-map__frame {
   display: grid;
-  place-items: center;
+  place-items: start center;
   background: #120a1e;
 }
 
@@ -642,92 +642,51 @@ textarea:focus-visible {
   user-select: none;
 }
 
-/* 장소 영역: 평소에는 보이지 않고, 갖다 대면 테두리가 빛난다 */
-.plaza-map__spot {
-  position: absolute;
-  aspect-ratio: 1;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  background: transparent;
-  transform: translate(-50%, -50%);
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    box-shadow 0.15s;
-}
-
-.plaza-map__spot:hover,
-.plaza-map__spot:focus-visible,
-.plaza-map__spot--on {
-  border-color: #ffd38acc;
-  background: #ffd38a1f;
-  box-shadow: 0 0 18px 2px #ffb46b88;
-  outline: none;
-}
-
 .plaza-map__tip {
   position: absolute;
   z-index: 3;
   display: flex;
-  gap: 0.6rem;
   align-items: center;
-  padding: 0.45rem 0.9rem 0.45rem 0.45rem;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.3rem 0.55rem;
   border: 1px solid #e6c08a;
-  border-radius: 16px;
-  background: #2a1646f2;
-  box-shadow: 0 6px 18px #0009;
-  transform: translate(-50%, calc(-100% - 12px));
-  white-space: nowrap;
-}
-
-/* 말풍선과 장소 사이 틈을 덮어, 마우스를 옮기는 동안 말풍선이 닫히지 않게 한다. */
-.plaza-map__tip::after {
-  position: absolute;
-  inset: 100% 0 auto;
-  height: 14px;
-  content: '';
-}
-
-.plaza-map__walk {
-  margin-left: 0.35rem;
-  padding: 0.45rem 0.85rem;
-  border: 1.5px solid #e6c08a;
   border-radius: 12px;
-  background: linear-gradient(180deg, #ffd38a, #e9a95a);
-  color: #2a1646;
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 800;
-  line-height: 1.25;
+  background: #2a1646f2;
+  box-shadow: 0 3px 12px #0009;
+  color: #ffe3b0;
+  text-align: left;
+  transform: translate(-50%, -65%);
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.plaza-map__walk:hover {
-  filter: brightness(1.08);
+.plaza-map__tip:hover:not(:disabled),
+.plaza-map__tip:focus-visible {
+  background: #503061;
+  outline: 2px solid #ffd38a;
 }
 
-.plaza-map__walk:disabled {
-  opacity: 0.5;
+.plaza-map__tip:disabled {
+  opacity: 0.65;
   cursor: default;
 }
 
 .plaza-map__tip img {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
   object-fit: cover;
 }
 
 .plaza-map__tip strong {
   display: block;
-  color: #ffe3b0;
+  color: #fff2db;
+  font-size: 0.87rem;
 }
 
 .plaza-map__tip span {
-  font-size: 0.78rem;
-  color: #e9d7c4;
+  font-size: 0.72rem;
 }
 
 .plaza-map__me,
@@ -801,6 +760,23 @@ textarea:focus-visible {
 @media (max-width: 600px) {
   .plaza-map {
     width: calc(100% - 1.25rem);
+  }
+
+  .plaza-map__tip {
+    padding: 0.3rem;
+    text-align: center;
+  }
+
+  .plaza-map__tip img {
+    display: none;
+  }
+
+  .plaza-map__tip strong {
+    font-size: 0.72rem;
+  }
+
+  .plaza-map__tip span {
+    font-size: 0.62rem;
   }
 
   .plaza-map__head {

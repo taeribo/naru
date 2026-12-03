@@ -35,18 +35,6 @@ export const FORTUNE_STAND_Z = FORTUNE_BOX_Z + 1.25
 /** 데미즈야(손 씻고 물 마시는 돌 수반) 돌 바닥. 자리는 plazaGardenLayout의 DEMIZUYA. */
 export const DEMIZUYA_PAD = { halfX: 1.7, halfZ: 1.3, top: 0.16 }
 
-/**
- * 온천 달걀 찻집 서쪽, 개울을 등진 팔각정. 계단은 안쪽 좌표 +x 변에 나고,
- * yaw로 돌려 정면(남쪽, 광장에서 오는 쪽)을 보게 한다.
- */
-export const PAVILION = {
-  x: 40,
-  z: -31,
-  yaw: -Math.PI / 2,
-  radius: 2.5,
-  floor: 0.46,
-}
-
 /** 구역 안쪽 좌표 → 월드 좌표(구역 회전·배율 포함). */
 export function zoneToWorld(
   [cx, cz]: readonly [number, number],
@@ -135,21 +123,6 @@ export function hallFloor(x: number, z: number) {
     const localZ = dx * Math.sin(floor.yaw) + dz * Math.cos(floor.yaw)
     if (Math.abs(localX) <= floor.halfX && Math.abs(localZ) <= floor.halfZ)
       top = Math.max(top, floor.top)
-  }
-  // 팔각정: 마루와 계단(세 단). 팔각정 안쪽 좌표로 바꿔 잰다.
-  const dx = x - PAVILION.x
-  const dz = z - PAVILION.z
-  const px = dx * Math.cos(PAVILION.yaw) - dz * Math.sin(PAVILION.yaw)
-  const pz = dx * Math.sin(PAVILION.yaw) + dz * Math.cos(PAVILION.yaw)
-  if (Math.hypot(px, pz) <= PAVILION.radius + 0.15)
-    top = Math.max(top, PAVILION.floor)
-  else if (
-    Math.abs(pz) <= 0.8 &&
-    px > PAVILION.radius &&
-    px <= PAVILION.radius + 0.9
-  ) {
-    const step = Math.ceil(((PAVILION.radius + 0.9 - px) / 0.9) * 3)
-    top = Math.max(top, (PAVILION.floor / 3) * Math.min(3, step))
   }
   return top
 }

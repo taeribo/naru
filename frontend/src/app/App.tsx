@@ -13,6 +13,7 @@ import {
   canWalkStraight,
   loadWalkableMap,
   planRoute,
+  planBalconyRoute,
 } from '../scenes/navigation'
 import {
   CASTLE_FLOORS,
@@ -77,12 +78,15 @@ export function App() {
   }, [])
 
   /** 건물·노점·나무를 피해 길로만 걸어간다. exact면 의자·우물 앞 같은 정해진 자리까지 들어간다. */
-  function walkTo(x: number, z: number, exact = false) {
+  function walkTo(x: number, z: number, exact = false, floor?: 1) {
     if (!ownPlayer) {
       sendMove(x, z)
       return
     }
-    const planned = planRoute(ownPlayer, { x, z }, exact)
+    const planned =
+      floor === 1
+        ? planBalconyRoute(ownPlayer, { x, z })
+        : planRoute(ownPlayer, { x, z }, exact)
     const points = planned.filter((point, index) => {
       const previous = planned[index - 1] ?? ownPlayer
       return Math.hypot(previous.x - point.x, previous.z - point.z) > 0.01
@@ -321,7 +325,7 @@ export function App() {
             players={world.players}
             ownId={world.id}
             canMove={world.status === 'joined' && !!ownPlayer}
-            onMove={(x, z) => walkTo(x, z)}
+            onMove={(x, z, floor) => walkTo(x, z, false, floor)}
           />
           <SoundToggle />
         </div>
