@@ -930,6 +930,7 @@ export type VisitorPose =
   | 'ring'
   | 'drink'
   | 'tea'
+  | 'pour'
   | 'play'
   | 'draw'
   | 'feed'
@@ -937,6 +938,27 @@ export type VisitorPose =
 
 /** 잉어에게 먹이를 던지는 동작 길이(초). */
 export const FEED_SECONDS = 4.6
+
+/** 앉아서 찻주전자를 들어 잔에 차를 따르는 동작 길이(초). */
+export const POUR_SECONDS = 3.8
+
+/**
+ * 차 따르기: 오른손으로 주전자를 잔 위까지 들어 올리고(0~0.9초), 주둥이를 기울여 따르다(~2.9초),
+ * 다시 손을 내린다. tilt는 주둥이를 낮추는 손목 각도, stream은 물줄기가 흐르는 구간이다.
+ */
+function pourMotion(time: number) {
+  const reach = smoothStep(time / 0.9)
+  const back = smoothStep((time - 2.9) / 0.9)
+  const tilt =
+    smoothStep((time - 0.9) / 0.5) * (1 - smoothStep((time - 2.6) / 0.3))
+  const hold = reach * (1 - back)
+  return {
+    arm: 0.15 + (-1.45 - 0.15) * hold,
+    wrist: -0.6 * tilt,
+    lean: 0.12 * hold,
+    off: 0.55 * hold,
+  }
+}
 
 /** 대나무 국자로 샘물을 떠 마시는 동작 길이(초). */
 export const DRINK_SECONDS = 3.6
@@ -1052,6 +1074,16 @@ const TEA_CUP_MATERIAL = new MeshStandardMaterial({
   color: '#f4efe6',
   roughness: 0.45,
 })
+/** 손에 든 찻주전자(규스): 몸통, 뚜껑, 앞으로 뻗은 주둥이, 뒤쪽 손잡이. 손 위치가 원점이고 주둥이는 -z를 향한다. */
+const POT_BODY = new SphereGeometry(0.07, 14, 10).scale(1, 0.82, 1)
+const POT_LID = new CylinderGeometry(0.03, 0.045, 0.025, 10)
+const POT_SPOUT = new CylinderGeometry(0.012, 0.022, 0.1, 8)
+const POT_HANDLE = new TorusGeometry(0.05, 0.009, 6, 12, Math.PI)
+const POT_MATERIAL = new MeshStandardMaterial({
+  color: '#2c2a2e',
+  metalness: 0.55,
+  roughness: 0.4,
+})
 const TEA_LIQUID = new CylinderGeometry(0.052, 0.052, 0.01, 12)
 const TEA_LIQUID_MATERIAL = new MeshStandardMaterial({
   color: '#a8bb52',
@@ -1128,6 +1160,8 @@ export function VisitorModel({
   const hangTime = useRef(0)
   const ringTime = useRef(0)
   const drinkTime = useRef(0)
+  const pourTime = useRef(0)
+  const pot = useRef<Group>(null)
   const playTime = useRef(0)
   const drawTime = useRef(0)
   const feedTime = useRef(0)
@@ -1146,6 +1180,7 @@ export function VisitorModel({
       hangTime.current = 0
       ringTime.current = 0
       drinkTime.current = 0
+      pourTime.current = 0
       drawTime.current = 0
     }
     const speed = pose === 'stand' ? Math.min(1, motion?.current ?? 0) : 0
@@ -1154,6 +1189,7 @@ export function VisitorModel({
       pose === 'eat' ||
       pose === 'sled' ||
       pose === 'tea' ||
+      pose === 'pour' ||
       pose === 'play'
         ? 1
         : 0
@@ -1170,6 +1206,7 @@ export function VisitorModel({
     ringTime.current = pose === 'ring' ? ringTime.current + delta : 0
     drinkTime.current =
       pose === 'drink' || pose === 'tea' ? drinkTime.current + delta : 0
+    pourTime.current = pose === 'pour' ? pourTime.current + delta : 0
     drawTime.current = pose === 'draw' ? drawTime.current + delta : 0
     playTime.current = pose === 'play' ? playTime.current + delta : 0
     feedTime.current = pose === 'feed' ? feedTime.current + delta : 0
@@ -1179,6 +1216,8 @@ export function VisitorModel({
     const stroke = Math.max(0, Math.sin(push.current)) * gliding
     const ring = ringMotion(ringTime.current)
     const drink = drinkMotion(drinkTime.current)
+    const pour = pourMotion(pourTime.current)
+    if (pot.current) pot.current.rotation.x = pour.wrist
     const draw = drawMotion(drawTime.current)
     if (hishaku.current) hishaku.current.rotation.x = drink.wrist
     if (omikuji.current) omikuji.current.rotation.x = -1.2 * draw.tilt
@@ -1207,6 +1246,11 @@ export function VisitorModel({
       }
       if (pose === 'drink' || pose === 'tea') {
         limb.rotation.x = index === 1 ? drink.arm : 0.15
+        return
+      }
+      if (pose === 'pour') {
+        // 오른손은 주전자를 들고, 왼손은 소맷자락을 받치듯 가볍게 앞으로 낸다.
+        limb.rotation.x = index === 1 ? pour.arm : 0.15 - 0.5 * pour.off
         return
       }
       if (pose === 'play') {
@@ -1253,11 +1297,13 @@ export function VisitorModel({
           ? -ring.lean
           : pose === 'drink' || pose === 'tea'
             ? -drink.lean
-            : pose === 'feed'
-              ? -0.12
-              : pose === 'sled'
-                ? -0.14 * stroke
-                : 0
+            : pose === 'pour'
+              ? -pour.lean
+              : pose === 'feed'
+                ? -0.12
+                : pose === 'sled'
+                  ? -0.14 * stroke
+                  : 0
     }
   })
 
@@ -1319,6 +1365,32 @@ export function VisitorModel({
                   geometry={TEA_LIQUID}
                   material={TEA_LIQUID_MATERIAL}
                   position={[0, -0.05, -0.07]}
+                />
+              </group>
+            )}
+            {index === 1 && pose === 'pour' && (
+              <group position={[0, -0.38, 0]} ref={pot}>
+                <mesh
+                  geometry={POT_BODY}
+                  material={POT_MATERIAL}
+                  position={[0, 0, -0.08]}
+                />
+                <mesh
+                  geometry={POT_LID}
+                  material={POT_MATERIAL}
+                  position={[0, 0.06, -0.08]}
+                />
+                <mesh
+                  geometry={POT_SPOUT}
+                  material={POT_MATERIAL}
+                  position={[0, 0.02, -0.17]}
+                  rotation-x={Math.PI / 2 + 0.35}
+                />
+                <mesh
+                  geometry={POT_HANDLE}
+                  material={POT_MATERIAL}
+                  position={[0, 0.02, -0.01]}
+                  rotation-y={Math.PI / 2}
                 />
               </group>
             )}

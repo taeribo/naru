@@ -259,14 +259,9 @@ function gardenRocks() {
     )
   }
   const clusters: [number, number, number][] = [
-    [GARDEN_TEAHOUSE[0] - 0.9, GARDEN_TEAHOUSE[3] + 0.5, 4],
-    [GARDEN_TEAHOUSE[1] + 0.7, GARDEN_TEAHOUSE[3] + 0.6, 4],
-    [GARDEN_TEAHOUSE[0] - 0.8, GARDEN_TEAHOUSE[2] + 1.2, 3],
-    [GARDEN_TEAHOUSE[1] + 0.7, GARDEN_TEAHOUSE[2] + 2.5, 3],
     [EXIT_DOOR.x1 + 1.1, -79.4, 3],
     [GARDEN_KARESANSUI[1] + 0.9, GARDEN_KARESANSUI[2] + 0.8, 3],
     [GARDEN[0] + 1.5, GARDEN_Z0 + 2, 4],
-    [GARDEN[1] - 1.5, GARDEN_Z0 + 2.5, 4],
   ]
   for (const [cx, cz, count] of clusters) {
     for (let n = 0; n < count; n += 1) {
@@ -669,9 +664,17 @@ const PLUMS: {
   },
   { x: TX + 17.6, z: -91.5, seed: 34, scale: 1.25, yaw: 5.2, variety: 'red' },
   { x: TX - 17.3, z: -91.5, seed: 40, scale: 1.3, yaw: 0.9, variety: 'white' },
+  // 연못 서쪽과 북쪽 둑을 ㄱ자로 감싸는 매화
+  { x: TX - 16.5, z: -96.3, seed: 61, scale: 1.3, yaw: 1.4, variety: 'red' },
+  { x: TX - 8.5, z: -103.4, seed: 67, scale: 1.25, yaw: 3.8, variety: 'white' },
+  { x: TX - 14.2, z: -102, seed: 73, scale: 1.2, yaw: 5.5, variety: 'red' },
 ]
 
 /* ------------------------------ 전체 ------------------------------ */
+
+/** 정원 중심과 그리는 범위(m). 2층 회랑에서 내려다보는 거리까지 포함한다. */
+const GARDEN_CENTER = [(GARDEN[0] + GARDEN[1]) / 2, (GARDEN[2] + GARDEN[3]) / 2]
+const GARDEN_DRAW_RANGE = 85
 
 export function RearGarden({
   visitor,
@@ -684,8 +687,17 @@ export function RearGarden({
   onSnack: (snack: Snack | null) => void
   onMove: (x: number, z: number) => void
 }) {
+  const root = useRef<Group>(null)
+  // 정원은 성 뒤라 광장 쪽에서는 보이지 않는다: 멀리 있으면 그리지 않는다(첫 프레임은 그려 셰이더를 준비한다).
+  useFrame(() => {
+    if (!root.current || !visitor) return
+    const near =
+      Math.hypot(visitor.x - GARDEN_CENTER[0], visitor.z - GARDEN_CENTER[1]) <
+      GARDEN_DRAW_RANGE
+    if (root.current.visible !== near) root.current.visible = near
+  })
   return (
-    <group name="rear-garden">
+    <group ref={root} name="rear-garden">
       <Terrace />
       <Engawa />
       <Pond />

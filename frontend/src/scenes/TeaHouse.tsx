@@ -28,7 +28,7 @@ import { roofGeometry } from './shapes'
 import { SteamPlume } from './SteamPlume'
 import { teaView } from './teaView'
 import { useSurface } from './surfaces'
-import { DRINK_SECONDS } from './VisitorModel'
+import { DRINK_SECONDS, POUR_SECONDS } from './VisitorModel'
 
 /**
  * 정원 동쪽의 다실(11.2m × 9.6m). 남쪽 문으로 들어가 안에서 다과상 앞에 앉아 차를 따라 마실 수 있다.
@@ -51,7 +51,6 @@ const SEAT_HEIGHT = 0.1
 const TABLE_TOP = 0.4
 const ROUNDS = 3
 const TABLE_CZ = (TEA_TABLE[2] + TEA_TABLE[3]) / 2 - CZ
-const POUR_SECONDS = 3.8
 
 const PLASTER = new MeshStandardMaterial({
   color: '#e4d8bf',
@@ -492,25 +491,16 @@ function TeaSet({ stage, seat }: { stage: Stage; seat: number }) {
   const cupX = target.x - CX
   const cupZ =
     (target.z > CZ + TABLE_CZ ? TEA_TABLE[3] - 0.3 : TEA_TABLE[2] + 0.3) - CZ
-  const away = cupZ > TABLE_CZ ? -1 : 1
   const rest = { x: 0.62, z: 0 }
   useFrame((_state, delta) => {
     if (!pot.current || !stream.current || !liquid.current) return
     const pouring = stage === 'pouring'
     elapsed.current = pouring ? elapsed.current + delta : 0
     const t = Math.min(1, elapsed.current / POUR_SECONDS)
-    const lean = pouring
-      ? Math.sin(Math.min(1, t / 0.2) * Math.PI * 0.5) *
-        (1 - Math.max(0, (t - 0.8) / 0.2))
-      : 0
-    // 주전자는 잔 옆으로 기울어 들어갔다가 제자리로 돌아온다.
-    const px = rest.x + (cupX - 0.3 * away * 0 - rest.x) * lean
-    const pz = rest.z + (cupZ - TABLE_CZ + away * 0.26 - rest.z) * lean
-    pot.current.position.set(px, TABLE_TOP + 0.1 + lean * 0.12, TABLE_CZ + pz)
-    pot.current.rotation.y =
-      lean > 0 ? (away > 0 ? Math.PI / 2 : -Math.PI / 2) : 0
-    pot.current.rotation.z = -0.65 * lean
-    const flowing = pouring && t > 0.22 && t < 0.82
+    // 따르는 동안은 캐릭터가 주전자를 들고 있으므로 상 위 주전자는 숨긴다.
+    pot.current.visible = !pouring
+    // 주둥이가 잔 위에 기울어 있는 구간(0.9~2.6초)에 물줄기가 흐른다.
+    const flowing = pouring && t > 0.27 && t < 0.72
     stream.current.visible = flowing
     const fill = pouring ? Math.min(1, Math.max(0, (t - 0.22) / 0.6)) : 0
     const full = stage === 'drinking' || stage === 'done' ? 0 : fill
@@ -555,10 +545,10 @@ function TeaSet({ stage, seat }: { stage: Stage; seat: number }) {
       <mesh
         ref={stream}
         material={GREEN_TEA}
-        position={[cupX, TABLE_TOP + 0.05 + 0.2, cupZ]}
+        position={[cupX, TABLE_TOP + 0.05 + 0.15, cupZ]}
         visible={false}
       >
-        <cylinderGeometry args={[0.008, 0.008, 0.3, 5]} />
+        <cylinderGeometry args={[0.008, 0.008, 0.14, 5]} />
       </mesh>
       <mesh
         ref={liquid}
@@ -650,6 +640,8 @@ function TeaService({
   }, [stage, onSnack, setStage])
 
   function pour() {
+    // 주전자를 들고 잔에 따르는 동작을 시작한다(앉은 자리는 그대로).
+    if (latest.current) onSnack({ ...latest.current, pose: 'pour' })
     setRound((count) => count + 1)
     setStage('pouring')
   }
@@ -685,7 +677,16 @@ function TeaService({
   const show = stage !== 'idle' || (inside && !snack)
   if (!show) return null
   return (
-    <Html position={[CX, Y + 2.6, CZ + TABLE_CZ]} center zIndexRange={[3, 0]}>
+    <Html
+      position={[CX, Y + 2.6, CZ + TABLE_CZ]}
+      center
+      zIndexRange={[100, 0]}
+      // 벽·가구에 가려지지 않도록 화면 아래쪽 가운데에 고정한다.
+      calculatePosition={(_object, _camera, size) => [
+        size.width / 2,
+        size.height - 150,
+      ]}
+    >
       <div className="tamago-panel">
         {stage === 'walking' ? (
           <p className="tamago-panel__note">다과상 앞 자리로 가는 중…</p>

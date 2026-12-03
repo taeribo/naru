@@ -221,39 +221,6 @@ const TSURE_LOOK: VisitorLook = {
   makeup: 'noh',
 }
 
-/** 가부키 구마도리 화장을 한 인물(관객으로 서 있다). */
-const KABUKI_LOOK: VisitorLook = {
-  ...hakama('#d0652a', '#15110f', 'kabuki'),
-  hair: '#0e0c0f',
-}
-const BLUE_KABUKI_LOOK: VisitorLook = {
-  ...hakama('#2d5aa0', '#15110f', 'kabuki-blue'),
-  hair: '#0e0c0f',
-}
-/** 게이샤 두 명. */
-const GEISHA_LOOKS: VisitorLook[] = [
-  {
-    outfit: 'kimono',
-    robe: '#e8b7c0',
-    pattern: '#fff3f5',
-    obi: '#7a1f3a',
-    cord: '#f1d38a',
-    hair: '#15131a',
-    flower: '#d6304c',
-    makeup: 'geisha',
-  },
-  {
-    outfit: 'kimono',
-    robe: '#cfe0d8',
-    pattern: '#ffffff',
-    obi: '#c08a2a',
-    cord: '#c93a5a',
-    hair: '#15131a',
-    flower: '#f4a9ae',
-    makeup: 'geisha',
-  },
-]
-
 /** 앉은 자리(성 중심 기준 x, z)와 바라보는 방향. 북쪽이 -z, yaw π는 남쪽(관객)을 본다. */
 const SOUTH = Math.PI
 const WEST = Math.PI / 2
@@ -335,7 +302,7 @@ const SEATED: {
   })),
 ]
 
-/** 다다미 위 관객 좌석. 모두 가부키 구마도리 분장을 하고 있다. */
+/** 다다미 위 관객 좌석: 무대 바로 앞 한 줄만 둔다. 모두 가부키 구마도리 분장을 하고 있다. */
 const AUDIENCE: [number, number, number][] = [
   [-10.5, 1.5, 0],
   [-8.2, 2.4, 0.5],
@@ -343,10 +310,6 @@ const AUDIENCE: [number, number, number][] = [
   [-3.2, 2.6, 0],
   [-0.6, 1.6, -0.6],
   [2, 2.4, SOUTH + 0.4],
-  [-9.5, 5.6, 0],
-  [-6.5, 4.8, SOUTH],
-  [-2.5, 5.2, 0.3],
-  [1, 5, WEST],
 ]
 
 /* 악기: 앉은 악사의 앞(바라보는 방향이 -z)에 놓이고, 두 팔을 들어 잡는다. */
@@ -512,28 +475,6 @@ function Seated({
   )
 }
 
-function Standing({
-  look,
-  x,
-  z,
-  yaw,
-}: {
-  look: VisitorLook
-  x: number
-  z: number
-  yaw: number
-}) {
-  return (
-    <group
-      position={[x, 0.02, z]}
-      rotation-y={yaw}
-      userData={{ keepOpaque: true }}
-    >
-      <VisitorModel look={look} />
-    </group>
-  )
-}
-
 /**
  * 시테(주역)와 츠레는 아게마쿠에서 나와 하시가카리를 천천히 걸어 본무대로 들어오고,
  * 무대 위에서 서로 반대 방향으로 한 바퀴씩 천천히 돌며 춤춘 뒤 돌아간다. 한 바퀴는 CYCLE초이고 커튼 뒤에서 쉬는 동안은 숨는다.
@@ -660,12 +601,6 @@ export function NohPerformers() {
           yaw={yaw}
         />
       ))}
-      {/* 게이샤 두 명이 통로에서 마주 보고 담소하고, 가부키 화장 인물이 한쪽에서 공연을 본다. */}
-      <Standing look={GEISHA_LOOKS[0]} x={-9.6} z={7.6} yaw={EAST + 0.3} />
-      <Standing look={GEISHA_LOOKS[1]} x={-8.1} z={7.6} yaw={WEST - 0.3} />
-      <Standing look={KABUKI_LOOK} x={6.2} z={4.4} yaw={0.45} />
-      <Standing look={BLUE_KABUKI_LOOK} x={-4.6} z={8.4} yaw={SOUTH - 0.25} />
-      <Standing look={KABUKI_LOOK} x={-2.2} z={8.8} yaw={SOUTH + 0.3} />
     </group>
   )
 }

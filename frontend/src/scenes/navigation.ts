@@ -21,6 +21,7 @@ import {
   insidePond,
 } from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
+import { BRIDGE } from './waterGardenLayout'
 import {
   CASTLE_FLOORS,
   CHERRY_POSITION,
@@ -79,6 +80,11 @@ function centerOf(index: number): Point {
 function isBlocked(column: number, row: number) {
   if (column < 0 || row < 0 || column >= COLUMNS || row >= ROWS) return true
   return blocked ? blocked[row * COLUMNS + column] === 1 : false
+}
+
+/** 개발용: 걷기 지도에서 이 점이 막혀 있는지(몸 둘레 포함). */
+export function isPointBlocked(x: number, z: number) {
+  return blockedAt({ x, z })
 }
 
 function blockedAt(point: Point) {
@@ -226,6 +232,9 @@ export function loadWalkableMap() {
         !insideLaneShop(x, z) &&
         !insidePagoda(x, z)
       )
+        grown[index] = 0
+      // 종각 다리: 난간 칸과 몸 둘레가 겹쳐 3.4m 다리가 2m 통로로 좁아졌다. 다리 전폭(±1.7m)을 연다.
+      if (Math.abs(x - BRIDGE.x) <= 1.7 && z <= BRIDGE.z0 && z >= BRIDGE.z1)
         grown[index] = 0
       // 달걀 우물이 온천 테라스로 옮겨 가 예전 자리의 막힌 칸을 연다.
       if (Math.hypot(x - OLD_TAMAGO.x, z - OLD_TAMAGO.z) < OLD_TAMAGO.radius)

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import type { Group } from 'three'
+import type { Group, Mesh } from 'three'
 import { Castle } from './Castle'
 import {
   BALCONY_X,
@@ -16,6 +16,8 @@ import { CherryPetals } from './CherryPetals'
 import { CameraFade } from './CameraFade'
 import { castleView } from './castleView'
 import { teaView } from './teaView'
+import { isPointBlocked } from './navigation'
+import { isWalkable } from './terrain'
 import { CherryFence } from './CherryFence'
 import { CherryTree } from './CherryTree'
 import { EntranceArchitecture } from './EntranceArchitecture'
@@ -412,6 +414,115 @@ function ThrottledShadows() {
   return null
 }
 
+/** 개발 전용: 콘솔에서 window.__naruStats()로 그리기 호출·삼각형·텍스처 수와 평균 FPS를 본다. */
+function DevStats() {
+  const gl = useThree((state) => state.gl)
+  const scene = useThree((state) => state.scene)
+  const sample = useRef({ count: 0, elapsed: 0 })
+  useFrame((_state, delta) => {
+    sample.current.count += 1
+    sample.current.elapsed += delta
+  })
+  useEffect(() => {
+    const read = () => {
+      const { count, elapsed } = sample.current
+      sample.current = { count: 0, elapsed: 0 }
+      let meshes = 0
+      let visible = 0
+      let shadowCasters = 0
+      scene.traverse((object) => {
+        if ((object as Mesh).isMesh) {
+          meshes += 1
+          if (object.visible) visible += 1
+          if (object.castShadow) shadowCasters += 1
+        }
+      })
+      return {
+        fps: elapsed ? count / elapsed : 0,
+        calls: gl.info.render.calls,
+        triangles: gl.info.render.triangles,
+        geometries: gl.info.memory.geometries,
+        textures: gl.info.memory.textures,
+        programs: gl.info.programs?.length,
+        meshes,
+        visible,
+        shadowCasters,
+        dpr: gl.getPixelRatio(),
+      }
+    }
+    const top = (limit = 25) => {
+      const rows: {
+        tris: number
+        count: number
+        type: string
+        at: string
+        path: string
+        shadow: boolean
+      }[] = []
+      scene.updateMatrixWorld()
+      scene.traverse((object) => {
+        const mesh = object as Mesh & { count?: number }
+        if (!mesh.isMesh || !object.visible) return
+        // 보이지 않는 부모 아래는 건너뛴다.
+        for (let node = object.parent; node; node = node.parent)
+          if (!node.visible) return
+        const geometry = mesh.geometry
+        const per = geometry.index
+          ? geometry.index.count / 3
+          : geometry.attributes.position.count / 3
+        const instances = mesh.count ?? 1
+        let path = ''
+        for (
+          let node: typeof object | null = object;
+          node;
+          node = node.parent
+        ) {
+          if (node.name) {
+            path = node.name
+            break
+          }
+        }
+        const p = object.getWorldPosition(new Vector3())
+        rows.push({
+          tris: Math.round(per * instances),
+          count: instances,
+          type: mesh.type + (mesh.count ? '(inst)' : ''),
+          at: [p.x, p.y, p.z].map((n) => n.toFixed(0)).join(','),
+          path,
+          shadow: mesh.castShadow,
+        })
+      })
+      rows.sort((a, b) => b.tris - a.tris)
+      return rows.slice(0, limit)
+    }
+    ;(window as unknown as { __naruTop?: typeof top }).__naruTop = top
+    // 걷기 지도 그리기: # = 걷기 지도에서 막힘, S = 서버가 막음, . = 걸을 수 있음.
+    const grid = (
+      x0: number,
+      x1: number,
+      z0: number,
+      z1: number,
+      step = 0.5,
+    ) => {
+      const lines: string[] = []
+      for (let z = z0; z <= z1; z += step) {
+        let line = ''
+        for (let x = x0; x <= x1; x += step)
+          line += !isWalkable(x, z) ? 'S' : isPointBlocked(x, z) ? '#' : '.'
+        lines.push(z.toFixed(1).padStart(6) + ' ' + line)
+      }
+      return lines.join('\n')
+    }
+    ;(window as unknown as { __naruGrid?: typeof grid }).__naruGrid = grid
+    ;(window as unknown as { __naruStats?: () => unknown }).__naruStats = read
+    return () => {
+      delete (window as unknown as { __naruStats?: () => unknown }).__naruStats
+      delete (window as unknown as { __naruTop?: unknown }).__naruTop
+    }
+  }, [gl, scene])
+  return null
+}
+
 function supportsWebGl() {
   try {
     const context = document.createElement('canvas').getContext('webgl2')
@@ -565,6 +676,7 @@ export function PlazaScene({
     >
       <ViewportSettings onDpr={setDpr} />
       <ThrottledShadows />
+      {import.meta.env.DEV && <DevStats />}
       <Suspense fallback={null}>
         <StaticPlaza />
         <AfterFirstFrame />
