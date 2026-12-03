@@ -22,7 +22,6 @@ import {
   zoneToWorld,
 } from './hallLayout'
 import {
-  BRANCH_PATHS,
   LOOP_INWARD_EXTENSION,
   LOOP_PATH,
   YOKOCHO_WIDTH,
@@ -63,7 +62,7 @@ const ROUTES: Route[] = [
     trimEnd: 3,
   },
 ]
-const ALL_PATHS = [{ points: circuit, width: YOKOCHO_WIDTH }, ...BRANCH_PATHS]
+const ALL_PATHS = [{ points: circuit, width: YOKOCHO_WIDTH }]
 
 /** 벚나무 마당의 벤치·석등과 데미즈야 자리. 등이 겹치지 않게 피한다. */
 const COURT_PROPS: Point[] = [

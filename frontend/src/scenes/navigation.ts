@@ -11,7 +11,6 @@ import { onsenOpen } from './onsenEntry'
 import { insideBench } from './benchLayout'
 import { insideLaneShop } from './laneLayout'
 import { insidePagoda } from './pagodaLayout'
-import { insidePond } from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
 import {
   CASTLE_FLOORS,
@@ -179,7 +178,6 @@ export function loadWalkableMap() {
         if (
           !isWalkable(center.x, center.z) ||
           (!inCastleApproach && (hit || cherry < CHERRY_BED_RADIUS)) ||
-          insidePond(center.x, center.z) ||
           insideLaneShop(center.x, center.z) ||
           insideBench(center.x, center.z) ||
           insidePagoda(center.x, center.z) ||
