@@ -1,4 +1,6 @@
 import { CASTLE_ENTRY_Z, CASTLE_TOWER } from '../scenes/castleLayout'
+import { TAMAGO_POSITION } from '../scenes/OnsenTamago'
+import { SLED_LAUNCH, SLED_SHELTER } from '../scenes/sledLayout'
 import { ISLAND_BELL_APPROACH } from '../scenes/waterGardenLayout'
 import { useRef, useState } from 'react'
 import type { WorldPlayer } from '../services/world'
@@ -118,11 +120,20 @@ const PLACES: Place[] = [
     name: '온천 달걀',
     sub: '온천 달걀 찻집',
     photo: 'egg',
-    x: 50,
-    z: -27,
+    x: TAMAGO_POSITION[0],
+    z: TAMAGO_POSITION[2],
     r: 5.5,
-    // 찻집 앞(서쪽, 팔각정 쪽)에서 멈춘다.
-    walkTo: { x: 44.5, z: -24.5 },
+    // 온천 테라스 위 찻집 앞(탕 쪽)에서 멈춘다.
+    walkTo: { x: TAMAGO_POSITION[0], z: TAMAGO_POSITION[2] + 3.4 },
+  },
+  {
+    name: '눈썰매',
+    sub: '썰매 쉼터',
+    photo: 'sled',
+    x: SLED_SHELTER.x,
+    z: SLED_SHELTER.z,
+    r: 4,
+    walkTo: { x: SLED_LAUNCH[0], z: SLED_LAUNCH[1] + 1.2 },
   },
   {
     name: '성',
@@ -134,7 +145,6 @@ const PLACES: Place[] = [
     r: 12,
     walkTo: { x: CASTLE_TOWER[0], z: CASTLE_ENTRY_Z + 1.5 },
   },
-  { name: '본전', sub: '신사 안쪽', photo: 'sanctuary', x: 18.4, z: -31, r: 9 },
 ]
 
 /** 게임 좌표 → 지도 사진 위 위치(%). */
