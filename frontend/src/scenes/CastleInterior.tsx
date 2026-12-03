@@ -11,6 +11,7 @@ import {
   EXIT_DOOR,
   HALL_X1 as HALL_WORLD_X1,
   INNER_1F,
+  INNER_2F,
   INNER_STAIR,
   INNER_STAIR_STEPS,
   STAIR_ENTRY_Z,
@@ -185,15 +186,25 @@ function Stairwell({ mats }: { mats: ReturnType<typeof useCastleMaterials> }) {
     profile.closePath()
     const treads = new ExtrudeGeometry(profile, {
       bevelEnabled: false,
-      depth: STAIR_LX1 - STAIR_LX0,
+      // 서쪽 벽이 있던 띠(HALL_X1~)까지 같은 나무 덩어리로 이어, 돌 기단이 보이지 않게 한다.
+      depth: STAIR_LX1 - HALL_X1,
     })
     treads.rotateY(Math.PI / 2)
-    treads.translate(STAIR_LX0, 0, 0)
+    treads.translate(HALL_X1, 0, 0)
     // 방에서 가까운 서쪽 벽은 없애 계단이 그대로 보이게 하고, 동·북쪽 벽은 그대로 둔다.
     // 2층 바닥 슬래브(두께 0.3)가 계단 구멍 둘레 옆면을 덮으므로, 벽은 슬래브 밑면까지만 올린다.
     const wallTop = RISE_TOTAL - 0.3
     const walls: BufferGeometry[] = [
       block(STAIR_LX1, LZ0, LX1, STAIR_LZ1, 0, wallTop),
+      // 서쪽 벽을 없애도 천장 위 처마 틈으로 하늘이 보이지 않게, 천장선 위쪽 면만 막는다.
+      block(
+        HALL_X1,
+        LZ0,
+        STAIR_LX0,
+        ENTRY_LZ,
+        CEILING_EDGE_Y,
+        wallTop - CEILING_EDGE_Y,
+      ),
       block(STAIR_LX0, LZ0, STAIR_LX1, STAIR_LZ0, 0, wallTop),
     ]
     // 밝은 디딤판을 얹어 옆에서도 계단 단이 또렷이 읽히게 한다.
@@ -249,7 +260,38 @@ export function CastleInterior() {
     return merge([
       plank(HALL_X1, STAIR_LZ1, LX1, LZ1),
       plank(HALL_X1, ENTRY_LZ, STAIR_LX0, STAIR_LZ1),
+      // 서쪽 계단통 벽을 없앤 자리의 천장: 하늘이 보이지 않게 막는다.
+      plank(HALL_X1, LZ0, STAIR_LX0, ENTRY_LZ),
     ])
+  }, [])
+
+  // 1층 천장 위에 덮개를 하나 더 얹는다(계단통 자리만 비운다). 1층에서 지붕을 숨겨도 하늘이 비치지 않게 한다.
+  const ceilingCap = useMemo(() => {
+    const cap = (x0: number, z0: number, x1: number, z1: number) => {
+      const plane = new PlaneGeometry(x1 - x0, z1 - z0)
+      plane.rotateX(Math.PI / 2)
+      plane.translate((x0 + x1) / 2, HEIGHT - 0.01, (z0 + z1) / 2)
+      return plane
+    }
+    return merge([
+      cap(LX0, LZ0, STAIR_LX0, LZ1),
+      cap(STAIR_LX1, LZ0, LX1, LZ1),
+      cap(STAIR_LX0, STAIR_LZ1, STAIR_LX1, LZ1),
+    ])
+  }, [])
+  // 1층 안에서는 지붕을 숨기므로, 계단통 위로 보이는 2층 천장이 비면 하늘이 보인다: 2층 천장 높이에 판을 덮는다.
+  const upperCeiling = useMemo(() => {
+    const plane = new PlaneGeometry(
+      INNER_2F.x1 - INNER_2F.x0,
+      INNER_2F.z1 - INNER_2F.z0,
+    )
+    plane.rotateX(Math.PI / 2)
+    plane.translate(
+      (INNER_2F.x0 + INNER_2F.x1) / 2 - CASTLE_TOWER[0],
+      CASTLE_TIER_BOXES[1].y1 - CASTLE_FLOOR_Y - 0.06,
+      (INNER_2F.z0 + INNER_2F.z1) / 2 - CASTLE_TOWER[1],
+    )
+    return plane
   }, [])
 
   const west = useMemo(() => fitSegments(LZ1 - LZ0, [{ kind: 'shoji' }]), [])
@@ -331,6 +373,8 @@ export function CastleInterior() {
         <PlainWallRun segments={east} height={CEILING_EDGE_Y} mats={mats} />
       </group>
 
+      <mesh geometry={ceilingCap} material={mats.hinokiDark} />
+      <mesh geometry={upperCeiling} material={mats.hinokiDark} />
       <Stairwell mats={mats} />
     </group>
   )

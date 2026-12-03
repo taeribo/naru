@@ -132,7 +132,11 @@ const VIEWS: Record<
   gardenPond: { from: [-46, 7.4, -84], at: [-55, 5.0, -95.5] },
   teaIn: { from: [-31, 6.5, -103.5], at: [-40, 5.8, -97.5] },
   teaInPond: { from: [-31, 6.3, -102], at: [-52, 5.4, -94] },
-  stairHall: { from: [-47, 8.6, -63], at: [-37, 6.3, -73] },
+  stairEye: { from: [-43, 6.7, -66], at: [-37, 7.2, -58] },
+  stairUser: { from: [-53, 7.0, -64.5], at: [-37, 7.9, -64.5] },
+  stairShaft: { from: [-37, 6.6, -58.5], at: [-37, 13, -65] },
+  up2a: { from: [-44, 15.4, -62], at: [-44, 15, -75] },
+  stairSky: { from: [-41, 6.2, -58], at: [-38.8, 9.5, -68] },
   gardenTea: { from: [-47, 7, -88], at: [-33, 6.5, -100] },
   balcony: {
     from: [CASTLE_TOWER[0], CASTLE_UPPER_Y + 1.7, INNER_2F.z1 + DECK_OUT - 0.4],
