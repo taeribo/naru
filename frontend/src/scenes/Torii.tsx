@@ -14,6 +14,10 @@ import { TORII_BASE_Y, TORII_Z } from './terrain'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 
 const PILLAR_X = 4.23
+const PILLAR_TOP = 7.3
+// Hide the wood's lower cap inside the shoe, clear of the paving.
+const PILLAR_BOTTOM = 0.94
+const PILLAR_BOTTOM_RADIUS = 0.64 + (0.49 - 0.64) * (PILLAR_BOTTOM / PILLAR_TOP)
 const ROPE = new CatmullRomCurve3([
   new Vector3(-PILLAR_X, 6.13, 0.57),
   new Vector3(-2.26, 5.44, 0.75),
@@ -149,8 +153,19 @@ export function Torii() {
           position-x={side * PILLAR_X}
           rotation-z={side * 0.036}
         >
-          <mesh position-y={3.65} castShadow receiveShadow>
-            <cylinderGeometry args={[0.49, 0.64, 7.3, 24]} />
+          <mesh
+            position-y={(PILLAR_TOP + PILLAR_BOTTOM) / 2}
+            castShadow
+            receiveShadow
+          >
+            <cylinderGeometry
+              args={[
+                0.49,
+                PILLAR_BOTTOM_RADIUS,
+                PILLAR_TOP - PILLAR_BOTTOM,
+                24,
+              ]}
+            />
             <meshStandardMaterial
               normalMap={wood.normalMap}
               roughnessMap={wood.roughnessMap}

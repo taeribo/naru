@@ -20,11 +20,13 @@ import {
   ENTRY_STAIRS,
   ONSEN_ACCESS,
   ONSEN_SITE,
+  TORII_Z,
   WORLD_BOUNDS,
   elevation,
   inRect,
 } from './terrain'
 import { Plaza } from './StoneCourtyard'
+import { MAIN_PATH_WIDTH } from './plazaGardenLayout'
 import { Stairs } from './Stairs'
 import { roofGeometry } from './shapes'
 import {
@@ -63,14 +65,25 @@ export function Ground() {
           const euler = new Euler()
           const position = new Vector3()
           const scale = new Vector3()
+          let placed = 0
           for (let index = 0; index < 420; index += 1) {
-            position.set((random() - 0.5) * 52, 0.05, -18 + random() * 44)
+            position.set((random() - 0.5) * 52, 0.075, -18 + random() * 44)
             euler.set(-Math.PI / 2, 0, random() * Math.PI * 2)
             quaternion.setFromEuler(euler)
             const size = 0.18 + random() * 0.14
             scale.set(size, size, size)
-            mesh.setMatrixAt(index, matrix.compose(position, quaternion, scale))
+            if (
+              Math.abs(position.x) < MAIN_PATH_WIDTH / 2 + 0.45 &&
+              position.z > TORII_Z - 6 &&
+              position.z < TORII_Z + 2
+            )
+              continue
+            mesh.setMatrixAt(
+              placed++,
+              matrix.compose(position, quaternion, scale),
+            )
           }
+          mesh.count = placed
           mesh.instanceMatrix.needsUpdate = true
         }}
       >

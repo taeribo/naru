@@ -1,14 +1,11 @@
 import { useMemo } from 'react'
 import {
   BoxGeometry,
-  CatmullRomCurve3,
   Color,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
   Matrix4,
-  Shape,
-  ShapeGeometry,
   Vector3,
 } from 'three'
 import type { BufferGeometry, InstancedMesh } from 'three'
@@ -28,8 +25,6 @@ import {
   COURT_LANTERNS,
   DEMIZUYA,
   HOKORA,
-  POND_CENTER,
-  POND_CONTROLS,
 } from './plazaGardenLayout'
 import type { PineSpot } from './plazaGardenLayout'
 
@@ -312,103 +307,6 @@ function CourtBenches() {
   )
 }
 
-function createRandom(seed: number) {
-  let state = seed
-  return () => {
-    state = (state * 1664525 + 1013904223) % 4294967296
-    return state / 4294967296
-  }
-}
-
-const STONE_TONES = ['#8c8884', '#7f7b78', '#99948e'].map(
-  (tone) => new Color(tone),
-)
-
-/**
- * 광장 동쪽의 얼어 가는 연못: 어두운 물 위로 살얼음이 덮이고, 둘레를 눈 얹은 돌이 두른다.
- * 둘레 돌은 걷기 지도에서 막히는 높이(0.5m 넘게)로 쌓는다.
- */
-function PlazaPond() {
-  const { water, ice, rocks } = useMemo(() => {
-    const curve = new CatmullRomCurve3(
-      POND_CONTROLS.map(([x, z]) => new Vector3(x, 0, z)),
-      true,
-      'centripetal',
-    )
-    const outline = curve.getSpacedPoints(72)
-    const shapeOf = (grow: number) => {
-      const shape = new Shape()
-      outline.forEach((point, index) => {
-        const dx = point.x - POND_CENTER[0]
-        const dz = point.z - POND_CENTER[1]
-        const length = Math.hypot(dx, dz) || 1
-        const x = point.x + (dx / length) * grow
-        const z = point.z + (dz / length) * grow
-        if (index === 0) shape.moveTo(x, -z)
-        else shape.lineTo(x, -z)
-      })
-      return shape
-    }
-    const random = createRandom(61)
-    const stones: Plant[] = []
-    curve.getSpacedPoints(34).forEach((point, index) => {
-      const dx = point.x - POND_CENTER[0]
-      const dz = point.z - POND_CENTER[1]
-      const length = Math.hypot(dx, dz) || 1
-      const out = 0.35 + random() * 0.45
-      const size = 0.7 + random() * 0.55
-      stones.push({
-        position: [
-          point.x + (dx / length) * out,
-          0.2,
-          point.z + (dz / length) * out,
-        ],
-        scale: [size * 1.05, size * (0.62 + random() * 0.22), size * 0.9],
-        yaw: random() * Math.PI,
-        color: STONE_TONES[index % STONE_TONES.length],
-      })
-    })
-    return {
-      water: new ShapeGeometry(shapeOf(0), 36),
-      ice: new ShapeGeometry(shapeOf(-0.9), 36),
-      rocks: stones,
-    }
-  }, [])
-  return (
-    <group>
-      <mesh geometry={water} rotation-x={-Math.PI / 2} position-y={0.075}>
-        <meshStandardMaterial
-          color="#2c4962"
-          roughness={0.1}
-          metalness={0.15}
-        />
-      </mesh>
-      <mesh geometry={ice} rotation-x={-Math.PI / 2} position-y={0.095}>
-        <meshStandardMaterial
-          color="#b8cddd"
-          roughness={0.35}
-          transparent
-          opacity={0.52}
-          depthWrite={false}
-        />
-      </mesh>
-      <instancedMesh
-        args={[undefined, undefined, rocks.length]}
-        ref={(mesh) => setup(mesh, rocks)}
-        castShadow
-      >
-        <icosahedronGeometry args={[1, 1]} />
-        <meshStandardMaterial
-          roughness={0.96}
-          onBeforeCompile={propSnow}
-          customProgramCacheKey={snowProgramKey}
-        />
-      </instancedMesh>
-    </group>
-  )
-}
-
-/** 길 가장자리에 불규칙하게 쌓인 눈더미. 아주 낮아(0.14m) 걷기에 방해되지 않는다. */
 /**
  * 광장 안쪽 회유 정원: 데미즈야, 호코라 두 곳,
  * 벚나무 마당의 벤치와 석등. 배치 값은 plazaGardenLayout.ts에 있다.
@@ -421,7 +319,6 @@ export function PlazaGarden() {
         <HokoraSite key={`${site.x}:${site.z}`} {...site} />
       ))}
       <CourtBenches />
-      <PlazaPond />
       <PathLights />
     </group>
   )

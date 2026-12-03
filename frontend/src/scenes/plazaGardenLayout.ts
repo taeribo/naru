@@ -38,54 +38,6 @@ export const LOOP_PATH: Point[] = [
   [-8, 23.5],
 ]
 
-/** 순환길에서 각 장소의 입구까지 연결하는 짧은 돌길. */
-export const BRANCH_PATHS: { points: Point[]; width: number }[] = [
-  {
-    points: [
-      [7, -33],
-      [2, -35],
-      [0, -38],
-    ],
-    width: 3.25,
-  },
-  {
-    points: [
-      [-36, WEST_EXPERIENCE_APPROACH.fortune.z],
-      [WEST_EXPERIENCE_APPROACH.fortune.x, WEST_EXPERIENCE_APPROACH.fortune.z],
-    ],
-    width: 3.25,
-  },
-  {
-    points: [
-      [-36, WEST_EXPERIENCE_APPROACH.wish.z],
-      [WEST_EXPERIENCE_APPROACH.wish.x, WEST_EXPERIENCE_APPROACH.wish.z],
-    ],
-    width: 3.25,
-  },
-  {
-    points: [
-      [-36, -23],
-      [-43, -23.5],
-      [-48, -24.1],
-    ],
-    width: 3.25,
-  },
-  {
-    points: [
-      [50, -14],
-      [54, -14],
-    ],
-    width: 3.25,
-  },
-  {
-    points: [
-      [39, -24],
-      [39, -25.6],
-    ],
-    width: 3.25,
-  },
-]
-
 /** 소나무 [x, z, 크기]. GardenPines와 같은 배치 단위다. */
 export type PineSpot = [x: number, z: number, scale: number]
 
@@ -131,44 +83,3 @@ export const COURT_LANTERNS = [
   polar(Math.PI * 1.15, 10.6),
   polar(Math.PI * 1.5, 10.6),
 ].map(([x, z]) => ({ x, z }))
-
-/**
- * 광장 동쪽 정원 연못(얼어 가는 못). 제어점은 시계 방향의 닫힌 곡선이다.
- * 둘레를 돌이 두르고 안쪽은 걸을 수 없다(navigation.ts가 걷기 지도에 더한다).
- */
-export const POND_CENTER: Point = [26, -18]
-export const POND_CONTROLS: Point[] = [
-  [33.4, -18],
-  [31.6, -14.4],
-  [27, -13],
-  [21.6, -14.2],
-  [18.6, -18],
-  [20.6, -22],
-  [26, -23.2],
-  [31.4, -21.6],
-]
-
-/** 점이 연못 안쪽(둘레 돌보다 margin만큼 안)인지. 제어점 다각형으로 대략 판정한다. */
-export function insidePond(x: number, z: number, margin = 0) {
-  let inside = false
-  const count = POND_CONTROLS.length
-  for (let i = 0, j = count - 1; i < count; j = i, i += 1) {
-    const [xi, zi] = POND_CONTROLS[i]
-    const [xj, zj] = POND_CONTROLS[j]
-    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi)
-      inside = !inside
-  }
-  if (!inside) return false
-  if (margin <= 0) return true
-  return !POND_CONTROLS.some((_, i) => {
-    const [ax, az] = POND_CONTROLS[i]
-    const [bx, bz] = POND_CONTROLS[(i + 1) % count]
-    const dx = bx - ax
-    const dz = bz - az
-    const t = Math.max(
-      0,
-      Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)),
-    )
-    return Math.hypot(x - (ax + dx * t), z - (az + dz * t)) < margin
-  })
-}
