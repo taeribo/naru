@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { WorldPlayer } from '../services/world'
 import { LADLE_SECONDS } from './VisitorModel'
+import { playLadleDip, setLoop, stopLoop } from '../features/sfx'
 import type { VisitorPose } from './VisitorModel'
 import {
   CanvasTexture,
@@ -527,6 +528,29 @@ export function OnsenTamago({
     }, 40000)
     return () => window.clearTimeout(timer)
   }, [snack, onSnack])
+
+  // 국자 끝이 물에 잠기는 순간(VisitorModel의 LADLE_DIP) 퐁당.
+  useEffect(() => {
+    if (stage !== 'ladling') return
+    const timer = window.setTimeout(playLadleDip, 1900)
+    return () => window.clearTimeout(timer)
+  }, [stage])
+
+  // 삶는 동안 우물이 보글보글 끓는다. 우물에서 멀어질수록 작게 들린다.
+  useEffect(() => {
+    if (stage !== 'boiling') return
+    return () => stopLoop('boil')
+  }, [stage])
+  const visitorAt = useRef(visitor)
+  visitorAt.current = visitor
+  useFrame(() => {
+    if (stage !== 'boiling') return
+    const at = visitorAt.current
+    const distance = at
+      ? Math.hypot(at.x - TAMAGO_POSITION[0], at.z - TAMAGO_POSITION[2])
+      : 0
+    setLoop('boil', Math.max(0, Math.min(1, 1 - (distance - 3) / 14)) * 0.85)
+  })
 
   // 국자로 달걀을 다 넣으면 삶기 시작하고, 캐릭터는 다시 자유롭게 움직인다.
   useEffect(() => {
