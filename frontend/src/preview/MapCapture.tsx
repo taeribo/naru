@@ -32,6 +32,7 @@ import { Japan } from '../scenes/Japan'
 import { FlowerBed, Ground } from '../scenes/Landmarks'
 import { OnsenApproach } from '../scenes/OnsenApproach'
 import { OnsenCompound } from '../scenes/OnsenCompound'
+import { OnsenBamboo } from '../scenes/BambooFence'
 import { OnsenTamago } from '../scenes/OnsenTamago'
 import { PlazaGarden } from '../scenes/PlazaGarden'
 import { Sky } from '../scenes/Sky'
@@ -96,6 +97,7 @@ const VIEWS: Record<
   cat: { from: [-17.2, 2.4, -11.4], at: [-12.9, 1.2, -5.4] },
   farSide: { from: [40, 5, 30], at: [110, 8, 10] },
   benches: { from: [-4, 3, 33], at: [-13, 1, 26.5] },
+  eggBamboo: { from: [76, 7, -26], at: [76, 6, -45] },
   eggOnsen: { from: [72, 8.2, -23], at: [69, 5.2, -35.4] },
   balcony: {
     from: [CASTLE_TOWER[0], CASTLE_UPPER_Y + 1.7, INNER_2F.z1 + DECK_OUT - 0.4],
@@ -380,6 +382,7 @@ createRoot(document.getElementById('root')!).render(
       <Hills />
       <Avenue />
       <OnsenCompound />
+      <OnsenBamboo />
       <Castle />
       {!WALKABLE && <WaterGarden />}
       <Japan />

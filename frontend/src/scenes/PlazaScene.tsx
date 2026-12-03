@@ -24,6 +24,7 @@ import { LaneStreet } from './LaneStreet'
 import { Pagoda } from './Pagoda'
 import { ChochinStrings } from './ChochinStrings'
 import { OnsenCompound } from './OnsenCompound'
+import { OnsenBamboo } from './BambooFence'
 import { FlowerBed, Ground } from './Landmarks'
 import { Fuji } from './Fuji'
 import { GardenTerrain } from './GardenTerrain'
@@ -445,6 +446,7 @@ const StaticPlaza = memo(function StaticPlaza() {
       <Ground />
       <Avenue />
       <OnsenCompound />
+      <OnsenBamboo />
       <CourtyardLandmarks />
       <PlazaGarden />
       <Fuji />

@@ -12,6 +12,8 @@ import { IS_PHONE } from './device'
 import { bake } from './bakedParts'
 import type { Part, Vec3 } from './bakedParts'
 import { POND_CENTER, POND_HALF } from './plazaGardenLayout'
+import { insideOutline, riverbedHeight } from './riverLayout'
+import { ONSEN_TERRACE, elevation } from './terrain'
 
 /**
  * 연못 뒤(광장에서 먼 남쪽)를 두르는 대나무 담장: 마디가 있는 높고 곧은 줄기에 가는 곁가지를 내고,
@@ -109,20 +111,20 @@ function bambooClump(seed: number) {
         const dx = Math.cos(phi) * out
         const dy = rise
         const dz = -Math.sin(phi) * out
-        const twig = 0.5 + random() * 0.35
+        const twig = 0.7 + random() * 0.45
         parts.push({
           geometry: LEAF,
           color: TWIG,
           position: [px, at, pz],
-          scale: [0.008, twig, 1],
+          scale: [0.01, twig, 1],
           rotation: aim(dx, dy, dz),
         })
         const ex = px + dx * twig
         const ey = at + dy * twig
         const ez = pz + dz * twig
-        // 가지 끝에서 부채처럼 퍼지며 처지는 댓잎 다섯 장.
-        for (let blade = 0; blade < 5; blade += 1) {
-          const spreadAngle = phi + (blade - 2) * 0.4
+        // 가지 끝에서 부채처럼 퍼지며 처지는 크고 풍성한 댓잎 일곱 장.
+        for (let blade = 0; blade < 7; blade += 1) {
+          const spreadAngle = phi + (blade - 3) * 0.33
           const drop = 0.45 + random() * 0.3
           const horizontal = Math.sqrt(1 - drop * drop)
           const lx = Math.cos(spreadAngle) * horizontal
@@ -132,7 +134,7 @@ function bambooClump(seed: number) {
             geometry: LEAF,
             color: LEAF_GREENS[Math.floor(random() * LEAF_GREENS.length)],
             position: [ex, ey, ez],
-            scale: [0.026, 0.26 + random() * 0.1, 1],
+            scale: [0.05, 0.46 + random() * 0.16, 1],
             rotation: aim(lx, ly, lz),
           })
         }
@@ -195,24 +197,52 @@ function lowFence() {
   return bake(parts)
 }
 
+/** 온천 테라스 북쪽 바깥(후지산 쪽) 땅에 두 줄로 선 대나무 담장 자리. */
+function onsenPositions() {
+  const spots: [number, number][] = []
+  const rows = IS_PHONE ? [0] : [0, 1]
+  rows.forEach((row) => {
+    for (let x = ONSEN_TERRACE[0] + 1; x <= ONSEN_TERRACE[1] + 3; x += 1.95) {
+      const z = ONSEN_TERRACE[2] - 1.6 - row * 1.3 + ((x * 7) % 0.4)
+      const sx = x + (row ? 0.65 : 0)
+      if (!insideOutline(sx, z)) spots.push([sx, z])
+    }
+  })
+  return spots
+}
+
+export function OnsenBamboo() {
+  const spots = useMemo(onsenPositions, [])
+  return <BambooRows spots={spots} />
+}
+
 export function BambooFence() {
   const rail = useMemo(lowFence, [])
-  const groups = useMemo(() => {
-    const variants = [bambooClump(1), bambooClump(2), bambooClump(3)]
-    const buckets: number[][][] = [[], [], []]
-    fencePositions().forEach(([x, z], index) => {
-      buckets[index % 3].push([x, z, index])
-    })
-    return variants.map((geometry, variant) => ({
-      geometry,
-      items: buckets[variant],
-    }))
-  }, [])
+  const spots = useMemo(fencePositions, [])
   return (
     <group name="bamboo-fence">
       <mesh geometry={rail}>
         <meshStandardMaterial vertexColors roughness={0.9} />
       </mesh>
+      <BambooRows spots={spots} />
+    </group>
+  )
+}
+
+function BambooRows({ spots }: { spots: [number, number][] }) {
+  const groups = useMemo(() => {
+    const variants = [bambooClump(1), bambooClump(2), bambooClump(3)]
+    const buckets: number[][][] = [[], [], []]
+    spots.forEach(([x, z], index) => {
+      buckets[index % 3].push([x, z, index, riverbedHeight(x, z, elevation(x, z))])
+    })
+    return variants.map((geometry, variant) => ({
+      geometry,
+      items: buckets[variant],
+    }))
+  }, [spots])
+  return (
+    <group>
       {groups.map(({ geometry, items }, variant) => (
         <instancedMesh
           key={variant}
@@ -234,12 +264,12 @@ function place(mesh: InstancedMesh | null, items: number[][]) {
   if (!mesh) return
   const matrix = new Matrix4()
   const scale = new Vector3()
-  items.forEach(([x, z, index], slot) => {
+  items.forEach(([x, z, index, y], slot) => {
     const grow = 0.85 + ((index * 37) % 10) / 25
     matrix
       .makeRotationY(index * 2.1)
       .scale(scale.set(grow, 0.9 + ((index * 13) % 7) / 18, grow))
-      .setPosition(x, 0, z)
+      .setPosition(x, y ?? 0, z)
     mesh.setMatrixAt(slot, matrix)
   })
   mesh.instanceMatrix.needsUpdate = true

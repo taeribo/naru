@@ -21,7 +21,7 @@ import { PooledLight } from './lightPool'
 
 /** 탕 안쪽 반지름(가로, 세로). 로컬 좌표는 탕 한가운데가 원점이다. */
 /** 탕 물높이. 키 큰 방문객이 가슴께까지 잠기도록 깊게 잡고 돌 테두리도 같이 높인다. */
-export const BATH = { a: 8.4, b: 4.7, curb: 0.95, water: 1.0 }
+export const BATH = { a: 8.4, b: 4.7, curb: 0.95, water: 0.82 }
 const CURB_HEIGHT = 1.12
 
 function random(seed: number) {
