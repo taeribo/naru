@@ -804,6 +804,7 @@ export type VisitorPose =
   | 'drink'
   | 'draw'
   | 'feed'
+  | 'sled'
 
 /** 잉어에게 먹이를 던지는 동작 길이(초). */
 export const FEED_SECONDS = 4.6
@@ -925,6 +926,20 @@ const HISHAKU_MATERIAL = new MeshStandardMaterial({
   side: DoubleSide,
 })
 const OMIKUJI_BOX = new CylinderGeometry(0.075, 0.075, 0.32, 6)
+/** 썰매 꼬챙이: 나무 자루 끝에 짧은 쇠촉. 양손에 하나씩 쥔다. */
+const SLED_STICK_LENGTH = 0.72
+const SLED_STICK = new CylinderGeometry(0.016, 0.016, SLED_STICK_LENGTH, 6)
+const SLED_STICK_TIP = new CylinderGeometry(0.004, 0.012, 0.09, 6)
+const SLED_STICK_MATERIAL = new MeshStandardMaterial({
+  color: '#a67b4a',
+  roughness: 0.9,
+})
+const SLED_TIP_MATERIAL = new MeshStandardMaterial({
+  color: '#5b5650',
+  metalness: 0.6,
+  roughness: 0.5,
+})
+
 const OMIKUJI_MATERIAL = new MeshStandardMaterial({
   color: '#b8432f',
   roughness: 0.7,
@@ -970,6 +985,7 @@ export function VisitorModel({
   const drinkTime = useRef(0)
   const drawTime = useRef(0)
   const feedTime = useRef(0)
+  const push = useRef(0)
   const lastPose = useRef(pose)
   const hishaku = useRef<Group>(null)
   const omikuji = useRef<Group>(null)
@@ -987,7 +1003,7 @@ export function VisitorModel({
       drawTime.current = 0
     }
     const speed = pose === 'stand' ? Math.min(1, motion?.current ?? 0) : 0
-    const seated = pose === 'sit' || pose === 'eat' ? 1 : 0
+    const seated = pose === 'sit' || pose === 'eat' || pose === 'sled' ? 1 : 0
     const ease = Math.min(1, delta * 8)
     settle.current += (seated - settle.current) * ease
     if (Math.abs(seated - settle.current) < 0.001) settle.current = seated
@@ -1002,6 +1018,10 @@ export function VisitorModel({
     drinkTime.current = pose === 'drink' ? drinkTime.current + delta : 0
     drawTime.current = pose === 'draw' ? drawTime.current + delta : 0
     feedTime.current = pose === 'feed' ? feedTime.current + delta : 0
+    // 썰매: 움직이는 동안 꼬챙이를 찍어 뒤로 미는 박자.
+    const gliding = pose === 'sled' ? Math.min(1, motion?.current ?? 0) : 0
+    push.current = gliding > 0 ? push.current + delta * 6.5 : 0
+    const stroke = Math.max(0, Math.sin(push.current)) * gliding
     const ring = ringMotion(ringTime.current)
     const drink = drinkMotion(drinkTime.current)
     const draw = drawMotion(drawTime.current)
@@ -1032,6 +1052,10 @@ export function VisitorModel({
       }
       if (pose === 'drink') {
         limb.rotation.x = index === 1 ? drink.arm : 0.15
+        return
+      }
+      if (pose === 'sled') {
+        limb.rotation.x = 0.55 + 0.7 * stroke
         return
       }
       if (pose === 'draw') {
@@ -1070,7 +1094,9 @@ export function VisitorModel({
             ? -drink.lean
             : pose === 'feed'
               ? -0.12
-              : 0
+              : pose === 'sled'
+                ? -0.14 * stroke
+                : 0
     }
   })
 
@@ -1133,6 +1159,21 @@ export function VisitorModel({
                   material={HISHAKU_MATERIAL}
                   position={[0, -HISHAKU_LENGTH, -0.06]}
                   rotation-x={Math.PI / 2}
+                />
+              </group>
+            )}
+            {pose === 'sled' && (
+              <group position-y={-0.38} rotation-x={-1.1}>
+                <mesh
+                  geometry={SLED_STICK}
+                  material={SLED_STICK_MATERIAL}
+                  position-y={-SLED_STICK_LENGTH / 2 + 0.12}
+                />
+                <mesh
+                  geometry={SLED_STICK_TIP}
+                  material={SLED_TIP_MATERIAL}
+                  position-y={-SLED_STICK_LENGTH + 0.08}
+                  rotation-x={Math.PI}
                 />
               </group>
             )}

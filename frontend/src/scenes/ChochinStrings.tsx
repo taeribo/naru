@@ -10,8 +10,8 @@ import {
 import type { InstancedMesh } from 'three'
 
 /**
- * 참배로를 가로지르는 초친(제등) 줄. 양끝은 EntranceArchitecture의 축제 석등 기둥 꼭대기에 묶인다
- * (기둥 좌표를 바꾸면 이 값도 맞춘다). 줄은 선 하나, 등은 색별 인스턴스 메시 둘과 꼭지 하나로 그리고
+ * 참배로를 가로지르는 초친(제등) 줄. 입구 줄은 붉은 장대 꼭대기에 묶는다.
+ * 줄은 선 하나, 등은 색별 인스턴스 메시 둘과 꼭지 하나로 그리고
  * 실제 광원은 쓰지 않는다(주변은 기존 석등 불빛이 밝힌다).
  */
 export interface Span {
@@ -19,22 +19,38 @@ export interface Span {
   to: [number, number]
   /** 줄 한가운데가 양끝보다 처지는 깊이(m). */
   sag: number
+  /** 양끝을 묶는 높이(m). 없으면 TIE_Y. */
+  height?: number
 }
 
 const TIE_Y = 3.02
 const SPACING = 1.15
 const SEGMENTS = 14
 
-const SPANS: Span[] = [{ from: [-11.2, 17.2], to: [12.4, 16.1], sag: 1.25 }]
+/**
+ * 도리이 바깥 입구 참배로 위를 가로지르는 줄. 사람 머리와 카메라를 가리지 않게
+ * 붉은 장대 둘에 높이 묶는다(가장 처진 곳도 약 4m).
+ */
+const ENTRY_SPAN_Z = 33
+const ENTRY_POLE_X = 6
+const ENTRY_TIE_Y = 4.5
+const SPANS: Span[] = [
+  {
+    from: [-ENTRY_POLE_X, ENTRY_SPAN_Z],
+    to: [ENTRY_POLE_X, ENTRY_SPAN_Z],
+    sag: 0.45,
+    height: ENTRY_TIE_Y,
+  },
+]
 
 const LANTERN_SCALE = new Vector3(0.27, 0.33, 0.27)
 const CAP_SCALE = new Vector3(1, 1, 1)
 const NO_TURN = new Quaternion()
 
-function pointOn({ from, to, sag }: Span, u: number): Vector3 {
+function pointOn({ from, to, sag, height = TIE_Y }: Span, u: number): Vector3 {
   return new Vector3(
     from[0] + (to[0] - from[0]) * u,
-    TIE_Y - 4 * sag * u * (1 - u),
+    height - 4 * sag * u * (1 - u),
     from[1] + (to[1] - from[1]) * u,
   )
 }
@@ -84,7 +100,31 @@ function place(points: Vector3[], scale: Vector3) {
 }
 
 export function ChochinStrings() {
-  return <LanternSpans spans={SPANS} />
+  return (
+    <group>
+      {[-1, 1].map((side) => (
+        <group key={side} position={[side * ENTRY_POLE_X, 0, ENTRY_SPAN_Z]}>
+          <mesh position-y={(ENTRY_TIE_Y + 0.25) / 2} castShadow>
+            <cylinderGeometry args={[0.07, 0.09, ENTRY_TIE_Y + 0.25, 10]} />
+            <meshStandardMaterial color="#a8382a" roughness={0.75} />
+          </mesh>
+          <mesh position-y={ENTRY_TIE_Y + 0.3}>
+            <sphereGeometry args={[0.11, 12, 9]} />
+            <meshStandardMaterial
+              color="#c9a24a"
+              metalness={0.4}
+              roughness={0.45}
+            />
+          </mesh>
+          <mesh position-y={0.12}>
+            <cylinderGeometry args={[0.22, 0.26, 0.24, 10]} />
+            <meshStandardMaterial color="#8d867f" roughness={1} />
+          </mesh>
+        </group>
+      ))}
+      <LanternSpans spans={SPANS} />
+    </group>
+  )
 }
 
 /** 두 기둥 사이에 건 초롱 줄들. */

@@ -15,6 +15,8 @@ import {
 } from './castleLayout'
 import { castleView } from './castleView'
 import { hallFloor } from './hallLayout'
+import { SledModel } from './Sled'
+import { SLED_SEAT_HEIGHT } from './sledLayout'
 import {
   MAP_BOUNDS,
   ONSEN_HEIGHT,
@@ -55,6 +57,7 @@ function Visitor({
   color,
   outfit,
   snack,
+  sledding = false,
 }: {
   player: WorldPlayer
   own: boolean
@@ -66,6 +69,8 @@ function Visitor({
   outfit?: VisitorOutfit | null
   /** 내 캐릭터의 온천 달걀 체험 자리와 자세(내 화면에서만 보인다). */
   snack?: Snack | null
+  /** 눈밭 썰매를 타는 중(내 캐릭터만, 내 화면에서만). */
+  sledding?: boolean
 }) {
   const localPose = useRef<Group>(null)
   const group = own ? ownPose : localPose
@@ -101,14 +106,17 @@ function Visitor({
     }
     const dx = player.x - group.current.position.x
     const dz = player.z - group.current.position.z
+    // 썰매는 미끄러지듯 따라가고, 방향도 천천히 튼다.
+    const follow = sledding ? 1 - Math.exp(-5 * delta) : blend
     if (Math.hypot(dx, dz) > 0.025) {
       const turn = Math.atan2(-dx, -dz) - group.current.rotation.y
       group.current.rotation.y +=
-        Math.atan2(Math.sin(turn), Math.cos(turn)) * blend
+        Math.atan2(Math.sin(turn), Math.cos(turn)) *
+        (sledding ? 1 - Math.exp(-4 * delta) : blend)
     }
-    group.current.position.x += dx * blend
-    group.current.position.z += dz * blend
-    const pace = Math.min(1, (Math.hypot(dx, dz) * blend) / delta / 2.2)
+    group.current.position.x += dx * follow
+    group.current.position.z += dz * follow
+    const pace = Math.min(1, (Math.hypot(dx, dz) * follow) / delta / 2.2)
     motion.current += (pace - motion.current) * Math.min(1, delta * 10)
     if (motion.current < 0.02) motion.current = 0
     // 계단·온천 돌계단을 오르내릴 때 높이가 툭툭 튀지 않게 부드럽게 따라간다.
@@ -118,7 +126,8 @@ function Visitor({
         groundHeight(x, z, player.floor),
         onsenGround(x, z),
         hallFloor(x, z),
-      ) -
+      ) +
+        (sledding ? SLED_SEAT_HEIGHT : 0) -
         group.current.position.y) *
       blend
     // 탕 안에서 멈춰 있으면 물속에 앉아 쉬고, 움직이면 일어난다.
@@ -144,9 +153,22 @@ function Visitor({
       <VisitorModel
         look={look}
         motion={motion}
-        pose={snack?.arrived ? snack.pose : soaking ? 'sit' : 'stand'}
+        pose={
+          sledding
+            ? 'sled'
+            : snack?.arrived
+              ? snack.pose
+              : soaking
+                ? 'sit'
+                : 'stand'
+        }
         bathing={bathing}
       />
+      {sledding && (
+        <group position-y={-SLED_SEAT_HEIGHT}>
+          <SledModel />
+        </group>
+      )}
       <Html position-y={1.72 * VISITOR_SCALE} center zIndexRange={[1, 0]}>
         <span
           ref={tag}
@@ -155,16 +177,19 @@ function Visitor({
           {nickname}
         </span>
       </Html>
-      {own && !bathing && !(snack?.arrived && snack.spot.y > 0.1) && (
-        <mesh
-          rotation-x={-Math.PI / 2}
-          position-y={0.025}
-          scale={VISITOR_SCALE}
-        >
-          <ringGeometry args={[0.37, 0.43, 22]} />
-          <meshBasicMaterial color="#ffe2a2" />
-        </mesh>
-      )}
+      {own &&
+        !bathing &&
+        !sledding &&
+        !(snack?.arrived && snack.spot.y > 0.1) && (
+          <mesh
+            rotation-x={-Math.PI / 2}
+            position-y={0.025}
+            scale={VISITOR_SCALE}
+          >
+            <ringGeometry args={[0.37, 0.43, 22]} />
+            <meshBasicMaterial color="#ffe2a2" />
+          </mesh>
+        )}
     </group>
   )
 }
@@ -242,12 +267,14 @@ export function PlazaVisitors({
   ownPose,
   onMove,
   snack,
+  sledding = false,
 }: {
   players: WorldPlayer[]
   ownId: string | null
   ownPose: RefObject<Group | null>
   onMove: (x: number, z: number) => void
   snack?: Snack | null
+  sledding?: boolean
 }) {
   const profile = useVisitorProfile()
   const nicknames = useMemo(() => {
@@ -304,6 +331,7 @@ export function PlazaVisitors({
           color={player.id === ownId ? profile?.color : null}
           outfit={player.id === ownId ? profile?.outfit : null}
           snack={player.id === ownId ? snack : null}
+          sledding={player.id === ownId && sledding}
         />
       ))}
     </>
