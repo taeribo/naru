@@ -1,10 +1,7 @@
 import { useMemo } from 'react'
 import {
   CanvasTexture,
-  CylinderGeometry,
   DoubleSide,
-  LatheGeometry,
-  Vector2,
   Euler,
   Matrix4,
   Quaternion,
@@ -13,12 +10,11 @@ import {
   Vector3,
 } from 'three'
 import type { BufferGeometry } from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { ContactShade } from './ContactShade'
 import { SnowCap } from './SnowCap'
 import { SteamPlume } from './SteamPlume'
 import { box, gableEnd, mergeAll, post, templeRoof } from './hallKit'
-import { BELL_SCALE, FORTUNE_HALL, PAVILION, PODIUM_TOP } from './hallLayout'
+import { BELL_SCALE, FORTUNE_HALL, PODIUM_TOP } from './hallLayout'
 import { ISLAND_BELL, ISLAND_BELL_STEPS } from './waterGardenLayout'
 import { PooledLight } from './lightPool'
 import type { Part } from './waterGardenKit'
@@ -769,181 +765,6 @@ export function TamagoTeahouse() {
           </mesh>
         )),
       )}
-    </group>
-  )
-}
-
-/* ───────────────────────── ⑤ 팔각정 ───────────────────────── */
-
-/** 팔각정 기둥·벤치가 놓이는 각도: 각도 a에서 (sin a, cos a) 방향(LatheGeometry와 같은 기준). */
-const SIDE = Math.PI / 4
-/** 기둥은 변과 변 사이(π/8 어긋남), 동쪽(a = π/2) 변은 계단으로 연다. */
-const PILLAR_ANGLES = Array.from(
-  { length: 8 },
-  (_, k) => Math.PI / 8 + k * SIDE,
-)
-const OPEN_SIDE = Math.PI / 2
-/** 벤치가 있는 변(가운데 각도). 입구 양옆 변은 난간만 둔다. */
-export const PAVILION_BENCH_SIDES = [
-  0,
-  (3 * Math.PI) / 4,
-  Math.PI,
-  (5 * Math.PI) / 4,
-  (3 * Math.PI) / 2,
-  (7 * Math.PI) / 4,
-]
-/** 벤치 앉는 면 높이(마루 위)와 벤치 중심 반지름. */
-export const PAVILION_SEAT_HEIGHT = 0.42
-export const PAVILION_SEAT_RADIUS = 1.78
-
-function pavilionParts(): Build {
-  const { radius, floor } = PAVILION
-  const pillarR = radius - 0.15
-  const at = (angle: number, r: number) =>
-    [Math.sin(angle) * r, Math.cos(angle) * r] as const
-  const sideLength = 2 * pillarR * Math.sin(Math.PI / 8)
-  const stone: Part[] = [
-    {
-      geometry: new CylinderGeometry(
-        radius + 0.18,
-        radius + 0.3,
-        floor - 0.05,
-        8,
-      ),
-      position: [0, (floor - 0.05) / 2, 0],
-      rotation: [0, Math.PI / 8, 0],
-    },
-    // 동쪽 돌계단 세 단
-    ...[0, 1, 2].map((step) => {
-      const height = (floor / 3) * (3 - step)
-      return box(
-        [0.3, height, 1.6],
-        [radius + 0.15 + step * 0.3, height / 2, 0],
-      )
-    }),
-  ]
-  const boards: Part[] = [
-    {
-      geometry: new CylinderGeometry(radius + 0.05, radius + 0.05, 0.06, 8),
-      position: [0, floor - 0.02, 0],
-      rotation: [0, Math.PI / 8, 0],
-    },
-  ]
-  const vermilion: Part[] = PILLAR_ANGLES.map((angle) => {
-    const [x, z] = at(angle, pillarR)
-    return post(x, z, floor, 2.55, 0.11)
-  })
-  const timber: Part[] = []
-  const red: Part[] = []
-  for (let k = 0; k < 8; k += 1) {
-    const mid = k * SIDE
-    const [x, z] = at(mid, pillarR * Math.cos(Math.PI / 8))
-    // 기둥 머리를 잇는 테 보
-    timber.push(
-      box([sideLength + 0.2, 0.18, 0.18], [x, floor + 2.5, z], [0, mid, 0]),
-    )
-    if (Math.abs(mid - OPEN_SIDE) < 0.01) continue
-    // 낮은 난간
-    timber.push(box([sideLength, 0.07, 0.1], [x, floor + 0.62, z], [0, mid, 0]))
-    timber.push(box([sideLength, 0.05, 0.06], [x, floor + 0.3, z], [0, mid, 0]))
-    if (PAVILION_BENCH_SIDES.some((side) => Math.abs(side - mid) < 0.01)) {
-      const [bx, bz] = at(mid, PAVILION_SEAT_RADIUS + 0.05)
-      timber.push(
-        box(
-          [sideLength - 0.25, 0.07, 0.46],
-          [bx, floor + PAVILION_SEAT_HEIGHT - 0.04, bz],
-          [0, mid, 0],
-        ),
-      )
-      timber.push(
-        box(
-          [sideLength - 0.5, PAVILION_SEAT_HEIGHT - 0.08, 0.3],
-          [bx, floor + (PAVILION_SEAT_HEIGHT - 0.08) / 2, bz],
-          [0, mid, 0],
-        ),
-      )
-      // 붉은 모전
-      red.push(
-        box(
-          [sideLength - 0.3, 0.02, 0.42],
-          [bx, floor + PAVILION_SEAT_HEIGHT + 0.005, bz],
-          [0, mid, 0],
-        ),
-      )
-    }
-  }
-  const ink: Part[] = [
-    {
-      geometry: new CylinderGeometry(
-        radius + 1.05,
-        radius + 1.05,
-        0.16,
-        8,
-        1,
-        true,
-      ),
-      position: [0, floor + 2.6, 0],
-      rotation: [0, Math.PI / 8, 0],
-    },
-    box([0.1, 0.35, 0.1], [0, floor + 2.25, 0]),
-  ]
-  const glow: Part[] = [lantern(0, floor + 1.95, 0, 0.24)]
-  const gold: Part[] = [
-    {
-      geometry: new SphereGeometry(0.16, 12, 10),
-      position: [0, floor + 4.95, 0],
-    },
-    {
-      geometry: new CylinderGeometry(0.05, 0.09, 0.35, 8),
-      position: [0, floor + 4.7, 0],
-    },
-  ]
-  return { stone, boards, vermilion, timber, red, ink, glow, gold }
-}
-
-/** 팔각 기와지붕: 처마에서 꼭대기까지 오목하게 오르는 회전면(8면). */
-function pavilionRoof() {
-  const profile: [number, number][] = [
-    [PAVILION.radius + 1.15, 0.2],
-    [PAVILION.radius + 0.75, 0.1],
-    [PAVILION.radius + 0.2, 0.28],
-    [2.1, 0.62],
-    [1.45, 1.08],
-    [0.8, 1.6],
-    [0.25, 1.98],
-    [0.01, 2.08],
-  ]
-  const top = new LatheGeometry(
-    profile.map(([r, y]) => new Vector2(r, y)),
-    8,
-    Math.PI / 8,
-  )
-  // 밑면: 같은 곡면을 조금 내려 거꾸로 감아 아래를 향하게 한다(처마 밑이 막힌 곳으로 읽히지 않게).
-  const under = new LatheGeometry(
-    [...profile].reverse().map(([r, y]) => new Vector2(r, y - 0.14)),
-    8,
-    Math.PI / 8,
-  )
-  const geometry = mergeGeometries([top, under])
-  top.dispose()
-  under.dispose()
-  geometry.computeVertexNormals()
-  return geometry
-}
-
-/** 온천 달걀 찻집 옆 팔각정: 돌 기단, 붉은 기둥 여덟, 붉은 모전 깐 벤치, 동쪽 돌계단. */
-export function OctagonPavilion() {
-  const geometry = useBuild(pavilionParts)
-  const roof = useMemo(pavilionRoof, [])
-  return (
-    <group position={[PAVILION.x, 0, PAVILION.z]} rotation-y={PAVILION.yaw}>
-      <ContactShade width={8} depth={8} opacity={0.32} />
-      <HallMeshes geometry={geometry} />
-      <TiledRoof
-        geometry={roof}
-        position={[0, PAVILION.floor + 2.55, 0]}
-        snow={0.12}
-      />
     </group>
   )
 }

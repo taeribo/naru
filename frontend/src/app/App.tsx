@@ -13,6 +13,7 @@ import {
   canWalkStraight,
   loadWalkableMap,
   planRoute,
+  planBalconyRoute,
 } from '../scenes/navigation'
 import {
   CASTLE_FLOORS,
@@ -77,12 +78,15 @@ export function App() {
   }, [])
 
   /** 건물·노점·나무를 피해 길로만 걸어간다. exact면 의자·우물 앞 같은 정해진 자리까지 들어간다. */
-  function walkTo(x: number, z: number, exact = false) {
+  function walkTo(x: number, z: number, exact = false, floor?: 1) {
     if (!ownPlayer) {
       sendMove(x, z)
       return
     }
-    const planned = planRoute(ownPlayer, { x, z }, exact)
+    const planned =
+      floor === 1
+        ? planBalconyRoute(ownPlayer, { x, z })
+        : planRoute(ownPlayer, { x, z }, exact)
     const points = planned.filter((point, index) => {
       const previous = planned[index - 1] ?? ownPlayer
       return Math.hypot(previous.x - point.x, previous.z - point.z) > 0.01
@@ -198,7 +202,8 @@ export function App() {
     return () => window.clearTimeout(timer)
   }, [sled])
 
-  // 눈밭을 벗어나면(순환길·벚나무 마당에 닿으면) 썰매에서 내린다.
+  // 썰매를 탄 채 지도나 바닥 누르기로 눈밭 밖까지 걸어가 버렸을 때만 썰매에서 내린다.
+  // 조이스틱으로는 눈밭 끝에서 멈추므로 여기에 닿지 않는다.
   useEffect(() => {
     if (sled !== 'riding' || !ownPlayer) return
     if (!insideSledField(ownPlayer.x, ownPlayer.z)) stopSled(true)
@@ -265,9 +270,13 @@ export function App() {
       z: from.z + Math.cos(angle) * distance,
     })
     route.current = []
+    // 눈밭 끝(순환길 판석, 벚나무 마당)에 닿으면 더 나아가지 않고 멈춘다. 내리기는 버튼으로만.
     for (const distance of [reach, reach * 0.5, reach * 0.25]) {
       const target = step(distance)
-      if (canWalkStraight(from, target)) {
+      if (
+        canWalkStraight(from, target) &&
+        insideSledField(target.x, target.z)
+      ) {
         sendMove(target.x, target.z)
         break
       }
@@ -321,7 +330,7 @@ export function App() {
             players={world.players}
             ownId={world.id}
             canMove={world.status === 'joined' && !!ownPlayer}
-            onMove={(x, z) => walkTo(x, z)}
+            onMove={(x, z, floor) => walkTo(x, z, false, floor)}
           />
           <SoundToggle />
         </div>

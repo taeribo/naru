@@ -9,6 +9,7 @@ import {
 import { insideKaresansui } from './karesansuiLayout'
 import { OLD_TAMAGO, insideTamago } from './OnsenTamago'
 import { onsenOpen } from './onsenEntry'
+import { insideFortuneFloor } from './hallLayout'
 import { insideBench } from './benchLayout'
 import { insideLaneShop } from './laneLayout'
 import { insidePagoda } from './pagodaLayout'
@@ -45,10 +46,13 @@ const PLAZA_COLUMN = (WORLD_BOUNDS.minX - MAP_BOUNDS.minX) / CELL
 const PLAZA_ROW = (WORLD_BOUNDS.minZ - MAP_BOUNDS.minZ) / CELL
 const PLAZA_COLUMNS = (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX) / CELL
 const PLAZA_ROWS = (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ) / CELL
-/** 몸 둘레 여유: 막힌 칸에서 이만큼(칸 수) 떨어져 걷는다. */
-const BODY_CELLS = 1.5
-/** 서버가 막는 벚나무 화단 반경(WorldRooms.insideCherryBed와 같다). */
-const CHERRY_BED_RADIUS = 6.5
+/** 몸 둘레 여유: 막힌 칸에서 이만큼(칸 수, 0.5m) 떨어져 걷는다. 몸이 사물에 반쯤 묻히지 않게 한다. */
+const BODY_CELLS = 2
+/**
+ * 벚나무 화단 둘레 돌 테두리 바깥 반경(Landmarks의 FlowerBed 돌 5.25 × 장면 배율 1.46).
+ * 서버는 6.5까지만 막지만, 화면에서 돌 위로 올라서지 않게 길찾기는 여기까지 막는다.
+ */
+const CHERRY_BED_RADIUS = 7.7
 /** 정해진 자리(의자, 우물 앞)가 막힌 칸이어도 마지막에 이 거리까지는 곧장 걸어 들어간다. */
 const FINAL_STEP = 1.8
 
@@ -202,6 +206,8 @@ export function loadWalkableMap() {
     for (let index = 0; index < grown.length; index += 1) {
       const { x, z } = centerOf(index)
       if (onsenOpen(x, z)) grown[index] = 0
+      // 커진 운세 수여소의 마루(0.5m 넘게 돋운 바닥)는 찍은 지도에서 막혀 있어 다시 연다.
+      if (insideFortuneFloor(x, z)) grown[index] = 0
       // 연못이 입구 서쪽으로 옮겨 가 예전 연못 둘레의 막힌 칸을 연다.
       if (
         ((x - OLD_POND.x) / OLD_POND.radiusX) ** 2 +
@@ -437,6 +443,16 @@ function searchCells(start: number, goal: number) {
   const cells: number[] = []
   for (let index = best; index !== -1; index = parent[index]) cells.push(index)
   return cells.reverse()
+}
+
+export function planBalconyRoute(from: Point & { floor?: number }, to: Point) {
+  const castle = CASTLE_FLOORS
+  if (!castle || from.floor === 1) return planRoute(from, to)
+  const stairTop = rectCenter(castle.upperLanding)
+  return [
+    ...planRoute({ ...from, floor: 0 }, stairTop),
+    ...planRoute({ ...stairTop, floor: 1 }, to),
+  ]
 }
 
 /**

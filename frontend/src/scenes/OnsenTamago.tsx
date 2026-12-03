@@ -18,13 +18,7 @@ import {
 } from 'three'
 import type { Group, InstancedMesh } from 'three'
 import { SteamPlume } from './SteamPlume'
-import {
-  OctagonPavilion,
-  PAVILION_SEAT_HEIGHT,
-  PAVILION_SEAT_RADIUS,
-  TamagoTeahouse,
-} from './ExperienceHalls'
-import { PAVILION } from './hallLayout'
+import { TamagoTeahouse } from './ExperienceHalls'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import { ONSEN_HEIGHT } from './terrain'
 
@@ -47,7 +41,9 @@ export const OLD_TAMAGO = { x: 50, z: -27, radius: 3.4 }
 export function insideTamago(x: number, z: number) {
   const dx = x - TAMAGO_POSITION[0]
   const dz = z - TAMAGO_POSITION[2]
-  return Math.abs(dx) <= 2.4 && dz >= -3.4 && dz <= 1.05
+  return (
+    (Math.abs(dx) <= 2.4 && dz >= -3.4 && dz <= 1.05) || insideEggBench(x, z)
+  )
 }
 
 /** 우물 앞에서 버튼이 나타나는 거리. */
@@ -66,24 +62,86 @@ export type Seat = { x: number; y: number; z: number; yaw: number }
  * 내 캐릭터의 체험 자리와 자세(온천 달걀, 소원패 걸기 공용). spot까지 걸어가 도착(arrived)하면 그 자세를 취한다.
  * 서버로 보내지 않고 내 화면에서만 쓴다.
  */
-export type Snack = { spot: Seat; arrived: boolean; pose: VisitorPose }
+export type Snack = {
+  spot: Seat
+  arrived: boolean
+  pose: VisitorPose
+  /**
+   * 바로 자세를 취한 채 서버 위치가 자리까지 따라오기를 기다리는 중(벤치 앉기).
+   * 그동안은 멀리 있어도 체험을 멈추지 않는다.
+   */
+  settling?: boolean
+}
 
 /** 국자로 달걀을 넣을 때 서는 자리: 우물 바로 앞에서 우물을 바라본다. */
-const LADLE_SPOT: Seat = {
+export const LADLE_SPOT: Seat = {
   x: TAMAGO_POSITION[0] + Math.sin(TAMAGO_YAW) * 1.75,
   y: ONSEN_HEIGHT,
   z: TAMAGO_POSITION[2] + Math.cos(TAMAGO_YAW) * 1.75,
   yaw: TAMAGO_YAW,
 }
-/** 팔각정 벤치에 앉는 자리: 북·서·남·북서 변에서 팔각정 가운데를 바라본다. */
-const SEATS: Seat[] = [Math.PI, (3 * Math.PI) / 2, 0, (5 * Math.PI) / 4].map(
-  (angle) => ({
-    x: PAVILION.x + Math.sin(angle + PAVILION.yaw) * PAVILION_SEAT_RADIUS,
-    z: PAVILION.z + Math.cos(angle + PAVILION.yaw) * PAVILION_SEAT_RADIUS,
-    y: PAVILION.floor + PAVILION_SEAT_HEIGHT + 0.02,
-    yaw: angle + PAVILION.yaw,
-  }),
+/**
+ * 달걀을 먹는 평상 둘: 찻집 앞 양쪽 모서리, 우물 앞 가운데 길은 비우고 탕 쪽(남쪽)을 바라본다.
+ * 평상마다 두 자리.
+ */
+const EGG_BENCHES = [-5.2, 5.2].map((dx) => ({
+  x: TAMAGO_POSITION[0] + dx,
+  z: TAMAGO_POSITION[2] + 5.5,
+  yaw: Math.PI,
+}))
+const BENCH_HEIGHT = 0.46
+const SEATS: Seat[] = EGG_BENCHES.flatMap(({ x, z, yaw }) =>
+  [-0.45, 0.45].map((offset) => ({
+    x: x + offset,
+    z,
+    y: ONSEN_HEIGHT + BENCH_HEIGHT + 0.02,
+    yaw,
+  })),
 )
+
+/** 평상(엔다이): 나무 다리 위에 붉은 모전을 깐 낮은 긴 의자. */
+function EggBench() {
+  const wood = useSurface('wood')
+  return (
+    <group>
+      <mesh position-y={BENCH_HEIGHT - 0.04} castShadow receiveShadow>
+        <boxGeometry args={[1.9, 0.08, 0.62]} />
+        <meshStandardMaterial {...wood} color="#8a6440" roughness={0.9} />
+      </mesh>
+      <mesh position-y={BENCH_HEIGHT + 0.005} receiveShadow>
+        <boxGeometry args={[1.84, 0.02, 0.58]} />
+        <meshStandardMaterial color="#b3262a" roughness={1} />
+      </mesh>
+      {[-0.82, 0.82].flatMap((x) =>
+        [-0.24, 0.24].map((z) => (
+          <mesh key={`${x}:${z}`} position={[x, (BENCH_HEIGHT - 0.08) / 2, z]}>
+            <boxGeometry args={[0.07, BENCH_HEIGHT - 0.08, 0.07]} />
+            <meshStandardMaterial {...wood} color="#5a3a26" roughness={0.9} />
+          </mesh>
+        )),
+      )}
+    </group>
+  )
+}
+
+function EggBenches() {
+  return (
+    <>
+      {EGG_BENCHES.map(({ x, z, yaw }) => (
+        <group key={x} position={[x, ONSEN_HEIGHT, z]} rotation-y={yaw}>
+          <EggBench />
+        </group>
+      ))}
+    </>
+  )
+}
+
+/** 평상 자리(여유 포함)인지. 길찾기에서 막는다. */
+function insideEggBench(x: number, z: number) {
+  return EGG_BENCHES.some(
+    (bench) => Math.abs(x - bench.x) <= 1.05 && Math.abs(z - bench.z) <= 0.42,
+  )
+}
 
 let signTexture: CanvasTexture | null = null
 function getSignTexture() {
@@ -390,7 +448,7 @@ function TamagoWell({ stage }: { stage: Stage }) {
 
 /**
  * 온천 달걀 체험: 우물 앞에 가면 버튼이 나타난다.
- * 계란 넣기 → 삶는 동안 진행 표시 → 꺼내서 먹기(옆 팔각정 벤치에 앉아 먹는다).
+ * 계란 넣기 → 삶는 동안 진행 표시 → 꺼내서 먹기(찻집 앞 평상에 앉아 먹는다).
  * 진행 상황은 내 화면에만 있고 서버에 저장하지 않는다.
  */
 export function OnsenTamago({
@@ -435,6 +493,10 @@ export function OnsenTamago({
   useEffect(() => {
     if (!snack || !visitor) return
     const away = Math.hypot(visitor.x - snack.spot.x, visitor.z - snack.spot.z)
+    if (snack.settling) {
+      if (away < 0.3) onSnack({ ...snack, settling: false })
+      return
+    }
     if (!snack.arrived && away < 0.3) {
       onSnack({ ...snack, arrived: true })
       if (snack.pose === 'ladle') setStage('ladling')
@@ -445,6 +507,16 @@ export function OnsenTamago({
       )
     }
   }, [snack, visitor, onSnack])
+
+  // 바로 앉은 뒤 몇 초 안에 자리에 닿지 못하면(다른 곳으로 움직였으면) 평소처럼 거리로 판단한다.
+  useEffect(() => {
+    if (!snack?.settling) return
+    const timer = window.setTimeout(
+      () => onSnack({ ...snack, settling: false }),
+      5000,
+    )
+    return () => window.clearTimeout(timer)
+  }, [snack, onSnack])
 
   // 자리로 가다가 다른 곳으로 가 버리면 취소한다.
   useEffect(() => {
@@ -507,12 +579,16 @@ export function OnsenTamago({
   return (
     <>
       <TamagoWell stage={stage} />
-      <OctagonPavilion />
+      <EggBenches />
       {showPanel && (
         <Html
           position={
             eating || ate
-              ? [snack?.spot.x ?? PAVILION.x, 2.75, snack?.spot.z ?? PAVILION.z]
+              ? [
+                  snack?.spot.x ?? EGG_BENCHES[0].x,
+                  ONSEN_HEIGHT + 2.75,
+                  snack?.spot.z ?? EGG_BENCHES[0].z,
+                ]
               : [
                   TAMAGO_POSITION[0],
                   TAMAGO_POSITION[1] + 5.6,
@@ -550,7 +626,7 @@ export function OnsenTamago({
             ) : stage === 'ready' ? (
               <button type="button" className="zone-label" onClick={eat}>
                 <strong>꺼내서 먹기</strong>
-                <span>옆 팔각정에 앉아 먹어요</span>
+                <span>옆 평상에 앉아 먹어요</span>
               </button>
             ) : (
               <button type="button" className="zone-label" onClick={putEgg}>
