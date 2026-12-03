@@ -176,6 +176,28 @@ class WorldRoomsTest {
     }
 
     @Test
+    void walksThroughTheGroundFloorPastTheStageIntoTheRearGarden() {
+        world.join("visitor", null);
+        long now = System.currentTimeMillis();
+        var visitor = joined(world.tick(now), "visitor");
+        long tick = 1;
+        WorldRooms.Player last = null;
+
+        double[][] route = {
+                {-48, -24}, {-48, -52}, {-48, -61},
+                {-43, -65}, {-43, -74}, {-43, -77}, {-43, -85},
+        };
+        for (double[] stop : route) {
+            world.move("visitor", stop[0], stop[1]);
+            for (int step = 0; step < 600; step++, tick++) {
+                var update = world.tick(now + tick * 100L);
+                if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
+            }
+            assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), stop[0], stop[1], 0));
+        }
+    }
+
+    @Test
     void entersTheCastleAndClimbsItsStairToTheUpperHallAndBalcony() {
         world.join("visitor", null);
         long now = System.currentTimeMillis();

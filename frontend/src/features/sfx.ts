@@ -4,12 +4,12 @@ import { ambienceOutput } from './ambience'
  * 체험·이동 효과음. 음원 파일 없이 Web Audio로 합성한다.
  * 소리가 켜져 있을 때만 효과음 버스(소리 설정의 효과음 음량)로 들리고, 내 캐릭터가 하는 일에만 소리를 낸다.
  *
- * - 한 번 울리는 소리: playFootstep, playShake, playStickDraw
+ * - 한 번 울리는 소리: playFootstep, playKoiPlop, playLadleDip, playShake, playStickDraw
  * - 이어지는 소리: setLoop(이름, 크기 0~1). 매 프레임(또는 상태가 바뀔 때) 크기를 넘기면 부드럽게 따라간다.
  */
 
 export type FootSurface = 'snow' | 'stone' | 'wood'
-export type LoopName = 'slide'
+export type LoopName = 'slide' | 'water' | 'boil'
 
 /** 효과음 버스(소리 설정의 효과음 음량) 아래 크기. 버스 기본값이 약 0.9다. */
 const SFX_LEVEL = 1
@@ -89,7 +89,7 @@ function grain(
   source.stop(when + attack + decay + 0.02)
 }
 
-/** 짧은 음 하나(마루 울림). from→to로 음높이가 미끄러진다. */
+/** 짧은 음 하나(마루 울림·먹이 톡·국자 퐁당). from→to로 음높이가 미끄러진다. */
 function tone(
   { context, bus }: Out,
   when: number,
@@ -191,6 +191,60 @@ export function playFootstep(surface: FootSurface, strength = 1) {
   })
 }
 
+/** 잉어 먹이가 수면에 떨어지는 톡, 가끔 잉어가 받아먹는 뻐끔. */
+export function playKoiPlop(gulp = false) {
+  const out = output()
+  if (!out) return
+  const now = out.context.currentTime + 0.005
+  if (gulp) {
+    tone(out, now, { from: 260, to: 520, glide: 0.06, level: 0.16, decay: 0.1 })
+    grain(out, now, {
+      type: 'lowpass',
+      frequency: 600,
+      level: 0.12,
+      attack: 0.01,
+      decay: 0.12,
+    })
+    return
+  }
+  const start = jitter(900, 0.25)
+  tone(out, now, {
+    from: start,
+    to: start * 2.1,
+    glide: 0.02,
+    level: jitter(0.07, 0.3),
+    decay: 0.045,
+  })
+}
+
+/** 국자가 온천 우물 물에 잠기는 소리(달걀을 넣을 때). */
+export function playLadleDip() {
+  const out = output()
+  if (!out) return
+  const now = out.context.currentTime + 0.005
+  grain(out, now, {
+    frequency: 900,
+    q: 0.8,
+    level: 0.22,
+    attack: 0.02,
+    decay: 0.35,
+  })
+  tone(out, now + 0.03, {
+    from: 380,
+    to: 760,
+    glide: 0.08,
+    level: 0.12,
+    decay: 0.14,
+  })
+  tone(out, now + 0.22, {
+    from: 900,
+    to: 1700,
+    glide: 0.03,
+    level: 0.05,
+    decay: 0.05,
+  })
+}
+
 /**
  * 운세통(나무 통 속 막대)을 흔드는 소리. 흔드는 방향이 바뀔 때마다 막대가 통 벽에 부딪쳐
  * 짤그락거린다. seconds 동안 swingsPerSecond로 흔든다.
@@ -272,6 +326,40 @@ function noiseLoop(out: Out) {
   return source
 }
 
+/** 보글보글 끓는 온천 우물: 낮은 웅웅거림과 잇단 거품 터지는 소리. */
+function boilLoop(out: Out, gain: GainNode): () => void {
+  const { context } = out
+  const rumble = noiseLoop(out)
+  const low = context.createBiquadFilter()
+  low.type = 'lowpass'
+  low.frequency.value = 320
+  const rumbleGain = context.createGain()
+  rumbleGain.gain.value = 0.35
+  rumble.connect(low).connect(rumbleGain).connect(gain)
+  const timer = window.setInterval(() => {
+    const now = context.currentTime
+    const bubbles = 1 + Math.floor(Math.random() * 3)
+    for (let index = 0; index < bubbles; index += 1) {
+      const at = now + Math.random() * 0.06
+      const start = jitter(420, 0.45)
+      const osc = context.createOscillator()
+      const level = context.createGain()
+      osc.frequency.setValueAtTime(start, at)
+      osc.frequency.exponentialRampToValueAtTime(start * 2.4, at + 0.035)
+      level.gain.setValueAtTime(0.0001, at)
+      level.gain.exponentialRampToValueAtTime(jitter(0.12, 0.5), at + 0.004)
+      level.gain.exponentialRampToValueAtTime(0.0001, at + 0.05)
+      osc.connect(level).connect(gain)
+      osc.start(at)
+      osc.stop(at + 0.07)
+    }
+  }, 70)
+  return () => {
+    window.clearInterval(timer)
+    rumble.stop()
+  }
+}
+
 /** 썰매가 눈 위를 스윽스윽 미끄러진다: 낮은 쓸림 위에 몸이 흔들리는 박자로 스윽. */
 function slideLoop(out: Out, gain: GainNode): () => void {
   const { context } = out
@@ -304,9 +392,48 @@ function slideLoop(out: Out, gain: GainNode): () => void {
   }
 }
 
+/** A quiet stream bed with a softer, uneven layer of ripples. */
+function waterLoop(out: Out, gain: GainNode): () => void {
+  const { context } = out
+  const source = noiseLoop(out)
+  const filter = context.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.value = 720
+  filter.Q.value = 0.65
+  const bed = context.createGain()
+  bed.gain.value = 0.11
+  source.connect(filter).connect(bed).connect(gain)
+
+  const timer = window.setInterval(() => {
+    grain(
+      out,
+      context.currentTime + Math.random() * 0.09,
+      {
+        frequency: jitter(1450, 0.45),
+        sweepTo: 920,
+        q: 1.25,
+        level: jitter(0.055, 0.35),
+        attack: 0.03,
+        decay: jitter(0.27, 0.26),
+      },
+      gain,
+    )
+  }, 290)
+
+  return () => {
+    window.clearInterval(timer)
+    source.stop()
+    source.disconnect()
+    filter.disconnect()
+    bed.disconnect()
+  }
+}
+
 const LOOP_MAKERS: Record<LoopName, (out: Out, gain: GainNode) => () => void> =
   {
     slide: slideLoop,
+    water: waterLoop,
+    boil: boilLoop,
   }
 
 /**
