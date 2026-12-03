@@ -71,11 +71,17 @@ function outline(a: number, b: number, count = 56) {
 }
 
 /** 돌계단: 납작한 자연석 디딤돌을 높이대로 쌓는다. */
-function EntrySteps() {
+export interface BathEntry {
+  z: number
+  halfWidth: number
+  steps: { from: number; to: number; top: number }[]
+}
+
+export function EntrySteps({ entry = ENTRY }: { entry?: BathEntry }) {
   const stone = useSurface('stone')
   return (
-    <group position-z={ENTRY.z}>
-      {ENTRY.steps.map(({ from, to, top }, index) => (
+    <group position-z={entry.z}>
+      {entry.steps.map(({ from, to, top }, index) => (
         <mesh
           key={index}
           position={[(from + to) / 2, top / 2, 0]}
@@ -83,7 +89,7 @@ function EntrySteps() {
           castShadow
           receiveShadow
         >
-          <boxGeometry args={[to - from + 0.04, top, ENTRY.halfWidth * 2]} />
+          <boxGeometry args={[to - from + 0.04, top, entry.halfWidth * 2]} />
           <meshStandardMaterial
             {...stone}
             color={index === 3 ? '#a59fa6' : '#8f8994'}
@@ -95,7 +101,11 @@ function EntrySteps() {
       {[-1, 1].map((side) => (
         <mesh
           key={side}
-          position={[-9.85, 0.12, side * (ENTRY.halfWidth + 0.14)]}
+          position={[
+            (entry.steps[0].from + entry.steps[2].to) / 2,
+            0.12,
+            side * (entry.halfWidth + 0.14),
+          ]}
           castShadow
         >
           <boxGeometry args={[1.6, 0.24, 0.22]} />
@@ -140,11 +150,19 @@ function createRippleNormal() {
 }
 
 /** 돌 테두리, 바위, 우윳빛 온천수. */
-function Pool() {
+export function Pool({
+  a = BATH.a,
+  b = BATH.b,
+  entry = ENTRY,
+}: {
+  a?: number
+  b?: number
+  entry?: BathEntry
+}) {
   const stone = useSurface('stone')
   const { curb, rocks, ground, waterGeometry, ripples } = useMemo(() => {
-    const inner = outline(BATH.a, BATH.b)
-    const outer = outline(BATH.a + BATH.curb, BATH.b + BATH.curb)
+    const inner = outline(a, b)
+    const outer = outline(a + BATH.curb, b + BATH.curb)
     const shape = new Shape(outer)
     shape.holes.push(new Path(inner))
     const extruded = new ExtrudeGeometry(shape, {
@@ -155,22 +173,18 @@ function Pool() {
     extruded.rotateX(-Math.PI / 2)
     projectSurfaceUvs(extruded)
     const water = new ShapeGeometry(
-      new Shape(outline(BATH.a + 0.05, BATH.b + 0.05)),
+      new Shape(outline(a + 0.05, b + 0.05)),
     )
     water.rotateX(-Math.PI / 2)
     const floor = new ShapeGeometry(
-      new Shape(outline(BATH.a + 0.05, BATH.b + 0.05)),
+      new Shape(outline(a + 0.05, b + 0.05)),
     )
     floor.rotateX(-Math.PI / 2)
     const rand = random(31)
-    const rim = outline(
-      BATH.a + BATH.curb + 0.15,
-      BATH.b + BATH.curb + 0.15,
-      34,
-    )
+    const rim = outline(a + BATH.curb + 0.15, b + BATH.curb + 0.15, 34)
     // 돌계단 자리의 바위는 치워 입구를 낸다.
     const opening = (x: number, z: number) =>
-      x < 0 && Math.abs(z - ENTRY.z) < ENTRY.halfWidth + 1.2
+      x < 0 && Math.abs(z - entry.z) < entry.halfWidth + 1.2
     const stones = rim
       .filter((point) => !opening(point.x, -point.y))
       .map((point) => ({
@@ -187,7 +201,7 @@ function Pool() {
       waterGeometry: water,
       ripples: createRippleNormal(),
     }
-  }, [])
+  }, [a, b, entry])
   const water = useRef<MeshPhysicalMaterial>(null)
   const rockMesh = useRef<InstancedMesh>(null)
 

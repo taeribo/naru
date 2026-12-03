@@ -64,7 +64,7 @@ export const ONSEN_ACCESS: Rect[] = [
   [ONSEN_STAIRS.x0, ONSEN_STAIRS.x1, ONSEN_STAIRS.z0, ONSEN_STAIRS.z1],
 ]
 /** 걸을 수 있는 온천 앞마당. 동쪽 본채의 기단과 현관은 제외한다. */
-const ONSEN_YARD: Rect = [60, 75, -27, 18]
+const ONSEN_YARD: Rect = [60, 80.5, -27, 20.5]
 /** 탕 북쪽 앞마당: 후지산을 마주 보는 북쪽 난간 앞까지. 달걀 삶기 시설이 선다. 서버 AREAS와 같다. */
 const ONSEN_NORTH_YARD: Rect = [60, 75, -38.8, -27]
 /** 지형·나무·마을 배치에서 비우는 온천 구역(계단 포함). */
