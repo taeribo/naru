@@ -112,8 +112,12 @@ function Boulders() {
     for (let k = 0; k < 9; k += 1) {
       const angle = (k / 9) * Math.PI * 2 + 0.3 + rand() * 0.3
       const inset = k % 3 === 0 ? 0.55 : -0.05
-      const x = Math.cos(angle) * (a * 0.88 + inset * 0.2 - 0.1 + (inset < 0 ? CURB : 0))
-      const z = Math.sin(angle) * (b * 0.88 + inset * 0.2 - 0.1 + (inset < 0 ? CURB : 0))
+      const x =
+        Math.cos(angle) *
+        (a * 0.88 + inset * 0.2 - 0.1 + (inset < 0 ? CURB : 0))
+      const z =
+        Math.sin(angle) *
+        (b * 0.88 + inset * 0.2 - 0.1 + (inset < 0 ? CURB : 0))
       if (x < 0 && Math.abs(z) < 2.6) continue
       add(x, z, 0.35 + rand() * 0.35, 0.7)
     }
@@ -252,7 +256,6 @@ export function RockBath() {
         <PooledLight
           position={[3.8, 4.6, 0]}
           color="#ffb766"
-
           intensity={9}
           distance={9}
         />

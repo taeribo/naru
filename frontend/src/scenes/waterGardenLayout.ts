@@ -199,7 +199,12 @@ const BRIDGE_AREA: Rect = [
 ]
 const SHORE_PATH: Rect = [-17, -3.8, -40.3, BRIDGE.z0]
 /** 징검다리 입구 앞 물가 공터: 광장 쪽에서 어느 각도로든 접근할 수 있게 넓게 연다. */
-const STEPPING_APRON: Rect = [STEPPING.x - 5, STEPPING.x + 5, -41.5, PLAZA_NORTH_Z]
+const STEPPING_APRON: Rect = [
+  STEPPING.x - 5,
+  STEPPING.x + 5,
+  -41.5,
+  PLAZA_NORTH_Z,
+]
 const STEPPING_AREA: Rect = [
   STEPPING.x - STEPPING.halfWidth,
   STEPPING.x + STEPPING.halfWidth,

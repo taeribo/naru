@@ -60,7 +60,8 @@ function findSpots(): Spot[] {
           }
         }
       }
-      if (best && best[1] < z) found.push({ kind: 'otter', land: [x, z], water: best })
+      if (best && best[1] < z)
+        found.push({ kind: 'otter', land: [x, z], water: best })
     }
   }
   const picks: Spot[] = []
@@ -70,7 +71,9 @@ function findSpots(): Spot[] {
       found[
         Math.min(
           found.length - 1,
-          Math.floor(((index + 0.3 + unit(index, 1) * 0.5) / total) * found.length),
+          Math.floor(
+            ((index + 0.3 + unit(index, 1) * 0.5) / total) * found.length,
+          ),
         )
       ]
     picks.push({ ...spot, kind: index < OTTERS ? 'otter' : 'turtle' })
@@ -87,26 +90,107 @@ const CREAM = '#cdb99c'
 // 원점은 엉덩이 밑동: 수달이 뒷발로 서면 이 점을 축으로 몸이 일어난다. 머리는 -z쪽이다.
 function otterBody(): Part[] {
   return [
-    { geometry: SPHERE, color: FUR, position: [0, 0.1, -0.2], scale: [0.1, 0.09, 0.3] },
-    { geometry: SPHERE, color: CREAM, position: [0, 0.05, -0.22], scale: [0.07, 0.04, 0.22] },
-    { geometry: SPHERE, color: FUR, position: [0, 0.09, 0.02], scale: [0.085, 0.08, 0.14] },
-    { geometry: SPHERE, color: FUR_DARK, position: [0, 0.07, 0.24], scale: [0.055, 0.05, 0.22] },
-    { geometry: CONE, color: FUR_DARK, position: [0, 0.06, 0.5], scale: [0.04, 0.22, 0.04], rotation: [-Math.PI / 2, 0, 0] },
-    { geometry: SPHERE, color: FUR_DARK, position: [0.075, 0.03, -0.05], scale: [0.035, 0.05, 0.05] },
-    { geometry: SPHERE, color: FUR_DARK, position: [-0.075, 0.03, -0.05], scale: [0.035, 0.05, 0.05] },
-    { geometry: SPHERE, color: FUR_DARK, position: [0.07, 0.03, -0.36], scale: [0.03, 0.045, 0.045] },
-    { geometry: SPHERE, color: FUR_DARK, position: [-0.07, 0.03, -0.36], scale: [0.03, 0.045, 0.045] },
+    {
+      geometry: SPHERE,
+      color: FUR,
+      position: [0, 0.1, -0.2],
+      scale: [0.1, 0.09, 0.3],
+    },
+    {
+      geometry: SPHERE,
+      color: CREAM,
+      position: [0, 0.05, -0.22],
+      scale: [0.07, 0.04, 0.22],
+    },
+    {
+      geometry: SPHERE,
+      color: FUR,
+      position: [0, 0.09, 0.02],
+      scale: [0.085, 0.08, 0.14],
+    },
+    {
+      geometry: SPHERE,
+      color: FUR_DARK,
+      position: [0, 0.07, 0.24],
+      scale: [0.055, 0.05, 0.22],
+    },
+    {
+      geometry: CONE,
+      color: FUR_DARK,
+      position: [0, 0.06, 0.5],
+      scale: [0.04, 0.22, 0.04],
+      rotation: [-Math.PI / 2, 0, 0],
+    },
+    {
+      geometry: SPHERE,
+      color: FUR_DARK,
+      position: [0.075, 0.03, -0.05],
+      scale: [0.035, 0.05, 0.05],
+    },
+    {
+      geometry: SPHERE,
+      color: FUR_DARK,
+      position: [-0.075, 0.03, -0.05],
+      scale: [0.035, 0.05, 0.05],
+    },
+    {
+      geometry: SPHERE,
+      color: FUR_DARK,
+      position: [0.07, 0.03, -0.36],
+      scale: [0.03, 0.045, 0.045],
+    },
+    {
+      geometry: SPHERE,
+      color: FUR_DARK,
+      position: [-0.07, 0.03, -0.36],
+      scale: [0.03, 0.045, 0.045],
+    },
   ]
 }
 function otterHead(): Part[] {
   return [
-    { geometry: SPHERE, color: FUR, position: [0, 0, 0], scale: [0.078, 0.068, 0.09] },
-    { geometry: SPHERE, color: CREAM, position: [0, -0.02, -0.07], scale: [0.05, 0.035, 0.05] },
-    { geometry: SPHERE, color: '#17120f', position: [0, 0.005, -0.115], scale: [0.016, 0.012, 0.012] },
-    { geometry: SPHERE, color: '#17120f', position: [0.04, 0.03, -0.055], scale: [0.011, 0.011, 0.011] },
-    { geometry: SPHERE, color: '#17120f', position: [-0.04, 0.03, -0.055], scale: [0.011, 0.011, 0.011] },
-    { geometry: SPHERE, color: FUR_DARK, position: [0.05, 0.065, 0.02], scale: [0.02, 0.02, 0.012] },
-    { geometry: SPHERE, color: FUR_DARK, position: [-0.05, 0.065, 0.02], scale: [0.02, 0.02, 0.012] },
+    {
+      geometry: SPHERE,
+      color: FUR,
+      position: [0, 0, 0],
+      scale: [0.078, 0.068, 0.09],
+    },
+    {
+      geometry: SPHERE,
+      color: CREAM,
+      position: [0, -0.02, -0.07],
+      scale: [0.05, 0.035, 0.05],
+    },
+    {
+      geometry: SPHERE,
+      color: '#17120f',
+      position: [0, 0.005, -0.115],
+      scale: [0.016, 0.012, 0.012],
+    },
+    {
+      geometry: SPHERE,
+      color: '#17120f',
+      position: [0.04, 0.03, -0.055],
+      scale: [0.011, 0.011, 0.011],
+    },
+    {
+      geometry: SPHERE,
+      color: '#17120f',
+      position: [-0.04, 0.03, -0.055],
+      scale: [0.011, 0.011, 0.011],
+    },
+    {
+      geometry: SPHERE,
+      color: FUR_DARK,
+      position: [0.05, 0.065, 0.02],
+      scale: [0.02, 0.02, 0.012],
+    },
+    {
+      geometry: SPHERE,
+      color: FUR_DARK,
+      position: [-0.05, 0.065, 0.02],
+      scale: [0.02, 0.02, 0.012],
+    },
   ]
 }
 
@@ -117,27 +201,97 @@ const SKIN = '#8a9560'
 // 거북이: 둥근 등딱지와 연한 배딱지, 목을 빼는 머리, 네 다리.
 function turtleBody(): Part[] {
   const parts: Part[] = [
-    { geometry: SPHERE, color: SHELL, position: [0, 0.1, 0], scale: [0.2, 0.1, 0.26] },
-    { geometry: SPHERE, color: '#d8cc9b', position: [0, 0.045, 0], scale: [0.19, 0.04, 0.25] },
-    { geometry: SPHERE, color: SKIN, position: [0.15, 0.06, -0.14], scale: [0.06, 0.03, 0.08], rotation: [0, 0.5, 0] },
-    { geometry: SPHERE, color: SKIN, position: [-0.15, 0.06, -0.14], scale: [0.06, 0.03, 0.08], rotation: [0, -0.5, 0] },
-    { geometry: SPHERE, color: SKIN, position: [0.14, 0.06, 0.15], scale: [0.06, 0.03, 0.07], rotation: [0, -0.4, 0] },
-    { geometry: SPHERE, color: SKIN, position: [-0.14, 0.06, 0.15], scale: [0.06, 0.03, 0.07], rotation: [0, 0.4, 0] },
-    { geometry: CONE, color: SKIN, position: [0, 0.06, 0.3], scale: [0.025, 0.08, 0.025], rotation: [Math.PI / 2, 0, 0] },
+    {
+      geometry: SPHERE,
+      color: SHELL,
+      position: [0, 0.1, 0],
+      scale: [0.2, 0.1, 0.26],
+    },
+    {
+      geometry: SPHERE,
+      color: '#d8cc9b',
+      position: [0, 0.045, 0],
+      scale: [0.19, 0.04, 0.25],
+    },
+    {
+      geometry: SPHERE,
+      color: SKIN,
+      position: [0.15, 0.06, -0.14],
+      scale: [0.06, 0.03, 0.08],
+      rotation: [0, 0.5, 0],
+    },
+    {
+      geometry: SPHERE,
+      color: SKIN,
+      position: [-0.15, 0.06, -0.14],
+      scale: [0.06, 0.03, 0.08],
+      rotation: [0, -0.5, 0],
+    },
+    {
+      geometry: SPHERE,
+      color: SKIN,
+      position: [0.14, 0.06, 0.15],
+      scale: [0.06, 0.03, 0.07],
+      rotation: [0, -0.4, 0],
+    },
+    {
+      geometry: SPHERE,
+      color: SKIN,
+      position: [-0.14, 0.06, 0.15],
+      scale: [0.06, 0.03, 0.07],
+      rotation: [0, 0.4, 0],
+    },
+    {
+      geometry: CONE,
+      color: SKIN,
+      position: [0, 0.06, 0.3],
+      scale: [0.025, 0.08, 0.025],
+      rotation: [Math.PI / 2, 0, 0],
+    },
   ]
   // 등딱지 무늬: 가운데 큰 판과 양옆 판.
   for (let k = 0; k < 3; k += 1) {
-    parts.push({ geometry: SPHERE, color: SHELL_DARK, position: [0, 0.19 - k * 0.012, -0.12 + k * 0.12], scale: [0.07, 0.014, 0.05] })
-    parts.push({ geometry: SPHERE, color: SHELL_DARK, position: [0.11, 0.15 - k * 0.01, -0.1 + k * 0.1], scale: [0.04, 0.014, 0.05] })
-    parts.push({ geometry: SPHERE, color: SHELL_DARK, position: [-0.11, 0.15 - k * 0.01, -0.1 + k * 0.1], scale: [0.04, 0.014, 0.05] })
+    parts.push({
+      geometry: SPHERE,
+      color: SHELL_DARK,
+      position: [0, 0.19 - k * 0.012, -0.12 + k * 0.12],
+      scale: [0.07, 0.014, 0.05],
+    })
+    parts.push({
+      geometry: SPHERE,
+      color: SHELL_DARK,
+      position: [0.11, 0.15 - k * 0.01, -0.1 + k * 0.1],
+      scale: [0.04, 0.014, 0.05],
+    })
+    parts.push({
+      geometry: SPHERE,
+      color: SHELL_DARK,
+      position: [-0.11, 0.15 - k * 0.01, -0.1 + k * 0.1],
+      scale: [0.04, 0.014, 0.05],
+    })
   }
   return parts
 }
 function turtleHead(): Part[] {
   return [
-    { geometry: SPHERE, color: SKIN, position: [0, 0, -0.04], scale: [0.04, 0.035, 0.07] },
-    { geometry: SPHERE, color: '#16161a', position: [0.03, 0.012, -0.075], scale: [0.009, 0.009, 0.009] },
-    { geometry: SPHERE, color: '#16161a', position: [-0.03, 0.012, -0.075], scale: [0.009, 0.009, 0.009] },
+    {
+      geometry: SPHERE,
+      color: SKIN,
+      position: [0, 0, -0.04],
+      scale: [0.04, 0.035, 0.07],
+    },
+    {
+      geometry: SPHERE,
+      color: '#16161a',
+      position: [0.03, 0.012, -0.075],
+      scale: [0.009, 0.009, 0.009],
+    },
+    {
+      geometry: SPHERE,
+      color: '#16161a',
+      position: [-0.03, 0.012, -0.075],
+      scale: [0.009, 0.009, 0.009],
+    },
   ]
 }
 
@@ -170,7 +324,8 @@ function Critter({ spot, index }: { spot: Spot; index: number }) {
   const scale = otter ? 1.7 : 1.7
   const speed = otter ? 1.3 : 0.32
   const travel = useMemo(
-    () => Math.hypot(spot.water[0] - spot.land[0], spot.water[1] - spot.land[1]),
+    () =>
+      Math.hypot(spot.water[0] - spot.land[0], spot.water[1] - spot.land[1]),
     [spot],
   )
   const state = useRef({
@@ -245,11 +400,14 @@ function Critter({ spot, index }: { spot: Spot; index: number }) {
 
     // 몸 방향은 부드럽게 돌린다.
     const turn = faceYaw - s.yaw
-    s.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-4 * delta))
+    s.yaw +=
+      Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-4 * delta))
     const ground = riverbedHeight(x, z, elevation(x, z))
     const surface = WATER_Y - (otter ? 0.02 : 0.05)
     const lift = Math.max(ground, surface)
-    const y = lift + (swimming > 0 && ground < surface ? Math.sin(t * 2 + index) * 0.01 : 0)
+    const y =
+      lift +
+      (swimming > 0 && ground < surface ? Math.sin(t * 2 + index) * 0.01 : 0)
     body.position.set(x, y, z)
     body.rotation.y = s.yaw
     // 쉬는 동안 수달은 몸을 세우고(rest), 움직일 때는 엎드린다.
@@ -258,17 +416,22 @@ function Critter({ spot, index }: { spot: Spot; index: number }) {
     if (tilt.current) {
       tilt.current.rotation.x = s.blend
       // 걷거나 헤엄칠 때 몸을 좌우로 살짝 흔든다.
-      tilt.current.rotation.z = moving ? Math.sin(t * (otter ? 9 : 4) + index) * 0.06 : 0
+      tilt.current.rotation.z = moving
+        ? Math.sin(t * (otter ? 9 : 4) + index) * 0.06
+        : 0
     }
     if (head.current) {
-      head.current.rotation.y = s.phase === 'rest' ? Math.sin(t * 0.8 + index * 2) * 0.7 : 0
+      head.current.rotation.y =
+        s.phase === 'rest' ? Math.sin(t * 0.8 + index * 2) * 0.7 : 0
       // 거북이는 쉴 때 목을 내밀었다 움츠린다.
       const reach = otter ? 0 : 0.5 + 0.5 * Math.sin(t * 0.3 + index)
       head.current.position.z = (otter ? -0.48 : -0.26) - reach * 0.04
     }
   })
 
-  const headAt: [number, number, number] = otter ? [0, 0.15, -0.48] : [0, 0.1, -0.26]
+  const headAt: [number, number, number] = otter
+    ? [0, 0.15, -0.48]
+    : [0, 0.1, -0.26]
   return (
     <group ref={root} scale={scale} userData={{ keepOpaque: true }}>
       <group ref={tilt}>

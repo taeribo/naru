@@ -29,13 +29,28 @@ export function StoneSpout({
   return (
     <group position={[x, CURB_TOP, z]} rotation-y={aim}>
       {rocks.map(({ p, s }, index) => (
-        <mesh key={index} position={p} scale={s} rotation-y={index * 1.3} castShadow receiveShadow>
+        <mesh
+          key={index}
+          position={p}
+          scale={s}
+          rotation-y={index * 1.3}
+          castShadow
+          receiveShadow
+        >
           <icosahedronGeometry args={[1, 1]} />
-          <meshStandardMaterial {...stone} color={index % 2 ? '#807a84' : '#8b858f'} roughness={1} />
+          <meshStandardMaterial
+            {...stone}
+            color={index % 2 ? '#807a84' : '#8b858f'}
+            roughness={1}
+          />
         </mesh>
       ))}
       {/* 돌 홈통(수구) */}
-      <mesh position={[0.62, 0.62, 0]} rotation-z={Math.PI / 2 + 0.12} castShadow>
+      <mesh
+        position={[0.62, 0.62, 0]}
+        rotation-z={Math.PI / 2 + 0.12}
+        castShadow
+      >
         <cylinderGeometry args={[0.2, 0.24, 1.5, 10]} />
         <meshStandardMaterial {...stone} color="#9a949c" roughness={1} />
       </mesh>

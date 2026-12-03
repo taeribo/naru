@@ -66,10 +66,31 @@ const BILL: Record<Sex, string> = { drake: '#e0c23a', hen: '#c98a34' }
 
 function bodyParts(sex: Sex): Part[] {
   return [
-    { geometry: SPHERE, color: BODY[sex], position: [0, 0.1, 0.04], scale: [0.13, 0.1, 0.27] },
-    { geometry: SPHERE, color: CHEST[sex], position: [0, 0.12, -0.14], scale: [0.115, 0.1, 0.13] },
-    { geometry: SPHERE, color: '#d9d4c6', position: [0, 0.06, 0.04], scale: [0.11, 0.05, 0.22] },
-    { geometry: CONE, color: '#25242a', position: [0, 0.15, 0.31], scale: [0.045, 0.12, 0.04], rotation: [-1.9, 0, 0] },
+    {
+      geometry: SPHERE,
+      color: BODY[sex],
+      position: [0, 0.1, 0.04],
+      scale: [0.13, 0.1, 0.27],
+    },
+    {
+      geometry: SPHERE,
+      color: CHEST[sex],
+      position: [0, 0.12, -0.14],
+      scale: [0.115, 0.1, 0.13],
+    },
+    {
+      geometry: SPHERE,
+      color: '#d9d4c6',
+      position: [0, 0.06, 0.04],
+      scale: [0.11, 0.05, 0.22],
+    },
+    {
+      geometry: CONE,
+      color: '#25242a',
+      position: [0, 0.15, 0.31],
+      scale: [0.045, 0.12, 0.04],
+      rotation: [-1.9, 0, 0],
+    },
   ]
 }
 
@@ -77,27 +98,79 @@ function headParts(sex: Sex): Part[] {
   // 목 밑동이 원점: 머리를 숙여 먹이를 찾는 동작은 이 점을 축으로 한다.
   const head = HEAD[sex]
   const parts: Part[] = [
-    { geometry: SPHERE, color: head, position: [0, 0.07, -0.03], scale: [0.045, 0.085, 0.05] },
-    { geometry: SPHERE, color: head, position: [0, 0.14, -0.08], scale: [0.063, 0.058, 0.078] },
-    { geometry: SPHERE, color: BILL[sex], position: [0, 0.128, -0.17], scale: [0.03, 0.014, 0.06] },
-    { geometry: SPHERE, color: '#16161a', position: [0.045, 0.155, -0.1], scale: [0.011, 0.011, 0.011] },
-    { geometry: SPHERE, color: '#16161a', position: [-0.045, 0.155, -0.1], scale: [0.011, 0.011, 0.011] },
+    {
+      geometry: SPHERE,
+      color: head,
+      position: [0, 0.07, -0.03],
+      scale: [0.045, 0.085, 0.05],
+    },
+    {
+      geometry: SPHERE,
+      color: head,
+      position: [0, 0.14, -0.08],
+      scale: [0.063, 0.058, 0.078],
+    },
+    {
+      geometry: SPHERE,
+      color: BILL[sex],
+      position: [0, 0.128, -0.17],
+      scale: [0.03, 0.014, 0.06],
+    },
+    {
+      geometry: SPHERE,
+      color: '#16161a',
+      position: [0.045, 0.155, -0.1],
+      scale: [0.011, 0.011, 0.011],
+    },
+    {
+      geometry: SPHERE,
+      color: '#16161a',
+      position: [-0.045, 0.155, -0.1],
+      scale: [0.011, 0.011, 0.011],
+    },
   ]
   if (sex === 'drake') {
-    parts.push({ geometry: SPHERE, color: '#f4f1e8', position: [0, 0.035, -0.035], scale: [0.05, 0.012, 0.055] })
+    parts.push({
+      geometry: SPHERE,
+      color: '#f4f1e8',
+      position: [0, 0.035, -0.035],
+      scale: [0.05, 0.012, 0.055],
+    })
   }
   return parts
 }
 
 function wingParts(sex: Sex): Part[] {
   return [
-    { geometry: SPHERE, color: BODY[sex], position: [0.22, 0, 0], scale: [0.23, 0.012, 0.1] },
-    { geometry: SPHERE, color: '#2c4f9b', position: [0.18, 0.004, 0.035], scale: [0.07, 0.012, 0.04] },
-    { geometry: SPHERE, color: '#f4f1e8', position: [0.2, 0.002, 0.075], scale: [0.09, 0.012, 0.018] },
+    {
+      geometry: SPHERE,
+      color: BODY[sex],
+      position: [0.22, 0, 0],
+      scale: [0.23, 0.012, 0.1],
+    },
+    {
+      geometry: SPHERE,
+      color: '#2c4f9b',
+      position: [0.18, 0.004, 0.035],
+      scale: [0.07, 0.012, 0.04],
+    },
+    {
+      geometry: SPHERE,
+      color: '#f4f1e8',
+      position: [0.2, 0.002, 0.075],
+      scale: [0.09, 0.012, 0.018],
+    },
   ]
 }
 
-const shapes = new Map<Sex, { body: ReturnType<typeof bake>; head: ReturnType<typeof bake>; wing: ReturnType<typeof bake> }>()
+const shapes = new Map<
+  Sex,
+  {
+    body: ReturnType<typeof bake>
+    head: ReturnType<typeof bake>
+    wing: ReturnType<typeof bake>
+  }
+>()
 function shapeOf(sex: Sex) {
   let shape = shapes.get(sex)
   if (!shape) {
@@ -123,7 +196,9 @@ function Duck({ habitat, index }: { habitat: Habitat; index: number }) {
   const sex: Sex = index % 4 === 3 ? 'hen' : 'drake'
   const shape = useMemo(() => shapeOf(sex), [sex])
   const state = useRef({
-    phase: (unit(index, 6) < 0.6 || index % 3 === 0 ? 'float' : 'away') as Phase,
+    phase: (unit(index, 6) < 0.6 || index % 3 === 0
+      ? 'float'
+      : 'away') as Phase,
     start: -unit(index, 7) * 20,
     cycle: 0,
     stay: 45 + unit(index, 8) * 60,
@@ -263,17 +338,29 @@ function Duck({ habitat, index }: { habitat: Habitat; index: number }) {
       </mesh>
       <group ref={head} position={[0, 0.17, -0.17]}>
         <mesh geometry={shape.head}>
-          <meshStandardMaterial vertexColors roughness={0.55} side={DoubleSide} />
+          <meshStandardMaterial
+            vertexColors
+            roughness={0.55}
+            side={DoubleSide}
+          />
         </mesh>
       </group>
       <group ref={wingRight} position={[0.1, 0.16, -0.04]}>
         <mesh geometry={shape.wing}>
-          <meshStandardMaterial vertexColors roughness={0.8} side={DoubleSide} />
+          <meshStandardMaterial
+            vertexColors
+            roughness={0.8}
+            side={DoubleSide}
+          />
         </mesh>
       </group>
       <group ref={wingLeft} position={[-0.1, 0.16, -0.04]} scale={[-1, 1, 1]}>
         <mesh geometry={shape.wing}>
-          <meshStandardMaterial vertexColors roughness={0.8} side={DoubleSide} />
+          <meshStandardMaterial
+            vertexColors
+            roughness={0.8}
+            side={DoubleSide}
+          />
         </mesh>
       </group>
     </group>

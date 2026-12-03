@@ -346,7 +346,10 @@ function PlazaPond() {
       const after = ring[(index + 1) % ring.length]
       let dx = after.z - before.z
       let dz = before.x - after.x
-      if (dx * (point.x - POND_CENTER[0]) + dz * (point.z - POND_CENTER[1]) < 0) {
+      if (
+        dx * (point.x - POND_CENTER[0]) + dz * (point.z - POND_CENTER[1]) <
+        0
+      ) {
         dx = -dx
         dz = -dz
       }

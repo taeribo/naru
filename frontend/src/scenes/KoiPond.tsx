@@ -7,11 +7,7 @@ import type { WorldPlayer } from '../services/world'
 import { SPHERE, CONE, bake } from './bakedParts'
 import type { Part } from './bakedParts'
 import type { Snack } from './OnsenTamago'
-import {
-  KOI_SPOT,
-  POND_CENTER,
-  POND_HALF,
-} from './plazaGardenLayout'
+import { KOI_SPOT, POND_CENTER, POND_HALF } from './plazaGardenLayout'
 import { POND_WATER_Y } from './PondWater'
 import { FEED_SECONDS } from './VisitorModel'
 
@@ -45,9 +41,26 @@ type Variant =
   | 'shiro'
   | 'asagi'
 const VARIANTS: Variant[] = [
-  'kohaku', 'tancho', 'sanke', 'ogon', 'kohaku', 'asagi', 'orange', 'shiro',
-  'sanke', 'tancho', 'ogon', 'kohaku', 'asagi', 'orange', 'sanke', 'kohaku',
-  'shiro', 'ogon', 'kohaku', 'sanke',
+  'kohaku',
+  'tancho',
+  'sanke',
+  'ogon',
+  'kohaku',
+  'asagi',
+  'orange',
+  'shiro',
+  'sanke',
+  'tancho',
+  'ogon',
+  'kohaku',
+  'asagi',
+  'orange',
+  'sanke',
+  'kohaku',
+  'shiro',
+  'ogon',
+  'kohaku',
+  'sanke',
 ]
 
 const WHITE = '#f3eee4'
@@ -80,31 +93,144 @@ function koiBody(variant: Variant): Part[] {
   const fin = FIN_TINT[variant]
   const parts: Part[] = [
     // 머리, 주둥이, 몸통 세 마디, 꼬리자루.
-    { geometry: SPHERE, color: base, position: [0, 0.002, -0.27], scale: [0.058, 0.05, 0.085] },
-    { geometry: SPHERE, color: base, position: [0, -0.008, -0.345], scale: [0.036, 0.026, 0.05] },
-    { geometry: SPHERE, color: base, position: [0, 0.004, -0.12], scale: [0.085, 0.072, 0.15] },
-    { geometry: SPHERE, color: base, position: [0, 0.004, 0.05], scale: [0.078, 0.066, 0.15] },
-    { geometry: SPHERE, color: base, position: [0, 0.002, 0.2], scale: [0.05, 0.046, 0.12] },
-    { geometry: SPHERE, color: base, position: [0, 0, 0.29], scale: [0.026, 0.03, 0.07] },
+    {
+      geometry: SPHERE,
+      color: base,
+      position: [0, 0.002, -0.27],
+      scale: [0.058, 0.05, 0.085],
+    },
+    {
+      geometry: SPHERE,
+      color: base,
+      position: [0, -0.008, -0.345],
+      scale: [0.036, 0.026, 0.05],
+    },
+    {
+      geometry: SPHERE,
+      color: base,
+      position: [0, 0.004, -0.12],
+      scale: [0.085, 0.072, 0.15],
+    },
+    {
+      geometry: SPHERE,
+      color: base,
+      position: [0, 0.004, 0.05],
+      scale: [0.078, 0.066, 0.15],
+    },
+    {
+      geometry: SPHERE,
+      color: base,
+      position: [0, 0.002, 0.2],
+      scale: [0.05, 0.046, 0.12],
+    },
+    {
+      geometry: SPHERE,
+      color: base,
+      position: [0, 0, 0.29],
+      scale: [0.026, 0.03, 0.07],
+    },
     // 눈과 입수염.
-    { geometry: SPHERE, color: EYE, position: [0.046, 0.022, -0.3], scale: [0.013, 0.013, 0.013] },
-    { geometry: SPHERE, color: EYE, position: [-0.046, 0.022, -0.3], scale: [0.013, 0.013, 0.013] },
-    { geometry: CONE, color: fin, position: [0.02, -0.012, -0.39], scale: [0.004, 0.05, 0.004], rotation: [-1.2, 0, -0.5] },
-    { geometry: CONE, color: fin, position: [-0.02, -0.012, -0.39], scale: [0.004, 0.05, 0.004], rotation: [-1.2, 0, 0.5] },
+    {
+      geometry: SPHERE,
+      color: EYE,
+      position: [0.046, 0.022, -0.3],
+      scale: [0.013, 0.013, 0.013],
+    },
+    {
+      geometry: SPHERE,
+      color: EYE,
+      position: [-0.046, 0.022, -0.3],
+      scale: [0.013, 0.013, 0.013],
+    },
+    {
+      geometry: CONE,
+      color: fin,
+      position: [0.02, -0.012, -0.39],
+      scale: [0.004, 0.05, 0.004],
+      rotation: [-1.2, 0, -0.5],
+    },
+    {
+      geometry: CONE,
+      color: fin,
+      position: [-0.02, -0.012, -0.39],
+      scale: [0.004, 0.05, 0.004],
+      rotation: [-1.2, 0, 0.5],
+    },
     // 아가미 뚜껑.
-    { geometry: SPHERE, color: base, position: [0.062, 0, -0.2], scale: [0.016, 0.05, 0.04] },
-    { geometry: SPHERE, color: base, position: [-0.062, 0, -0.2], scale: [0.016, 0.05, 0.04] },
+    {
+      geometry: SPHERE,
+      color: base,
+      position: [0.062, 0, -0.2],
+      scale: [0.016, 0.05, 0.04],
+    },
+    {
+      geometry: SPHERE,
+      color: base,
+      position: [-0.062, 0, -0.2],
+      scale: [0.016, 0.05, 0.04],
+    },
     // 가슴지느러미, 배지느러미, 뒷지느러미, 등지느러미.
-    { geometry: SPHERE, color: fin, position: [0.105, -0.03, -0.14], scale: [0.075, 0.007, 0.042], rotation: [0, -0.55, 0.35] },
-    { geometry: SPHERE, color: fin, position: [-0.105, -0.03, -0.14], scale: [0.075, 0.007, 0.042], rotation: [0, 0.55, -0.35] },
-    { geometry: SPHERE, color: fin, position: [0.06, -0.055, 0.04], scale: [0.045, 0.006, 0.03], rotation: [0, -0.4, 0.3] },
-    { geometry: SPHERE, color: fin, position: [-0.06, -0.055, 0.04], scale: [0.045, 0.006, 0.03], rotation: [0, 0.4, -0.3] },
-    { geometry: SPHERE, color: fin, position: [0, -0.05, 0.17], scale: [0.006, 0.035, 0.05] },
-    { geometry: SPHERE, color: fin, position: [0, 0.07, 0.0], scale: [0.007, 0.04, 0.14], rotation: [0.18, 0, 0] },
-    { geometry: SPHERE, color: fin, position: [0, 0.052, 0.12], scale: [0.006, 0.026, 0.05], rotation: [0.3, 0, 0] },
+    {
+      geometry: SPHERE,
+      color: fin,
+      position: [0.105, -0.03, -0.14],
+      scale: [0.075, 0.007, 0.042],
+      rotation: [0, -0.55, 0.35],
+    },
+    {
+      geometry: SPHERE,
+      color: fin,
+      position: [-0.105, -0.03, -0.14],
+      scale: [0.075, 0.007, 0.042],
+      rotation: [0, 0.55, -0.35],
+    },
+    {
+      geometry: SPHERE,
+      color: fin,
+      position: [0.06, -0.055, 0.04],
+      scale: [0.045, 0.006, 0.03],
+      rotation: [0, -0.4, 0.3],
+    },
+    {
+      geometry: SPHERE,
+      color: fin,
+      position: [-0.06, -0.055, 0.04],
+      scale: [0.045, 0.006, 0.03],
+      rotation: [0, 0.4, -0.3],
+    },
+    {
+      geometry: SPHERE,
+      color: fin,
+      position: [0, -0.05, 0.17],
+      scale: [0.006, 0.035, 0.05],
+    },
+    {
+      geometry: SPHERE,
+      color: fin,
+      position: [0, 0.07, 0.0],
+      scale: [0.007, 0.04, 0.14],
+      rotation: [0.18, 0, 0],
+    },
+    {
+      geometry: SPHERE,
+      color: fin,
+      position: [0, 0.052, 0.12],
+      scale: [0.006, 0.026, 0.05],
+      rotation: [0.3, 0, 0],
+    },
   ]
-  const patch = (x: number, y: number, z: number, w: number, l: number, color: string): Part => ({
-    geometry: SPHERE, color, position: [x, y, z], scale: [w, 0.034, l],
+  const patch = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    l: number,
+    color: string,
+  ): Part => ({
+    geometry: SPHERE,
+    color,
+    position: [x, y, z],
+    scale: [w, 0.034, l],
   })
   if (variant === 'kohaku' || variant === 'sanke') {
     parts.push(
@@ -138,7 +264,9 @@ function koiBody(variant: Variant): Part[] {
   // 황금 잉어: 등줄을 따라 비늘 무늬를 얹는다.
   if (variant === 'ogon') {
     for (let k = 0; k < 7; k += 1) {
-      parts.push(patch(0, 0.066 - k * 0.003, -0.2 + k * 0.07, 0.03, 0.022, '#f1cf6c'))
+      parts.push(
+        patch(0, 0.066 - k * 0.003, -0.2 + k * 0.07, 0.03, 0.022, '#f1cf6c'),
+      )
     }
   }
   return parts
@@ -148,11 +276,33 @@ function koiTail(variant: Variant): Part[] {
   const fin = FIN_TINT[variant]
   const base = BASE[variant]
   return [
-    { geometry: SPHERE, color: base, position: [0, 0, 0.03], scale: [0.022, 0.026, 0.06] },
+    {
+      geometry: SPHERE,
+      color: base,
+      position: [0, 0, 0.03],
+      scale: [0.022, 0.026, 0.06],
+    },
     // 위아래로 갈라진 꼬리지느러미 두 갈래와 가운데 살.
-    { geometry: SPHERE, color: fin, position: [0, 0.05, 0.14], scale: [0.007, 0.065, 0.13], rotation: [0.45, 0, 0] },
-    { geometry: SPHERE, color: fin, position: [0, -0.05, 0.14], scale: [0.007, 0.065, 0.13], rotation: [-0.45, 0, 0] },
-    { geometry: SPHERE, color: fin, position: [0, 0, 0.13], scale: [0.006, 0.04, 0.11] },
+    {
+      geometry: SPHERE,
+      color: fin,
+      position: [0, 0.05, 0.14],
+      scale: [0.007, 0.065, 0.13],
+      rotation: [0.45, 0, 0],
+    },
+    {
+      geometry: SPHERE,
+      color: fin,
+      position: [0, -0.05, 0.14],
+      scale: [0.007, 0.065, 0.13],
+      rotation: [-0.45, 0, 0],
+    },
+    {
+      geometry: SPHERE,
+      color: fin,
+      position: [0, 0, 0.13],
+      scale: [0.006, 0.04, 0.11],
+    },
   ]
 }
 
@@ -186,7 +336,10 @@ function Koi({
 }) {
   const group = useRef<Group>(null)
   const tail = useRef<Group>(null)
-  const geometry = useMemo(() => koiGeometry(VARIANTS[index % VARIANTS.length]), [index])
+  const geometry = useMemo(
+    () => koiGeometry(VARIANTS[index % VARIANTS.length]),
+    [index],
+  )
   const previous = useRef<[number, number] | null>(null)
   const weight = useRef(0)
   const yaw = useRef(unit(index, 1) * 6)
@@ -201,7 +354,8 @@ function Koi({
     const fish = group.current
     if (!fish) return
     const t = clock.elapsedTime
-    weight.current += (gather.current - weight.current) * (1 - Math.exp(-1.6 * delta))
+    weight.current +=
+      (gather.current - weight.current) * (1 - Math.exp(-1.6 * delta))
     const w = weight.current
     const cruiseX = POND_CENTER[0] + Math.cos(t * wx + px) * ax
     const cruiseZ = POND_CENTER[1] + Math.sin(t * wz + pz) * az
@@ -221,7 +375,9 @@ function Koi({
       if (Math.hypot(dx, dz) > 0.0008) {
         const target = Math.atan2(-dx, -dz)
         const turn = target - yaw.current
-        yaw.current += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-5 * delta))
+        yaw.current +=
+          Math.atan2(Math.sin(turn), Math.cos(turn)) *
+          (1 - Math.exp(-5 * delta))
       }
     }
     previous.current = [x, z]
@@ -241,7 +397,11 @@ function Koi({
       </mesh>
       <group ref={tail} position={[0, 0, 0.32]}>
         <mesh geometry={geometry.tail}>
-          <meshStandardMaterial vertexColors roughness={0.4} side={DoubleSide} />
+          <meshStandardMaterial
+            vertexColors
+            roughness={0.4}
+            side={DoubleSide}
+          />
         </mesh>
       </group>
     </group>

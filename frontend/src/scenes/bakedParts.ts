@@ -63,8 +63,7 @@ export function bake(parts: Part[]) {
   return merged
 }
 
-export const once = <T,>(make: () => T) => {
+export const once = <T>(make: () => T) => {
   let value: T | undefined
   return () => (value ??= make())
 }
-

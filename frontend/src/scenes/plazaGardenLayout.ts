@@ -53,9 +53,7 @@ export const HOKORA: Hokora[] = [
     x: -41,
     z: 22,
     yaw: Math.PI / 2 + 0.25,
-    pines: [
-      [-45.4, 15.4, 1.15],
-    ],
+    pines: [[-45.4, 15.4, 1.15]],
   },
 ]
 

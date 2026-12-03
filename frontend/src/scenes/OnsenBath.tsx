@@ -187,13 +187,9 @@ export function Pool({
     })
     extruded.rotateX(-Math.PI / 2)
     projectSurfaceUvs(extruded)
-    const water = new ShapeGeometry(
-      new Shape(outline(a + 0.05, b + 0.05)),
-    )
+    const water = new ShapeGeometry(new Shape(outline(a + 0.05, b + 0.05)))
     water.rotateX(-Math.PI / 2)
-    const floor = new ShapeGeometry(
-      new Shape(outline(a + 0.05, b + 0.05)),
-    )
+    const floor = new ShapeGeometry(new Shape(outline(a + 0.05, b + 0.05)))
     floor.rotateX(-Math.PI / 2)
     const rand = random(31)
     const rim = outline(a + BATH.curb + 0.15, b + BATH.curb + 0.15, 34)
@@ -264,22 +260,25 @@ export function Pool({
             ]
           : [],
       ),
-      curbMatrices: outline(a + BATH.curb * 0.5, b + BATH.curb * 0.5, 44).flatMap(
-        (point, index) =>
-          ((index * 53) % 100) / 100 < snow * 0.4 &&
-          !(point.x < 0 && Math.abs(-point.y - entry.z) < entry.halfWidth + 1.4)
-            ? [
-                make(
-                  point.x,
-                  CURB_HEIGHT + 0.01,
-                  -point.y,
-                  index * 1.7,
-                  0.55 + ((index * 29) % 10) / 14,
-                  0.05,
-                  0.28 + ((index * 17) % 10) / 40,
-                ),
-              ]
-            : [],
+      curbMatrices: outline(
+        a + BATH.curb * 0.5,
+        b + BATH.curb * 0.5,
+        44,
+      ).flatMap((point, index) =>
+        ((index * 53) % 100) / 100 < snow * 0.4 &&
+        !(point.x < 0 && Math.abs(-point.y - entry.z) < entry.halfWidth + 1.4)
+          ? [
+              make(
+                point.x,
+                CURB_HEIGHT + 0.01,
+                -point.y,
+                index * 1.7,
+                0.55 + ((index * 29) % 10) / 14,
+                0.05,
+                0.28 + ((index * 17) % 10) / 40,
+              ),
+            ]
+          : [],
       ),
     }
   }, [rocks, snow, a, b, entry])

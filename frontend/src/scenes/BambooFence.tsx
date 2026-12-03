@@ -238,7 +238,12 @@ function BambooRows({ spots }: { spots: [number, number][] }) {
     const variants = [bambooClump(1), bambooClump(2), bambooClump(3)]
     const buckets: number[][][] = [[], [], []]
     spots.forEach(([x, z], index) => {
-      buckets[index % 3].push([x, z, index, riverbedHeight(x, z, elevation(x, z))])
+      buckets[index % 3].push([
+        x,
+        z,
+        index,
+        riverbedHeight(x, z, elevation(x, z)),
+      ])
     })
     return variants.map((geometry, variant) => ({
       geometry,

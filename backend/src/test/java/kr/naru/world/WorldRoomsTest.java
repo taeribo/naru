@@ -246,7 +246,8 @@ class WorldRoomsTest {
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
         world.move("visitor", 83, -21);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
-        world.move("visitor", 67, -2);
+        // The south end of the yard stops short of the terrace rail (z 22).
+        world.move("visitor", 67, 23);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
         world.move("visitor", 93, -14);
         assertThat(world.tick(now + tick * 100L)).isEmpty();
