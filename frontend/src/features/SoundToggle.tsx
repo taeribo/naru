@@ -45,7 +45,7 @@ export function SoundToggle() {
     <button
       type="button"
       className={on ? 'corner-button' : 'corner-button corner-button--off'}
-      aria-label={on ? '자연 소리 끄기' : '자연 소리 켜기'}
+      aria-label={on ? '소리 끄기' : '소리 켜기'}
       aria-pressed={on}
       onClick={() => setOn(!on)}
     >
