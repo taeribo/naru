@@ -176,7 +176,11 @@ export function Pagoda() {
   const rings = useMemo(() => new TorusGeometry(0.42, 0.06, 6, 14), [])
 
   return (
-    <group position={[PAGODA.x, GROUND_Y, PAGODA.z]} scale={PAGODA.scale}>
+    <group
+      position={[PAGODA.x, GROUND_Y, PAGODA.z]}
+      rotation-y={PAGODA.yaw}
+      scale={PAGODA.scale}
+    >
       <mesh
         geometry={platform}
         position-y={(PLATFORM.height - FOUNDATION_DEPTH) / 2}

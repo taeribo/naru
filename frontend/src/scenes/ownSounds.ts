@@ -1,9 +1,19 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
+import { MathUtils } from 'three'
 import type { Group } from 'three'
 import { playFootstep, setLoop, stopLoop } from '../features/sfx'
 import { footSurface } from './footSurface'
+import { distanceToOutline, isNearWater } from './riverLayout'
+
+const WATER_RANGE = 1
+const WATER_CHECK_INTERVAL = 0.12
+function streamVolume(x: number, y: number, z: number) {
+  if (y >= 1.5 || !isNearWater(x, z, WATER_RANGE)) return 0
+  const distance = distanceToOutline(x, z)
+  return (1 - MathUtils.smoothstep(distance, 0.15, WATER_RANGE)) * 0.65
+}
 
 /** VisitorModel의 걷기 위상 속도(phase += delta * 9 * 걷기 세기)와 같다. 위상 π마다 한 걸음. */
 const STEP_RATE = 9
@@ -30,15 +40,24 @@ export function useOwnSounds(
   const stepPhase = useRef(0)
   const last = useRef<{ x: number; y: number; z: number } | null>(null)
   const stairTime = useRef(0)
+  const waterTime = useRef(0)
 
   useEffect(() => {
     if (!own) return
-    return () => stopLoop('slide')
+    return () => {
+      stopLoop('slide')
+      stopLoop('water')
+    }
   }, [own])
 
   useFrame((_state, delta) => {
     if (!own || !group.current || delta <= 0) return
     const { x, y, z } = group.current.position
+    waterTime.current -= delta
+    if (waterTime.current <= 0) {
+      setLoop('water', streamVolume(x, y, z))
+      waterTime.current = WATER_CHECK_INTERVAL
+    }
 
     const previous = last.current
     const speed = previous

@@ -10,6 +10,8 @@ import {
   BASE_TOP,
   CASTLE_FLOOR_Y,
   CASTLE_UPPER_Y,
+  EXIT_PASSAGE,
+  GARDEN,
   INNER_STAIR,
   OUTER_STAIRS,
 } from './castleLayout'
@@ -212,6 +214,8 @@ const CLICK_LEVELS: { rect: Rect; y: number; upper?: boolean }[] = [
     rect: [BASE_TOP.x0, BASE_TOP.x1, BASE_TOP.z0, BASE_TOP.z1],
     y: CASTLE_FLOOR_Y + 0.015,
   },
+  { rect: EXIT_PASSAGE, y: CASTLE_FLOOR_Y + 0.015 },
+  { rect: GARDEN, y: CASTLE_FLOOR_Y + 0.015 },
   ...AREAS_2F.map((rect) => ({ rect, y: CASTLE_UPPER_Y + 0.025, upper: true })),
 ]
 
