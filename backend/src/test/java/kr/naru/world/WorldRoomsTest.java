@@ -170,7 +170,8 @@ class WorldRoomsTest {
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
         world.move("visitor", -55, -29);
         assertThat(world.tick(now + tick++ * 100L)).isEmpty();
-        world.move("visitor", -48, -100);
+        // Beyond the rear garden is the forest again.
+        world.move("visitor", -48, -112);
         assertThat(world.tick(now + tick * 100L)).isEmpty();
     }
 
@@ -219,6 +220,48 @@ class WorldRoomsTest {
 
         // The balcony ends at its rail.
         world.move("visitor", -50, -53);
+        assertThat(world.tick(now + tick * 100L)).isEmpty();
+    }
+
+    @Test
+    void leavesTheHallByTheNorthDoorIntoTheRearGardenButNotIntoItsPondOrStage() {
+        world.join("visitor", null);
+        long now = System.currentTimeMillis();
+        var visitor = joined(world.tick(now), "visitor");
+        long tick = 1;
+        WorldRooms.Player last = null;
+
+        double[][] route = {
+            {-48, -24}, {-48, -39}, {-48, -46}, {-48, -52}, {-48, -56.5},
+            {-43, -60}, {-43, -70}, {-43, -80}, {-43, -95},
+        };
+        for (double[] stop : route) {
+            world.move("visitor", stop[0], stop[1]);
+            for (int step = 0; step < 600; step++, tick++) {
+                var update = world.tick(now + tick * 100L);
+                if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
+            }
+            assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), stop[0], stop[1], 0));
+        }
+
+        // The tea house is entered through its south door; its walls and the tea table are not walkable.
+        for (double[] stop : new double[][] {{-34.6, -94.5}, {-34.6, -97.5}, {-37.5, -98.8}}) {
+            world.move("visitor", stop[0], stop[1]);
+            for (int step = 0; step < 600; step++, tick++) {
+                var update = world.tick(now + tick * 100L);
+                if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
+            }
+            assertThat(last).isEqualTo(new WorldRooms.Player(visitor.id(), stop[0], stop[1], 0));
+        }
+        world.move("visitor", -29.2, -98);
+        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+        world.move("visitor", -34.6, -100.4);
+        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+
+        // The pond and the Noh stage are not walkable.
+        world.move("visitor", -58, -92);
+        assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+        world.move("visitor", -50, -72);
         assertThat(world.tick(now + tick * 100L)).isEmpty();
     }
 

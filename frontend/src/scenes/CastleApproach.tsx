@@ -68,7 +68,7 @@ function parapet() {
   run(sx1 + 0.3, ax1 - inset, apronFrontZ, true)
   run(TOP_Z1, az1 - inset, ax0 + inset + thick / 2, false)
   run(TOP_Z1, az1 - inset, ax1 - inset - thick / 2, false)
-  run(TOP_X0 + inset, TOP_X1 - inset, TOP_Z0 + inset + thick / 2, true)
+  // 북쪽 가장자리는 난간이 없다: 성 뒤편 정원(RearGarden)으로 이어진다.
   run(TOP_Z0 + inset, TOP_Z1 - inset, TOP_X0 + inset + thick / 2, false)
   run(TOP_Z0 + inset, TOP_Z1 - inset, TOP_X1 - inset - thick / 2, false)
   return {

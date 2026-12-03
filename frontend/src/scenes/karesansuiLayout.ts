@@ -1,5 +1,5 @@
 /**
- * 가레산스이(마른 정원) 배치(순수 데이터). 성 참배 계단을 올라선 기단 앞마당(바닥 높이 CASTLE_FLOOR_Y)의 서쪽(문 왼쪽)에 놓인다.
+ * 가레산스이(마른 정원) 배치(순수 데이터). 성 뒤뜰 정원(바닥 높이 CASTLE_FLOOR_Y)의 서쪽, 북문 툇마루 왼쪽에 놓인다(castleLayout.ts의 GARDEN_KARESANSUI와 같은 자리).
  * 북쪽은 토벽, 남쪽은 낮은 엔가와(마루)로, 모래는 걷지 않고 바라보는 정원이다.
  * 장면 요소라 길찾기(navigation.ts)가 전체 영역을 막힌 칸으로 본다.
  */
@@ -35,10 +35,10 @@ export const ROCK_CLUSTERS: RockCluster[] = [
 
 /**
  * 정원은 위 수치(회전하지 않은 틀)로 짠 뒤, 틀 중심(LOCAL_CENTER)을 월드의 PLACEMENT 자리로 옮기고 yaw만큼 돌린다.
- * yaw +90°: 마루(틀의 +z)가 동쪽을 향해, 계단을 올라선 방문자가 정면으로 본다.
+ * yaw +90°: 마루(틀의 +z)가 동쪽을 향해, 정원 길을 걷는 방문자가 정면으로 본다.
  */
 export const LOCAL_CENTER = [-59.6, -48.8] as const
-export const PLACEMENT = { x: -60.2, z: -48.8, yaw: Math.PI / 2 } as const
+export const PLACEMENT = { x: -60.4, z: -82.5, yaw: Math.PI / 2 } as const
 
 export function insideKaresansui(x: number, z: number) {
   const dx = x - PLACEMENT.x

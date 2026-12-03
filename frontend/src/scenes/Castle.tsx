@@ -17,14 +17,17 @@ import {
   DOOR_AREA,
   DOOR_HEIGHT,
   DOOR_WIDTH,
+  EXIT_DOOR,
   INNER_1F,
   INNER_2F,
   INNER_STAIR,
+  NOH,
   WALL_1F,
   WALL_2F,
 } from './castleLayout'
 import type { TierBox } from './castleLayout'
 import { castleView } from './castleView'
+import { setNohProximity } from '../features/nohMusic'
 import { roofGeometry } from './shapes'
 import { roofSnow, snowProgramKey } from './snow'
 import { useSurface } from './surfaces'
@@ -94,7 +97,34 @@ function groundWalls() {
   const doorRight = TX + DOOR_WIDTH / 2
   const front = box.z1 - WALL_1F
   const parts: BufferGeometry[] = [
-    wallBlock(box, box.x0, box.z0, box.x1, box.z0 + WALL_1F, box.y0, box.y1),
+    // 북쪽 벽: 정원으로 나가는 큰 출구(EXIT_DOOR)가 뚫려 있다.
+    wallBlock(
+      box,
+      box.x0,
+      box.z0,
+      EXIT_DOOR.x0,
+      box.z0 + WALL_1F,
+      box.y0,
+      box.y1,
+    ),
+    wallBlock(
+      box,
+      EXIT_DOOR.x1,
+      box.z0,
+      box.x1,
+      box.z0 + WALL_1F,
+      box.y0,
+      box.y1,
+    ),
+    wallBlock(
+      box,
+      EXIT_DOOR.x0,
+      box.z0,
+      EXIT_DOOR.x1,
+      box.z0 + WALL_1F,
+      box.y0 + EXIT_DOOR.height,
+      box.y1,
+    ),
     wallBlock(box, box.x0, front, doorLeft, box.z1, box.y0, box.y1),
     wallBlock(box, doorRight, front, box.x1, box.z1, box.y0, box.y1),
     wallBlock(
@@ -178,6 +208,12 @@ function upperCorners() {
     post(box.x0 + s / 2, box.z1 - s / 2),
   ])
 }
+
+/** 노 무대 중심(성 중심 기준). 악사 소리의 거리 계산에 쓴다. */
+const NOH_CENTER = [
+  (NOH.stage[0] + NOH.stage[1]) / 2,
+  (NOH.stage[2] + NOH.stage[3]) / 2,
+] as const
 
 function viewModeOf(visitor: WorldPlayer | undefined): 0 | 1 | 2 | 3 {
   if (!visitor) return 0
@@ -285,6 +321,15 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
   useFrame(() => {
     const mode = viewModeOf(visitorRef.current)
     castleView.mode = mode
+    const heard = visitorRef.current
+    setNohProximity(
+      mode === 1 && heard
+        ? Math.hypot(
+            heard.x - (CASTLE_TOWER[0] + NOH_CENTER[0]),
+            heard.z - (CASTLE_TOWER[1] + NOH_CENTER[1]),
+          )
+        : null,
+    )
     // 멀리서는 열린 현관 틈으로만 보이는 1층 실내를 그리지 않는다.
     const v = visitorRef.current
     const onStair = v !== undefined && inRect(v.x, v.z, INNER_STAIR)
