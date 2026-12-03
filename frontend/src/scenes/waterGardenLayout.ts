@@ -254,6 +254,19 @@ export function gardenHeight(x: number, z: number, baseY: number) {
   return undefined
 }
 
+/**
+ * 정원 안에서 돌을 밟는 자리(다리, 징검다리 돌, 종각 기단과 계단)인지.
+ * 나머지 물가 땅과 섬 마당은 눈이다. 발소리를 고를 때 쓴다.
+ */
+export function gardenStone(x: number, z: number) {
+  return (
+    inside(x, z, BRIDGE_AREA) ||
+    inside(x, z, PODIUM) ||
+    inside(x, z, BELL_STAIR) ||
+    (inside(x, z, STEPPING_AREA) && z < STEPPING.shoreZ)
+  )
+}
+
 /** 물에 비치는 불빛(x, z, 세기). 석등 옆 물 위에 흔들리는 금빛이 번진다. */
 export const WATER_GLOWS: [number, number, number][] = [
   [2.6, -44.6, 0.6],

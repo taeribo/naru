@@ -22,13 +22,15 @@ import {
   EXIT_DOOR,
   GARDEN,
   GARDEN_BRIDGE,
+  WEST_PATH,
+  EAST_PATH,
   GARDEN_ENGAWA,
   GARDEN_ISLAND,
   GARDEN_KARESANSUI,
   GARDEN_POND,
   GARDEN_TEAHOUSE,
   GARDEN_Z0,
-  TEAHOUSE_DOOR,
+  DOOR_X,
 } from './castleLayout'
 import { GardenPines } from './GardenPines'
 import type { PinePlacement } from './GardenPines'
@@ -384,22 +386,6 @@ function Bridge() {
 }
 
 /* ------------------------------ 징검돌 ------------------------------ */
-
-/** 징검돌 길: 에가와 앞에서 다실 문 앞까지, 그리고 서쪽 가레산스이 앞까지. */
-const DOOR_X = (TEAHOUSE_DOOR.x0 + TEAHOUSE_DOOR.x1) / 2
-const EAST_PATH: [number, number][] = [
-  [TX + 5.2, -80.4],
-  [TX + 8.3, -84],
-  [TX + 10.6, -88.2],
-  [TX + 12.2, -91.8],
-  [DOOR_X, -94.9],
-]
-const WEST_PATH: [number, number][] = [
-  [TX + 2.2, -80.2],
-  [TX - 2, -80.6],
-  [TX - 6, -80.2],
-  [TX - 7.5, -80.8],
-]
 
 /**
  * 납작한 자연석 징검돌: 가장자리가 둥글고 불규칙한 돌판 하나하나를 합친 한 덩어리 메시.

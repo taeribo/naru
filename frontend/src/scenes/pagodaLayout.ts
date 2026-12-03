@@ -1,11 +1,11 @@
 import { CHERRY_POSITION } from './terrain'
 
 /**
- * 오층탑 배치(순수 데이터). 온천 왼쪽의 개울 건너 북쪽 둑에 둔다.
+ * 삼층탑 배치(순수 데이터). 광장 서쪽 담 바깥, 연못 서편 대나무 줄 뒤에 둔다(후지산 시야 밖).
  * half는 기단 반 폭(월드 m)으로, 길찾기가 이 둘레를 막는다.
  */
-const x = 27
-const z = -63
+const x = -65
+const z = 41
 const scale = 1.6
 export const PAGODA = {
   x,

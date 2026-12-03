@@ -18,7 +18,7 @@ const COURT_SEATS: Seat[] = COURT_BENCHES.map(({ x, z, yaw }) => ({
   x,
   z,
   y: 0.05 + 0.55 * COURT_BENCH_SCALE[1],
-  yaw: yaw + Math.PI,
+  yaw,
 }))
 
 export const PLAZA_SEATS = [...BENCHES, ...COURT_SEATS]

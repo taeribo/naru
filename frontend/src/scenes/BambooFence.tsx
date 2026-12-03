@@ -144,7 +144,7 @@ function bambooClump(seed: number) {
   return bake(parts)
 }
 
-/** 담장이 서는 자리(월드 좌표 x, z). 연못 뒤(남)쪽 두 줄과 서쪽 담 바깥 두 줄. */
+/** 담장이 서는 자리(월드 좌표 x, z). 연못 뒤(남)쪽 두 줄. */
 function fencePositions() {
   const spots: [number, number][] = []
   const south = POND_CENTER[1] + POND_HALF.z + 2.7
@@ -153,9 +153,6 @@ function fencePositions() {
   rows.forEach((row) => {
     for (let x = west + 4; x <= BAMBOO_EAST; x += 1.95) {
       spots.push([x + (row ? 0.65 : 0), south + row * 1.2 + ((x * 7) % 0.4)])
-    }
-    for (let z = POND_CENTER[1]; z <= 46.5; z += 2.25) {
-      spots.push([-55.2 - row * 1.5, z + (row ? 0.7 : 0)])
     }
   })
   return spots
