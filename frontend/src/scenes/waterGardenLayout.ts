@@ -164,21 +164,32 @@ export const STEPPING = {
 }
 export const STEPPING_TOP = 0.13
 
-// ── 정자: 섬 위, 남쪽 계단으로 오르는 석재 기단 ──
-export const PAVILION = { x: 4.5, z: -62.2, halfSize: 3.4, podium: 0.42 }
-export const PAVILION_STEPS = { halfWidth: 1.15, depth: 1.2, count: 3 }
+// ── 종각: 다리 건너 섬 위, 남쪽 계단에서 오른다 ──
+export const ISLAND_BELL = {
+  x: 4.5,
+  z: -62.2,
+  halfWidth: 4.85,
+  halfDepth: 3.6,
+  podium: 0.42,
+}
+export const ISLAND_BELL_STEPS = { halfWidth: 1.8, depth: 1.2, count: 2 }
 const PODIUM: Rect = [
-  PAVILION.x - PAVILION.halfSize,
-  PAVILION.x + PAVILION.halfSize,
-  PAVILION.z - PAVILION.halfSize,
-  PAVILION.z + PAVILION.halfSize,
+  ISLAND_BELL.x - ISLAND_BELL.halfWidth,
+  ISLAND_BELL.x + ISLAND_BELL.halfWidth,
+  ISLAND_BELL.z - ISLAND_BELL.halfDepth,
+  ISLAND_BELL.z + ISLAND_BELL.halfDepth,
 ]
-const PAVILION_STAIR: Rect = [
-  PAVILION.x - PAVILION_STEPS.halfWidth,
-  PAVILION.x + PAVILION_STEPS.halfWidth,
+const BELL_STAIR: Rect = [
+  ISLAND_BELL.x - ISLAND_BELL_STEPS.halfWidth,
+  ISLAND_BELL.x + ISLAND_BELL_STEPS.halfWidth,
   PODIUM[3],
-  PODIUM[3] + PAVILION_STEPS.depth,
+  PODIUM[3] + ISLAND_BELL_STEPS.depth,
 ]
+
+export const ISLAND_BELL_APPROACH = {
+  x: ISLAND_BELL.x,
+  z: BELL_STAIR[3] + 0.25,
+}
 
 const BRIDGE_AREA: Rect = [
   BRIDGE.x - BRIDGE.halfWidth,
@@ -193,8 +204,8 @@ const STEPPING_AREA: Rect = [
   -57.2,
   PLAZA_NORTH_Z,
 ]
-const ISLAND_YARD: Rect = [-6.5, 9.5, -66.5, -57]
-const ISLAND_NECK: Rect = [-3, 5, -57.2, -53.8]
+export const ISLAND_YARD: Rect = [-6.5, 9.5, -66.5, -57]
+export const ISLAND_NECK: Rect = [-3, 5, -57.2, -53.8]
 
 /** 서버(WorldRooms.java)의 AREAS와 같아야 한다. */
 export const WATER_GARDEN_AREAS: Rect[] = [
@@ -216,15 +227,15 @@ function inside(x: number, z: number, [x0, x1, z0, z1]: Rect) {
 export function gardenHeight(x: number, z: number, baseY: number) {
   if (z > PLAZA_NORTH_Z || z < ISLAND.z - ISLAND.radiusZ - 2) return undefined
   if (inside(x, z, BRIDGE_AREA)) return bridgeHeight(z)
-  if (inside(x, z, PAVILION_STAIR)) {
-    const { depth, count } = PAVILION_STEPS
+  if (inside(x, z, BELL_STAIR)) {
+    const { depth, count } = ISLAND_BELL_STEPS
     const index = Math.min(
       count - 1,
-      Math.floor(((PAVILION_STAIR[3] - z) / depth) * count),
+      Math.floor(((BELL_STAIR[3] - z) / depth) * count),
     )
-    return ISLAND_TOP + (PAVILION.podium / count) * (index + 1)
+    return ISLAND_TOP + (ISLAND_BELL.podium / count) * (index + 1)
   }
-  if (inside(x, z, PODIUM)) return ISLAND_TOP + PAVILION.podium
+  if (inside(x, z, PODIUM)) return ISLAND_TOP + ISLAND_BELL.podium
   if (inside(x, z, ISLAND_YARD) || inside(x, z, ISLAND_NECK)) return ISLAND_TOP
   if (inside(x, z, STEPPING_AREA)) {
     if (z >= STEPPING.shoreZ) return baseY + shoreBerm(x, z)
@@ -233,13 +244,6 @@ export function gardenHeight(x: number, z: number, baseY: number) {
   if (inside(x, z, SHORE_PATH)) return baseY + shoreBerm(x, z)
   return undefined
 }
-
-/** 석등 자리(x, z): 다리 남쪽 입구, 섬 쪽 다리 끝, 징검다리가 닿는 물가. */
-export const STONE_LANTERNS: Point[] = [
-  [3, -39.5],
-  [-2.8, -55.3],
-  [11.4, -40.5],
-]
 
 /** 물에 비치는 불빛(x, z, 세기). 석등 옆 물 위에 흔들리는 금빛이 번진다. */
 export const WATER_GLOWS: [number, number, number][] = [

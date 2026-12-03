@@ -25,11 +25,7 @@ const TIE_Y = 3.02
 const SPACING = 1.15
 const SEGMENTS = 14
 
-const SPANS: Span[] = [
-  { from: [-6.4, 34.4], to: [6.6, 33.8], sag: 0.8 },
-  { from: [-5.55, 29.35], to: [5.45, 28.8], sag: 0.7 },
-  { from: [-11.2, 17.2], to: [12.4, 16.1], sag: 1.25 },
-]
+const SPANS: Span[] = [{ from: [-11.2, 17.2], to: [12.4, 16.1], sag: 1.25 }]
 
 const LANTERN_SCALE = new Vector3(0.27, 0.33, 0.27)
 const CAP_SCALE = new Vector3(1, 1, 1)

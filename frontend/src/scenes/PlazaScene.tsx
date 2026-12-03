@@ -22,7 +22,6 @@ import { Avenue } from './Avenue'
 import { Karesansui } from './Karesansui'
 import { LaneStreet } from './LaneStreet'
 import { Pagoda } from './Pagoda'
-import { SandoGuardians } from './Komainu'
 import { ChochinStrings } from './ChochinStrings'
 import { OnsenCompound } from './OnsenCompound'
 import { FlowerBed, Ground } from './Landmarks'
@@ -30,6 +29,7 @@ import { Fuji } from './Fuji'
 import { GardenTerrain } from './GardenTerrain'
 import { Hills } from './Hills'
 import { Japan } from './Japan'
+import { PlazaBenches } from './PlazaBenches'
 import { PlazaVisitors } from './PlazaVisitors'
 import { Sky } from './Sky'
 import { FestivalRim } from './FestivalRim'
@@ -436,7 +436,6 @@ const StaticPlaza = memo(function StaticPlaza() {
       <LaneStreet />
       <Pagoda />
       <ChochinStrings />
-      <SandoGuardians />
       <Karesansui />
       <Ground />
       <Avenue />
@@ -564,6 +563,12 @@ export function PlazaScene({
         />
         <Zones onSelect={onOpenZone} visitor={visitor} />
         <Castle visitor={visitor} />
+        <PlazaBenches
+          visitor={visitor}
+          snack={snack}
+          onSnack={setSnack}
+          onMove={world.arrive ?? world.move}
+        />
         <PlazaVisitors
           players={world.players}
           ownId={world.id}

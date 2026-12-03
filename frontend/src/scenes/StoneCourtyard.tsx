@@ -11,7 +11,13 @@ import {
 import type { MeshStandardMaterial } from 'three'
 import { useSurface } from './surfaces'
 import { useMemo } from 'react'
-import { BRANCH_PATHS, MAIN_PATH, MAIN_PATH_WIDTH } from './plazaGardenLayout'
+import {
+  BRANCH_PATHS,
+  LOOP_INWARD_EXTENSION,
+  LOOP_PATH,
+  MAIN_PATH_WIDTH,
+  YOKOCHO_WIDTH,
+} from './plazaGardenLayout'
 import type { Point } from './plazaGardenLayout'
 import { CHERRY_POSITION, COURTYARD, WORLD_BOUNDS, ZONES } from './terrain'
 
@@ -50,13 +56,18 @@ const shadePaving: MeshStandardMaterial['onBeforeCompile'] = (shader) => {
 const { maxZ } = WORLD_BOUNDS
 const { width, depth, centerX, centerZ } = COURTYARD
 // 온천은 광장 밖 담장 구역에 있어 광장 길과 마당 석판에서 제외한다.
-const PLAZA_ZONES = [ZONES.fortune, ZONES.wish, ZONES.bell]
+const PLAZA_ZONES = [ZONES.fortune, ZONES.wish]
 
 /** 중심선을 따라 폭이 일정한 석판 띠. 위쪽(+y)을 향하고, 무늬는 월드 좌표로 이어진다. */
-function ribbonGeometry(points: Point[], ribbonWidth: number) {
+function ribbonGeometry(
+  points: Point[],
+  ribbonWidth: number,
+  closed = false,
+  inwardExtension = 0,
+) {
   const curve = new CatmullRomCurve3(
     points.map(([x, z]) => new Vector3(x, 0, z)),
-    false,
+    closed,
     'centripetal',
   )
   const count = Math.max(16, Math.round(curve.getLength() / 0.8))
@@ -67,9 +78,12 @@ function ribbonGeometry(points: Point[], ribbonWidth: number) {
   samples.forEach((point, index) => {
     const tangent = curve.getTangentAt(index / count)
     const normal = new Vector3(-tangent.z, 0, tangent.x).normalize()
-    for (const side of [1, -1]) {
-      const x = point.x + normal.x * side * (ribbonWidth / 2)
-      const z = point.z + normal.z * side * (ribbonWidth / 2)
+    for (const offset of [
+      ribbonWidth / 2,
+      -ribbonWidth / 2 - inwardExtension,
+    ]) {
+      const x = point.x + normal.x * offset
+      const z = point.z + normal.z * offset
       positions.push(x, 0, z)
       uvs.push(x / 3.4, z / 3.4)
     }
@@ -92,9 +106,23 @@ function ribbonGeometry(points: Point[], ribbonWidth: number) {
   return geometry
 }
 
-const mainRibbon: Point[] = [[0, maxZ], ...MAIN_PATH]
-const RIBBONS = [
+const mainRibbon: Point[] = [
+  [0, maxZ],
+  [0, 24],
+]
+const RIBBONS: {
+  points: Point[]
+  width: number
+  closed?: boolean
+  inwardExtension?: number
+}[] = [
   { points: mainRibbon, width: MAIN_PATH_WIDTH },
+  {
+    points: LOOP_PATH,
+    width: YOKOCHO_WIDTH,
+    closed: true,
+    inwardExtension: LOOP_INWARD_EXTENSION,
+  },
   ...BRANCH_PATHS,
 ]
 
@@ -116,10 +144,17 @@ export function Plaza() {
   }, [])
   const ribbons = useMemo(
     () =>
-      RIBBONS.map(({ points, width: ribbonWidth }) => ({
-        edge: ribbonGeometry(points, ribbonWidth + 0.9),
-        body: ribbonGeometry(points, ribbonWidth),
-      })),
+      RIBBONS.map(
+        ({ points, width: ribbonWidth, closed, inwardExtension }) => ({
+          edge: ribbonGeometry(
+            points,
+            ribbonWidth + 0.9,
+            closed,
+            inwardExtension,
+          ),
+          body: ribbonGeometry(points, ribbonWidth, closed, inwardExtension),
+        }),
+      ),
     [],
   )
   // 벚나무 마당: 안쪽 마당(반경 8.3) 둘레에 연한 화강암 포장 띠와 가는 흰 줄, 바깥 짙은 돌 테두리를 둘러
@@ -197,9 +232,9 @@ export function Plaza() {
               {...stone}
               normalScale={relief}
               roughness={0.89}
-              color="#f6e8d0"
+              color={index === 0 ? '#f6e8d0' : '#d4c6af'}
               polygonOffset
-              polygonOffsetUnits={-3}
+              polygonOffsetUnits={index === 0 ? -5 : -3}
             />
           </mesh>
         </group>

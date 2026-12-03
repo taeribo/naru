@@ -97,12 +97,6 @@ function Separators() {
             {type === 'lantern' && (
               <>
                 <Architecture
-                  model="stone-lantern"
-                  position={[x, 0, z]}
-                  scale={1.05}
-                  yaw={yaw}
-                />
-                <Architecture
                   model="mossy-boulders"
                   position={[x - inward[1] * 1.6, 0, z + inward[0] * 1.6]}
                   scale={0.55}

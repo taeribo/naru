@@ -5,7 +5,8 @@ import { playBell } from '../features/bellSound'
 import type { WorldPlayer } from '../services/world'
 import type { Seat, Snack } from './OnsenTamago'
 import { ZONES } from './terrain'
-import { BELL_SCALE, BELL_YAW, PODIUM_TOP } from './hallLayout'
+import { BELL_SCALE, BELL_YAW } from './hallLayout'
+import { ISLAND_BELL, ISLAND_TOP } from './waterGardenLayout'
 import { RING_HIT, RING_SECONDS } from './VisitorModel'
 
 /**
@@ -21,9 +22,9 @@ export const bellParts: { striker: Object3D | null; bell: Object3D | null } = {
 const HALL_YAW = BELL_YAW
 const HALL_SCALE = BELL_SCALE
 /** 당김 줄 뒤에 서는 자리(종각 안쪽 좌표의 z). 줄은 z 2.45에 늘어져 있다. */
-const STAND_LOCAL_Z = 2.7
-/** 종루 기단 윗면 높이(PODIUM_TOP × 구역 배율). 발이 묻히지 않게 이 위에 선다. */
-const PAD_TOP = PODIUM_TOP * HALL_SCALE
+const STAND_LOCAL_Z = 2.35
+/** 종루 기단 윗면 높이(섬 지면 + 기단 높이). 발이 묻히지 않게 이 위에 선다. */
+const PAD_TOP = ISLAND_TOP + ISLAND_BELL.podium
 
 const RING_SPOT: Seat = {
   x: ZONES.bell[0] + Math.sin(HALL_YAW) * STAND_LOCAL_Z * HALL_SCALE,

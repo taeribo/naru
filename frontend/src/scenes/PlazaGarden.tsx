@@ -23,17 +23,13 @@ import { createShrubGeometry } from './shrubGeometry'
 import { pineSnow, propSnow, snowProgramKey } from './snow'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import {
-  BRANCH_PATHS,
   COURT_BENCHES,
+  COURT_BENCH_SCALE,
   COURT_LANTERNS,
   DEMIZUYA,
   HOKORA,
-  MAIN_PATH,
-  MAIN_PATH_WIDTH,
   POND_CENTER,
   POND_CONTROLS,
-  POND_LANTERN,
-  ROCK_GROUPS,
 } from './plazaGardenLayout'
 import type { PineSpot } from './plazaGardenLayout'
 
@@ -224,18 +220,6 @@ function HokoraSite({
   return (
     <group>
       <Architecture
-        model="stone-lantern"
-        position={at(2.3, -1.7)}
-        scale={0.8}
-        yaw={yaw}
-      />
-      <Architecture
-        model="stone-lantern"
-        position={at(2.3, 1.7)}
-        scale={0.8}
-        yaw={yaw}
-      />
-      <Architecture
         model="mossy-boulders"
         position={at(-1.6, 2.6)}
         scale={0.5}
@@ -285,15 +269,14 @@ function Undergrowth({ spots }: { spots: PineSpot[] }) {
   )
 }
 
-/** 벚나무 마당 둘레의 낮은 벤치: 돌 다리 두 개에 나무 판, 위에 눈. */
+/** 벚나무 마당 둘레의 낮은 벤치: 돌 다리 두 개에 나무 좌판. */
 function buildBench() {
   const wood = box(2.1, 0.1, 0.56, 0, 0.5, 0)
   const legs = mergeGeometries([
     box(0.22, 0.44, 0.5, -0.78, 0.22, 0),
     box(0.22, 0.44, 0.5, 0.78, 0.22, 0),
   ])
-  const snow = box(1.84, 0.05, 0.4, 0.05, 0.585, 0.02)
-  return { wood: projectSurfaceUvs(wood), legs: projectSurfaceUvs(legs), snow }
+  return { wood: projectSurfaceUvs(wood), legs: projectSurfaceUvs(legs) }
 }
 
 function CourtBenches() {
@@ -303,15 +286,17 @@ function CourtBenches() {
   return (
     <>
       {COURT_BENCHES.map(({ x, z, yaw }) => (
-        <group key={`${x}:${z}`} position={[x, 0.05, z]} rotation-y={yaw}>
+        <group
+          key={`${x}:${z}`}
+          position={[x, 0.05, z]}
+          rotation-y={yaw}
+          scale={[...COURT_BENCH_SCALE]}
+        >
           <mesh geometry={bench.legs} castShadow receiveShadow>
             <meshStandardMaterial {...stone} color="#b2a89d" roughness={1} />
           </mesh>
           <mesh geometry={bench.wood} castShadow receiveShadow>
             <meshStandardMaterial {...wood} color="#9c7b60" roughness={0.9} />
-          </mesh>
-          <mesh geometry={bench.snow} receiveShadow>
-            <meshStandardMaterial color="#eef2f6" roughness={0.97} />
           </mesh>
         </group>
       ))}
@@ -338,71 +323,6 @@ function createRandom(seed: number) {
 const STONE_TONES = ['#8c8884', '#7f7b78', '#99948e'].map(
   (tone) => new Color(tone),
 )
-
-/** 정원석 군: 길 안쪽 굽이마다 크기가 다른 돌 셋과 관목 하나. 윗면에 눈이 얹힌다. */
-function RockGroups() {
-  const shrubGeometry = useMemo(createShrubGeometry, [])
-  const { rocks, shrubs } = useMemo(() => {
-    const random = createRandom(23)
-    const stones: Plant[] = []
-    const plants: Plant[] = []
-    ROCK_GROUPS.forEach(([x, z], group) => {
-      ;[1, 0.68, 0.46].forEach((size, n) => {
-        const angle = group * 1.9 + n * 2.2
-        const distance = n === 0 ? 0 : 1.05 + n * 0.35
-        stones.push({
-          position: [
-            x + Math.cos(angle) * distance,
-            0.22,
-            z + Math.sin(angle) * distance,
-          ],
-          scale: [
-            size * (0.95 + random() * 0.3),
-            size * (0.62 + random() * 0.16),
-            size * (0.8 + random() * 0.25),
-          ],
-          yaw: random() * Math.PI,
-          color: STONE_TONES[(group + n) % STONE_TONES.length],
-        })
-      })
-      plants.push({
-        position: [x - 1.1, 0.3, z + 0.9],
-        scale: [0.85, 0.52, 0.7],
-        yaw: group * 2.1,
-        color: SHRUB_TONES[group % SHRUB_TONES.length],
-      })
-    })
-    return { rocks: stones, shrubs: plants }
-  }, [])
-  return (
-    <>
-      <instancedMesh
-        args={[undefined, undefined, rocks.length]}
-        ref={(mesh) => setup(mesh, rocks)}
-        castShadow
-      >
-        <icosahedronGeometry args={[1, 1]} />
-        <meshStandardMaterial
-          roughness={0.96}
-          onBeforeCompile={propSnow}
-          customProgramCacheKey={snowProgramKey}
-        />
-      </instancedMesh>
-      <instancedMesh
-        args={[shrubGeometry, undefined, shrubs.length]}
-        ref={(mesh) => setup(mesh, shrubs)}
-      >
-        <meshStandardMaterial
-          vertexColors
-          side={DoubleSide}
-          roughness={0.87}
-          onBeforeCompile={pineSnow}
-          customProgramCacheKey={snowProgramKey}
-        />
-      </instancedMesh>
-    </>
-  )
-}
 
 /**
  * 광장 동쪽의 얼어 가는 연못: 어두운 물 위로 살얼음이 덮이고, 둘레를 눈 얹은 돌이 두른다.
@@ -484,64 +404,11 @@ function PlazaPond() {
           customProgramCacheKey={snowProgramKey}
         />
       </instancedMesh>
-      <Architecture
-        model="stone-lantern"
-        position={[POND_LANTERN[0], 0, POND_LANTERN[1]]}
-        scale={0.95}
-      />
     </group>
   )
 }
 
 /** 길 가장자리에 불규칙하게 쌓인 눈더미. 아주 낮아(0.14m) 걷기에 방해되지 않는다. */
-function PathSnow() {
-  const drifts = useMemo(() => {
-    const random = createRandom(5)
-    const items: Plant[] = []
-    const lines = [
-      { points: MAIN_PATH, width: MAIN_PATH_WIDTH },
-      ...BRANCH_PATHS,
-    ]
-    for (const { points, width } of lines) {
-      const curve = new CatmullRomCurve3(
-        points.map(([x, z]) => new Vector3(x, 0, z)),
-        false,
-        'centripetal',
-      )
-      const count = Math.round(curve.getLength() / 1.7)
-      for (let index = 0; index <= count; index += 1) {
-        const at = curve.getPointAt(index / count)
-        const tangent = curve.getTangentAt(index / count)
-        for (const side of [1, -1]) {
-          if (random() < 0.28) continue
-          const offset = width / 2 + 0.15 + random() * 0.55
-          items.push({
-            position: [
-              at.x - tangent.z * side * offset,
-              0.05,
-              at.z + tangent.x * side * offset,
-            ],
-            scale: [0.55 + random() * 0.7, 0.14, 0.34 + random() * 0.36],
-            yaw: Math.atan2(tangent.x, tangent.z) + (random() - 0.5) * 0.6,
-            color: new Color('#f1f4f8'),
-          })
-        }
-      }
-    }
-    return items.filter(({ position: [, , z] }) => z < 0 || z > 25)
-  }, [])
-  return (
-    <instancedMesh
-      args={[undefined, undefined, drifts.length]}
-      ref={(mesh) => setup(mesh, drifts)}
-      receiveShadow
-    >
-      <sphereGeometry args={[1, 8, 6]} />
-      <meshStandardMaterial roughness={0.97} />
-    </instancedMesh>
-  )
-}
-
 /**
  * 광장 안쪽 회유 정원: 데미즈야, 호코라 두 곳,
  * 벚나무 마당의 벤치와 석등. 배치 값은 plazaGardenLayout.ts에 있다.
@@ -554,9 +421,7 @@ export function PlazaGarden() {
         <HokoraSite key={`${site.x}:${site.z}`} {...site} />
       ))}
       <CourtBenches />
-      <RockGroups />
       <PlazaPond />
-      <PathSnow />
       <PathLights />
     </group>
   )

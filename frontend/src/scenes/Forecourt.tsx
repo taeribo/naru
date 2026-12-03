@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { BoxGeometry } from 'three'
-import { Architecture } from './EntranceArchitecture'
 import { SnowCap } from './SnowCap'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import { FRONT_WALL_Z } from './terrain'
@@ -35,15 +34,6 @@ export function Forecourt() {
           <meshStandardMaterial {...stone} color="#8f8a93" roughness={1} />
           <SnowCap source={geometry} thickness={0.12} />
         </mesh>
-      ))}
-      {[-1, 1].map((side) => (
-        <Architecture
-          key={side}
-          model="stone-lantern"
-          position={[side * GATE_HALF, 0, FRONT_WALL_Z]}
-          scale={1.05}
-          yaw={side > 0 ? 0.4 : -0.4}
-        />
       ))}
     </group>
   )

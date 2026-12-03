@@ -1,4 +1,4 @@
-import { pineSnow, propSnow, snowProgramKey } from './snow'
+import { pineSnow, snowProgramKey } from './snow'
 import { useMemo } from 'react'
 import {
   BufferAttribute,
@@ -126,13 +126,10 @@ function terrainGeometry() {
 
 const GARDEN_TREE_GROUPS: [number, number, number][] = [
   [-15, 34, 0.76],
-  [15.8, 32, 0.71],
   [-16.5, 41, 0.67],
-  [17, 39, 0.82],
   // (-17, 19)의 군식은 서쪽 가로 골목이, (16.8, 19)의 군식은 동쪽 가로 골목(요코초)이 지나가 뺐다.
   // 체험 건물 뒤쪽 배경 군식: 지붕과 겹치지 않게 건물 뒤로 물렸다.
   [ZONES.wish[0] - 12, ZONES.wish[1] - 9, 0.86],
-  [ZONES.bell[0] + 9.5, ZONES.bell[1] + 3.5, 0.79],
 ]
 
 // Keep the new groves on the outer edges, clear of the courtyard and entrance.
@@ -234,7 +231,6 @@ type PlantInstance = {
 }
 
 const SHRUBS = ['#eef4d7', '#fff4d9', '#d8e8cb'].map((tone) => new Color(tone))
-const ROCK = new Color('#817e7c')
 const BEDS = ['#554e47', '#4f5b49', '#60584b'].map((tone) => new Color(tone))
 
 const pines = TREES.map(
@@ -256,19 +252,6 @@ const shrubs = UNDERGROWTH.map(
     scale: [scale * 0.94, scale * 0.56, scale * 0.76],
     yaw: index * 2.4,
     color: SHRUBS[index % SHRUBS.length],
-  }),
-)
-
-const rocks = GARDEN_TREE_GROUPS.flatMap(([x, z, scale], index) =>
-  [-1, 1].map((side): PlantInstance => {
-    const stoneX = x + side * 2.2
-    const stoneZ = z + 0.95
-    return {
-      position: [stoneX, elevation(stoneX, stoneZ) + 0.2, stoneZ],
-      scale: [scale * 0.82, scale * 0.46, scale * 0.7],
-      yaw: side * index * 2.4,
-      color: ROCK,
-    }
   }),
 )
 
@@ -342,17 +325,6 @@ export function GardenTerrain() {
           side={DoubleSide}
           roughness={0.87}
           onBeforeCompile={pineSnow}
-          customProgramCacheKey={snowProgramKey}
-        />
-      </instancedMesh>
-      <instancedMesh
-        args={[undefined, undefined, rocks.length]}
-        ref={(mesh) => setup(mesh, rocks)}
-      >
-        <icosahedronGeometry args={[1, 1]} />
-        <meshStandardMaterial
-          roughness={0.96}
-          onBeforeCompile={propSnow}
           customProgramCacheKey={snowProgramKey}
         />
       </instancedMesh>

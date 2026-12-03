@@ -8,9 +8,10 @@ import {
 } from './castleLayout'
 import { insideKaresansui } from './karesansuiLayout'
 import { onsenOpen } from './onsenEntry'
+import { insideBench } from './benchLayout'
 import { insideLaneShop } from './laneLayout'
 import { insidePagoda } from './pagodaLayout'
-import { insidePond, insideSandoProp } from './plazaGardenLayout'
+import { insidePond } from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
 import {
   CASTLE_FLOORS,
@@ -174,13 +175,13 @@ export function loadWalkableMap() {
         const inCastleApproach =
           inRect(center.x, center.z, OUTER_STAIRS.rect) ||
           inRect(center.x, center.z, APRON)
-        // 코마이누·참배로 석등·마른 정원도 막는다(찍은 지도에 없는 장면 요소).
+        // 마른 정원도 막는다(찍은 지도에 없는 장면 요소).
         if (
           !isWalkable(center.x, center.z) ||
           (!inCastleApproach && (hit || cherry < CHERRY_BED_RADIUS)) ||
           insidePond(center.x, center.z) ||
-          insideSandoProp(center.x, center.z) ||
           insideLaneShop(center.x, center.z) ||
+          insideBench(center.x, center.z) ||
           insidePagoda(center.x, center.z) ||
           insideKaresansui(center.x, center.z)
         )

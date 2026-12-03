@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { DoubleSide } from 'three'
 import { ONSEN_HEIGHT, ZONES } from './terrain'
 import { getNoboriTexture } from './textures'
-import { BELL_YAW, FORTUNE_YAW, WISH_YAW } from './hallLayout'
+import { FORTUNE_YAW, WISH_YAW } from './hallLayout'
 
 export function Nobori({
   position,
@@ -54,7 +54,6 @@ function aside(
 const BANNERS: (readonly [number, number, number, number])[] = [
   aside(ZONES.fortune, FORTUNE_YAW, -8.4, 1.6),
   aside(ZONES.wish, WISH_YAW, -5.9, 3.4),
-  aside(ZONES.bell, BELL_YAW, 6.4, -0.6),
   [ZONES.rest[0] + 5.0, ZONES.rest[1] + 2.6, ONSEN_HEIGHT, -0.3],
 ]
 

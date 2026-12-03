@@ -16,7 +16,7 @@ import type { BufferGeometry } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { SnowCap } from './SnowCap'
 import { projectSurfaceUvs, useSurface } from './surfaces'
-import { STAIRS } from './terrain'
+import { ENTRY_STALL_WALL_SHIFT, STAIRS } from './terrain'
 
 import { NOREN_HEIGHT, NOREN_Y, STYLES, norenPanels } from './shopStyles'
 import type { ShopKind } from './shopStyles'
@@ -628,7 +628,7 @@ export function StreetStalls() {
       {STALLS.map(({ side, z, kind }, index) => (
         <group
           key={index}
-          position={[side * STALL_X, 0, z]}
+          position={[side * STALL_X, 0, z + ENTRY_STALL_WALL_SHIFT]}
           rotation-y={(-side * Math.PI) / 2}
         >
           <Shop kind={kind} glow={index % 3 === 0} />

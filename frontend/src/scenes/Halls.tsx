@@ -230,7 +230,7 @@ export function BellHall() {
     <group>
       {/* 범종을 거는 보: 종루 양옆 기둥 사이에 걸친다. */}
       <mesh position-y={3.35}>
-        <boxGeometry args={[4.75, 0.24, 0.32]} />
+        <boxGeometry args={[5.75, 0.33, 0.42]} />
         <meshStandardMaterial {...timber} color="#3a2419" roughness={0.9} />
       </mesh>
       <mesh position-y={3.1}>
@@ -247,9 +247,9 @@ export function BellHall() {
         {/* 제야의 종처럼 크게: 높이 약 1.55, 아래 지름 약 1.55(구역 배율 전). */}
         <mesh geometry={bell} position-y={-1.85} scale={1.55}>
           <meshStandardMaterial
-            color="#6a5a3a"
-            metalness={0.6}
-            roughness={0.4}
+            color="#615038"
+            metalness={0.68}
+            roughness={0.57}
             side={DoubleSide}
           />
         </mesh>

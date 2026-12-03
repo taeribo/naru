@@ -10,14 +10,14 @@ import { ZONES } from './terrain'
 /** 기단 윗면 높이(구역 안쪽 좌표). 건물 기단과 서는 자리가 이 높이를 함께 쓴다. */
 export const PODIUM_TOP = 0.205
 
-/** 종루: 앞(당목 줄 쪽)이 곁길에서 오는 남서쪽을 본다. */
-export const BELL_YAW = -0.8
+/** 종루 정면은 섬 남쪽 다리를 향한다. */
+export const BELL_YAW = 0
 export const BELL_SCALE = 1.4
 /** 에마당: 벚나무 마당 서쪽에 서서 앞이 운세 곁길에서 오는 북동쪽을 본다. */
-export const WISH_YAW = 2.4
+export const WISH_YAW = Math.PI / 2
 export const WISH_SCALE = 1.35
 /** 운세 수여소: 참배로 곁길과 벚나무 마당을 바라본다. */
-export const FORTUNE_YAW = 2.4
+export const FORTUNE_YAW = Math.PI / 2
 export const FORTUNE_SCALE = 1.25
 
 /** 운세 수여소(구역 안쪽 좌표): 앞이 트인 세 칸 건물. 마루 위로 걸어 들어가 운세통을 흔든다. */
@@ -92,9 +92,6 @@ function rect(
 }
 
 const FLOORS: FloorRect[] = [
-  // 종루 기단과 그 아래 한 단 낮은 돌단
-  rect(ZONES.bell, BELL_YAW, BELL_SCALE, 0, 3.95, 3.95, PODIUM_TOP * 0.55),
-  rect(ZONES.bell, BELL_YAW, BELL_SCALE, 0, 3.6, 3.6, PODIUM_TOP),
   // 에마당 기단
   rect(ZONES.wish, WISH_YAW, WISH_SCALE, -0.2, 4.0, 2.4, PODIUM_TOP),
   // 운세 수여소 앞 디딤돌과 마루
