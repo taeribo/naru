@@ -17,6 +17,7 @@ import {
 import { MeshStandardMaterial } from 'three'
 import type { InstancedMesh, MeshPhysicalMaterial } from 'three'
 import { SteamPlume } from './SteamPlume'
+import { StoneSpout } from './StoneSpout'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import { PooledLight } from './lightPool'
 
@@ -558,6 +559,7 @@ export function OnsenBath() {
       <Pool />
       <EntrySteps />
       <Floaters />
+      <StoneSpout x={9.7} z={1.5} aim={Math.PI} />
 
       <group position={[9.4, 0, 6.6]} rotation-y={-0.4}>
         <ShishiOdoshi />
@@ -571,18 +573,18 @@ export function OnsenBath() {
       {/* 탕 위로 피어오르는 김 */}
       <SteamPlume
         position={[0, 1.05, 0]}
-        radius={7.4}
-        height={4.8}
-        count={120}
+        radius={8.4}
+        height={7.2}
+        count={170}
         size={2.6}
         opacity={0.4}
         seed={3}
       />
       <SteamPlume
         position={[0.5, 1.05, 0.5]}
-        radius={3.4}
-        height={6.2}
-        count={40}
+        radius={4.2}
+        height={9}
+        count={70}
         size={2.2}
         opacity={0.4}
         speed={0.07}

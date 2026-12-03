@@ -6,6 +6,7 @@ import { BOX, CYLINDER, SPHERE, bake } from './bakedParts'
 import type { Part } from './bakedParts'
 import { POND_FOUNTAIN, POND_WHEEL } from './plazaGardenLayout'
 import { POND_WATER_Y } from './PondWater'
+import { WaterFall } from './WaterFall'
 
 const unit = (index: number, salt: number) => {
   const value = Math.sin(index * 53.1 + salt * 181.9) * 43758.5453
@@ -176,32 +177,12 @@ function frameParts(): Part[] {
   return parts
 }
 
-const STREAM = 14
-
 function Waterwheel() {
   const wheel = useRef<Group>(null)
-  const stream = useRef<InstancedMesh>(null)
   const wheelGeometry = useMemo(() => bake(wheelParts()), [])
   const frameGeometry = useMemo(() => bake(frameParts()), [])
-  const matrix = useMemo(() => new Matrix4(), [])
-  useFrame(({ clock }, delta) => {
+  useFrame((_, delta) => {
     if (wheel.current) wheel.current.rotation.z -= delta * 0.42
-    const drops = stream.current
-    if (!drops) return
-    const t = clock.elapsedTime
-    for (let k = 0; k < STREAM; k += 1) {
-      const phase = (t * 1.6 + k / STREAM) % 1
-      // 홈통 끝에서 바퀴 위쪽 널빤지로 떨어지는 물줄기.
-      const y = (2.62 - phase * 1.45) * WHEEL_SCALE
-      const size = 0.7 + unit(k, 6) * 0.4
-      matrix.makeScale(size, size * 1.8, size).setPosition(
-        POND_WHEEL[0] + (unit(k, 7) - 0.5) * 0.22 * WHEEL_SCALE,
-        y,
-        POND_WHEEL[1] + (unit(k, 8) - 0.5) * 0.3 * WHEEL_SCALE,
-      )
-      drops.setMatrixAt(k, matrix)
-    }
-    drops.instanceMatrix.needsUpdate = true
   })
   return (
     <group>
@@ -218,10 +199,14 @@ function Waterwheel() {
           </mesh>
         </group>
       </group>
-      <instancedMesh ref={stream} args={[undefined, undefined, STREAM]} frustumCulled={false}>
-        <sphereGeometry args={[0.03, 6, 5]} />
-        <meshStandardMaterial color="#e6f4f7" transparent opacity={0.85} roughness={0.2} />
-      </instancedMesh>
+      {/* 홈통 끝에서 바퀴 위쪽 널빤지로 떨어지는 굵은 물줄기 하나. */}
+      <WaterFall
+        position={[POND_WHEEL[0], 3.3, POND_WHEEL[1]]}
+        height={2.62 * WHEEL_SCALE - 3.3}
+        radius={0.3}
+        splash={false}
+        speed={1.8}
+      />
     </group>
   )
 }
