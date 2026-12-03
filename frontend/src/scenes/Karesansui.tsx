@@ -5,8 +5,14 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
 } from 'three'
+import { CASTLE_FLOOR_Y } from './castleLayout'
 import { Architecture } from './EntranceArchitecture'
-import { ROCK_CLUSTERS, SAND } from './karesansuiLayout'
+import {
+  LOCAL_CENTER,
+  PLACEMENT,
+  ROCK_CLUSTERS,
+  SAND,
+} from './karesansuiLayout'
 import { SnowCap } from './SnowCap'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 
@@ -112,70 +118,80 @@ export function Karesansui() {
     [],
   )
   return (
-    <group name="karesansui">
-      {/* 모래 */}
-      <mesh
-        position={[centerX, 0.06, centerZ]}
-        rotation-x={-Math.PI / 2}
-        receiveShadow
-      >
-        <planeGeometry args={[WALL_LENGTH, SAND_DEPTH]} />
-        <meshStandardMaterial
-          map={sand}
-          bumpMap={sand}
-          bumpScale={1.6}
-          roughness={1}
-        />
-      </mesh>
-      {/* 돌 테두리: 북쪽은 토벽이 맡고, 동·서·남쪽만 두른다. */}
-      {[SAND.x0 - 0.15, SAND.x1 + 0.15].map((x) => (
+    <group
+      name="karesansui"
+      position={[PLACEMENT.x, CASTLE_FLOOR_Y, PLACEMENT.z]}
+      rotation-y={PLACEMENT.yaw}
+    >
+      <group position={[-LOCAL_CENTER[0], 0, -LOCAL_CENTER[1]]}>
+        {/* 모래 */}
         <mesh
-          key={x}
-          geometry={sideGeometry}
-          position={[x, 0.08, centerZ]}
+          position={[centerX, 0.06, centerZ]}
+          rotation-x={-Math.PI / 2}
+          receiveShadow
+        >
+          <planeGeometry args={[WALL_LENGTH, SAND_DEPTH]} />
+          <meshStandardMaterial
+            map={sand}
+            bumpMap={sand}
+            bumpScale={1.6}
+            roughness={1}
+          />
+        </mesh>
+        {/* 돌 테두리: 북쪽은 토벽이 맡고, 동·서·남쪽만 두른다. */}
+        {[SAND.x0 - 0.15, SAND.x1 + 0.15].map((x) => (
+          <mesh
+            key={x}
+            geometry={sideGeometry}
+            position={[x, 0.08, centerZ]}
+            receiveShadow
+          >
+            <meshStandardMaterial {...stone} color="#85838a" roughness={1} />
+          </mesh>
+        ))}
+        <mesh
+          geometry={edgeGeometry}
+          position={[centerX, 0.08, SAND.z1 + 0.15]}
           receiveShadow
         >
           <meshStandardMaterial {...stone} color="#85838a" roughness={1} />
         </mesh>
-      ))}
-      <mesh
-        geometry={edgeGeometry}
-        position={[centerX, 0.08, SAND.z1 + 0.15]}
-        receiveShadow
-      >
-        <meshStandardMaterial {...stone} color="#85838a" roughness={1} />
-      </mesh>
-      {/* 토벽과 기와 지붕 */}
-      <mesh position={[centerX, 0.95, WALL_Z]} castShadow receiveShadow>
-        <boxGeometry args={[WALL_LENGTH, 1.9, 0.55]} />
-        <meshStandardMaterial color="#d9d1bf" roughness={1} />
-      </mesh>
-      <mesh position={[centerX, 0.22, WALL_Z]}>
-        <boxGeometry args={[WALL_LENGTH + 0.02, 0.44, 0.57]} />
-        <meshStandardMaterial color="#6f6558" roughness={1} />
-      </mesh>
-      <mesh geometry={capGeometry} position={[centerX, 2.0, WALL_Z]} castShadow>
-        <meshStandardMaterial color="#3b322d" roughness={0.9} />
-        <SnowCap source={capGeometry} thickness={0.12} />
-      </mesh>
-      {/* 엔가와: 낮은 마루. 올라서지 않고 바라보는 자리다. */}
-      <mesh
-        geometry={deckGeometry}
-        position={[centerX, 0.12, SAND.z1 + 1.3]}
-        castShadow
-        receiveShadow
-      >
-        <meshStandardMaterial {...wood} color="#8a6548" roughness={0.9} />
-      </mesh>
-      {ROCK_CLUSTERS.map(({ x, z, scale }, index) => (
-        <Architecture
-          key={index}
-          model="mossy-boulders"
-          position={[x, 0.04, z]}
-          scale={scale * 1.3}
-          yaw={index * 1.9 + 0.4}
-        />
-      ))}
+        {/* 토벽과 기와 지붕 */}
+        <mesh position={[centerX, 0.95, WALL_Z]} castShadow receiveShadow>
+          <boxGeometry args={[WALL_LENGTH, 1.9, 0.55]} />
+          <meshStandardMaterial color="#d9d1bf" roughness={1} />
+        </mesh>
+        <mesh position={[centerX, 0.22, WALL_Z]}>
+          <boxGeometry args={[WALL_LENGTH + 0.02, 0.44, 0.57]} />
+          <meshStandardMaterial color="#6f6558" roughness={1} />
+        </mesh>
+        <mesh
+          geometry={capGeometry}
+          position={[centerX, 2.0, WALL_Z]}
+          castShadow
+        >
+          <meshStandardMaterial color="#3b322d" roughness={0.9} />
+          <SnowCap source={capGeometry} thickness={0.12} />
+        </mesh>
+        {/* 엔가와: 낮은 마루. 올라서지 않고 바라보는 자리다. */}
+        <mesh
+          geometry={deckGeometry}
+          position={[centerX, 0.12, SAND.z1 + 1.3]}
+          castShadow
+          receiveShadow
+        >
+          <meshStandardMaterial {...wood} color="#8a6548" roughness={0.9} />
+        </mesh>
+        {ROCK_CLUSTERS.map(({ x, z, scale }, index) => (
+          <Architecture
+            key={index}
+            model="mossy-boulders"
+            position={[x, 0.04, z]}
+            scale={scale * 1.3}
+            yaw={index * 1.9 + 0.4}
+          />
+        ))}
+      </group>
     </group>
   )
 }
