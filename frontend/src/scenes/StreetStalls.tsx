@@ -18,7 +18,13 @@ import { SnowCap } from './SnowCap'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import { ENTRY_STALL_WALL_SHIFT, STAIRS } from './terrain'
 
-import { NOREN_HEIGHT, NOREN_Y, STYLES, norenPanels } from './shopStyles'
+import {
+  NOREN_HEIGHT,
+  NOREN_Y,
+  SHOP_SCALE,
+  STYLES,
+  norenPanels,
+} from './shopStyles'
 import type { ShopKind } from './shopStyles'
 import { PooledLight } from './lightPool'
 
@@ -630,6 +636,7 @@ export function StreetStalls() {
           key={index}
           position={[side * STALL_X, 0, z + ENTRY_STALL_WALL_SHIFT]}
           rotation-y={(-side * Math.PI) / 2}
+          scale={SHOP_SCALE}
         >
           <Shop kind={kind} glow={index % 3 === 0} />
         </group>

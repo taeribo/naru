@@ -189,6 +189,9 @@ const DOG_LEGS: Vec3[] = [
   [-0.085, 0.3, 0.2],
 ]
 
+/** 캐릭터(2배)와 비율을 맞춰 개·고양이도 키운다. */
+const ANIMAL_SCALE = 1.3
+
 function Shiba({ route }: { route: Route }) {
   const group = useRef<Group>(null)
   const legs = useRef<(Group | null)[]>([])
@@ -217,7 +220,7 @@ function Shiba({ route }: { route: Route }) {
   })
 
   return (
-    <group ref={group} userData={{ keepOpaque: true }}>
+    <group ref={group} scale={ANIMAL_SCALE} userData={{ keepOpaque: true }}>
       <group ref={body}>
         <mesh geometry={geometry} castShadow>
           <meshStandardMaterial vertexColors roughness={0.95} />
@@ -354,6 +357,7 @@ function BenchCat() {
       <group
         position={[0.8 * 1.05 * COURT_BENCH_SCALE[0], seat, 0]}
         rotation-y={Math.PI}
+        scale={ANIMAL_SCALE}
       >
         <Cat />
       </group>

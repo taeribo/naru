@@ -938,7 +938,7 @@ const EGG_MATERIAL = new MeshStandardMaterial({
  * pose가 sit이면 엉덩이가 원점에 오도록 내려앉고, eat이면 손에 든 달걀을 입으로 가져간다.
  */
 /** 광장 풍경에 비해 작아 보여 캐릭터를 이전 크기의 1.5배로 키운다(발 위치는 그대로). */
-export const VISITOR_SCALE = 1.5
+export const VISITOR_SCALE = 2
 
 export function VisitorModel({
   look,

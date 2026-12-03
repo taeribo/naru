@@ -1,6 +1,6 @@
 import { frontString } from './festivalLayout'
 import type { RimShop } from './festivalLayout'
-import { STYLES } from './shopStyles'
+import { SHOP_SCALE, STYLES } from './shopStyles'
 
 /** 노점 정면은 순환길 쪽을 향하고, 가게 앞에는 별도의 보행 폭을 둔다. */
 const MARKET_Z = 39.5
@@ -15,13 +15,13 @@ export const LANE_SHOPS: RimShop[] = [
 ]
 
 export const LANE_STRINGS = LANE_SHOPS.map(({ x, z, yaw, kind }) =>
-  frontString(x, z, yaw, STYLES[kind].width),
+  frontString(x, z, yaw, STYLES[kind].width * SHOP_SCALE),
 )
 
 /** 노점 몸통 둘레(카운터 포함)인지. 길찾기가 노점을 비켜 가게 한다. */
 export function insideLaneShop(x: number, z: number) {
   return LANE_SHOPS.some((shop) => {
-    const width = STYLES[shop.kind].width
+    const width = STYLES[shop.kind].width * SHOP_SCALE
     const dx = x - shop.x
     const dz = z - shop.z
     const cos = Math.cos(shop.yaw)
@@ -30,8 +30,8 @@ export function insideLaneShop(x: number, z: number) {
     const localZ = dx * sin + dz * cos
     return (
       Math.abs(localX) <= width / 2 + 0.2 &&
-      localZ >= -SHOP_DEPTH / 2 - 0.3 &&
-      localZ <= SHOP_DEPTH / 2 + 0.15
+      localZ >= (-SHOP_DEPTH / 2) * SHOP_SCALE - 0.3 &&
+      localZ <= (SHOP_DEPTH / 2) * SHOP_SCALE + 0.15
     )
   })
 }

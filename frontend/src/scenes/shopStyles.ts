@@ -70,6 +70,9 @@ export const STYLES: Record<ShopKind, Style> = {
   },
 }
 
+/** 벤치(2배) 크기에 맞춰 노점 전체를 키우는 배율. 옆 가게와 겹치지 않는 한도(1.2)로 정했다. */
+export const SHOP_SCALE = 1.2
+
 /** 노렌(처마 휘장): 앞 보에 걸린 짧은 천. */
 export const NOREN_HEIGHT = 0.45
 export const NOREN_Y = 2.64
