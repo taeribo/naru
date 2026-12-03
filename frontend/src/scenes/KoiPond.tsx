@@ -10,6 +10,7 @@ import type { Snack } from './OnsenTamago'
 import { KOI_SPOT, POND_CENTER, POND_HALF } from './plazaGardenLayout'
 import { POND_WATER_Y } from './PondWater'
 import { FEED_SECONDS } from './VisitorModel'
+import { playKoiPlop } from '../features/sfx'
 
 /** 연못 가까이 가면 먹이 주기 버튼이 나타나는 거리(연못 중심 기준, 연못이 길어 넉넉히). */
 const NEAR_DISTANCE = 9
@@ -556,6 +557,18 @@ export function KoiPond({
   useEffect(() => {
     if (stage === 'feeding' && !mine) setStage('idle')
   }, [stage, mine])
+
+  // 먹이가 수면에 톡톡 떨어지고, 가끔 잉어가 뻐끔 받아먹는 소리.
+  useEffect(() => {
+    if (stage !== 'feeding') return
+    let timer = 0
+    const next = () => {
+      playKoiPlop(Math.random() < 0.18)
+      timer = window.setTimeout(next, 160 + Math.random() * 260)
+    }
+    timer = window.setTimeout(next, 450)
+    return () => window.clearTimeout(timer)
+  }, [stage])
 
   // 먹이 주기는 정해진 시간 뒤 반드시 끝난다.
   useEffect(() => {
