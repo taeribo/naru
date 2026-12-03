@@ -156,7 +156,7 @@ export function PondWater() {
             water = mix(water, vec3(0.86, 0.91, 0.93), foam);
 
             // 얕은 곳은 바닥이 비치고, 깊은 곳도 잉어가 비쳐 보일 만큼만 덮는다.
-            float alpha = mix(0.3, 0.78, smoothstep(0.05, 1.1, depth));
+            float alpha = mix(0.3, 0.56, smoothstep(0.05, 1.1, depth));
             alpha = max(alpha, foam * 0.92);
 
             gl_FragColor = vec4(water, alpha);

@@ -19,7 +19,7 @@ import { FEED_SECONDS } from './VisitorModel'
 const NEAR_DISTANCE = 9
 /** 잉어의 크기 배율(캐릭터가 커져 몸길이 약 0.8m로 맞춘다). */
 const KOI_SCALE = 1.3
-const KOI_COUNT = 34
+const KOI_COUNT = 24
 const WATER_Y = POND_WATER_Y
 /** 헤엄 범위(연못 반지름 8.6 × 3.7에서 가장자리 돌을 뺀 값). */
 const SWIM = { x: 17, z: 3.6 }
@@ -100,8 +100,8 @@ function koiBody(variant: Variant): Part[] {
     { geometry: SPHERE, color: fin, position: [0.06, -0.055, 0.04], scale: [0.045, 0.006, 0.03], rotation: [0, -0.4, 0.3] },
     { geometry: SPHERE, color: fin, position: [-0.06, -0.055, 0.04], scale: [0.045, 0.006, 0.03], rotation: [0, 0.4, -0.3] },
     { geometry: SPHERE, color: fin, position: [0, -0.05, 0.17], scale: [0.006, 0.035, 0.05] },
-    { geometry: SPHERE, color: fin, position: [0, 0.082, 0.0], scale: [0.007, 0.065, 0.14], rotation: [0.18, 0, 0] },
-    { geometry: SPHERE, color: fin, position: [0, 0.055, 0.12], scale: [0.006, 0.04, 0.05], rotation: [0.3, 0, 0] },
+    { geometry: SPHERE, color: fin, position: [0, 0.07, 0.0], scale: [0.007, 0.04, 0.14], rotation: [0.18, 0, 0] },
+    { geometry: SPHERE, color: fin, position: [0, 0.052, 0.12], scale: [0.006, 0.026, 0.05], rotation: [0.3, 0, 0] },
   ]
   const patch = (x: number, y: number, z: number, w: number, l: number, color: string): Part => ({
     geometry: SPHERE, color, position: [x, y, z], scale: [w, 0.034, l],
@@ -227,7 +227,9 @@ function Koi({
     previous.current = [x, z]
     // 꼬리를 흔들듯 몸을 좌우로 살짝 비튼다. 먹이 앞에서는 더 활발하다.
     const wiggle = Math.sin(t * (5 + 4 * w) + index) * (0.1 + 0.08 * w)
-    fish.position.set(x, WATER_Y - 0.075 + Math.sin(t * 1.3 + index) * 0.012, z)
+    // 등지느러미가 물 밖으로 나오지 않게 물속 깊이 헤엄치고, 먹이 앞에서만 수면 가까이 오른다.
+    const depth = 0.17 + (unit(index, 9) - 0.5) * 0.04 - 0.03 * w
+    fish.position.set(x, WATER_Y - depth + Math.sin(t * 1.3 + index) * 0.012, z)
     fish.rotation.y = yaw.current + wiggle * 0.5
     if (tail.current) tail.current.rotation.y = -wiggle * 3.2
   })

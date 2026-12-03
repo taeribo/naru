@@ -80,7 +80,7 @@ function bambooClump(seed: number) {
     const length = height / pieces
     for (let piece = 0; piece < pieces; piece += 1) {
       const t = (piece + 0.5) * length
-      const radius = 0.035 - piece * 0.0055
+      const radius = (0.035 - piece * 0.0055) * 5
       parts.push({
         geometry: CULM,
         color: green,

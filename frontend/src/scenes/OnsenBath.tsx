@@ -20,7 +20,9 @@ import { projectSurfaceUvs, useSurface } from './surfaces'
 import { PooledLight } from './lightPool'
 
 /** 탕 안쪽 반지름(가로, 세로). 로컬 좌표는 탕 한가운데가 원점이다. */
-export const BATH = { a: 8.4, b: 4.7, curb: 0.95, water: 0.5 }
+/** 탕 물높이. 키 큰 방문객이 가슴께까지 잠기도록 깊게 잡고 돌 테두리도 같이 높인다. */
+export const BATH = { a: 8.4, b: 4.7, curb: 0.95, water: 1.0 }
+const CURB_HEIGHT = 1.12
 
 function random(seed: number) {
   let state = seed
@@ -48,12 +50,12 @@ export const ENTRY = {
   z: -1.0,
   halfWidth: 0.85,
   steps: [
-    { from: -10.6, to: -10.1, top: 0.16 },
-    { from: -10.1, to: -9.6, top: 0.32 },
-    { from: -9.6, to: -9.1, top: 0.48 },
-    { from: -9.1, to: -7.2, top: 0.66 },
-    { from: -7.2, to: -6.7, top: 0.42 },
-    { from: -6.7, to: -6.2, top: 0.24 },
+    { from: -10.6, to: -10.1, top: 0.28 },
+    { from: -10.1, to: -9.6, top: 0.56 },
+    { from: -9.6, to: -9.1, top: 0.84 },
+    { from: -9.1, to: -7.2, top: 1.14 },
+    { from: -7.2, to: -6.7, top: 0.7 },
+    { from: -6.7, to: -6.2, top: 0.36 },
   ],
 }
 
@@ -146,7 +148,7 @@ function Pool() {
     const shape = new Shape(outer)
     shape.holes.push(new Path(inner))
     const extruded = new ExtrudeGeometry(shape, {
-      depth: 0.62,
+      depth: CURB_HEIGHT,
       bevelEnabled: false,
       curveSegments: 1,
     })
@@ -215,7 +217,7 @@ function Pool() {
       )
     return {
       rockMatrices: rocks.map(({ x, z, size, yaw, lean }) =>
-        make(x, 0.32, z, yaw, size * 1.2, size * 0.62 * lean, size),
+        make(x, 0.82, z, yaw, size * 1.2, size * 0.62 * lean, size),
       ),
     }
   }, [rocks])
@@ -490,7 +492,7 @@ export function OnsenBath() {
 
       {/* 탕 위로 피어오르는 김 */}
       <SteamPlume
-        position={[0, 0.55, 0]}
+        position={[0, 1.05, 0]}
         radius={7.4}
         height={4.8}
         count={120}
@@ -499,7 +501,7 @@ export function OnsenBath() {
         seed={3}
       />
       <SteamPlume
-        position={[0.5, 0.55, 0.5]}
+        position={[0.5, 1.05, 0.5]}
         radius={3.4}
         height={6.2}
         count={40}
