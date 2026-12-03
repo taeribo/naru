@@ -38,54 +38,6 @@ export const LOOP_PATH: Point[] = [
   [-8, 23.5],
 ]
 
-/** 순환길에서 각 장소의 입구까지 연결하는 짧은 돌길. */
-export const BRANCH_PATHS: { points: Point[]; width: number }[] = [
-  {
-    points: [
-      [7, -33],
-      [2, -35],
-      [0, -38],
-    ],
-    width: 3.25,
-  },
-  {
-    points: [
-      [-36, WEST_EXPERIENCE_APPROACH.fortune.z],
-      [WEST_EXPERIENCE_APPROACH.fortune.x, WEST_EXPERIENCE_APPROACH.fortune.z],
-    ],
-    width: 3.25,
-  },
-  {
-    points: [
-      [-36, WEST_EXPERIENCE_APPROACH.wish.z],
-      [WEST_EXPERIENCE_APPROACH.wish.x, WEST_EXPERIENCE_APPROACH.wish.z],
-    ],
-    width: 3.25,
-  },
-  {
-    points: [
-      [-36, -23],
-      [-43, -23.5],
-      [-48, -24.1],
-    ],
-    width: 3.25,
-  },
-  {
-    points: [
-      [50, -14],
-      [54, -14],
-    ],
-    width: 3.25,
-  },
-  {
-    points: [
-      [39, -24],
-      [39, -25.6],
-    ],
-    width: 3.25,
-  },
-]
-
 /** 소나무 [x, z, 크기]. GardenPines와 같은 배치 단위다. */
 export type PineSpot = [x: number, z: number, scale: number]
 

@@ -558,14 +558,14 @@ export function PlazaScene({
           onSnack={setSnack}
           onMove={world.arrive ?? world.move}
         />
-        <OnsenTamago
-          visitor={visitor}
         <KoiPond
           visitor={visitor}
           snack={snack}
           onSnack={setSnack}
           onMove={world.arrive ?? world.move}
         />
+        <OnsenTamago
+          visitor={visitor}
           onMove={world.arrive ?? world.move}
           snack={snack}
           onSnack={setSnack}

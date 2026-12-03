@@ -1,3 +1,4 @@
+import { CASTLE_ENTRY_Z, CASTLE_TOWER } from '../scenes/castleLayout'
 import { ISLAND_BELL_APPROACH } from '../scenes/waterGardenLayout'
 import { useRef, useState } from 'react'
 import type { WorldPlayer } from '../services/world'
@@ -32,6 +33,7 @@ type Place = {
   photo: string
   x: number
   z: number
+  y?: number
   /** 지도에서 짚을 수 있는 반경(미터). */
   r: number
   /** 걸어갈 자리. 없으면 장소 바로 앞(반경만큼 남쪽)으로 간다. */
@@ -122,6 +124,16 @@ const PLACES: Place[] = [
     // 찻집 앞(서쪽, 팔각정 쪽)에서 멈춘다.
     walkTo: { x: 44.5, z: -24.5 },
   },
+  {
+    name: '성',
+    sub: '천수각',
+    photo: 'castle',
+    x: CASTLE_TOWER[0],
+    y: 18,
+    z: CASTLE_TOWER[1],
+    r: 12,
+    walkTo: { x: CASTLE_TOWER[0], z: CASTLE_ENTRY_Z + 1.5 },
+  },
   { name: '본전', sub: '신사 안쪽', photo: 'sanctuary', x: 18.4, z: -31, r: 9 },
 ]
 
@@ -135,8 +147,8 @@ function project(x: number, y: number, z: number) {
 }
 
 function spotWidth(place: Place) {
-  const a = project(place.x - place.r, 1, place.z)
-  const b = project(place.x + place.r, 1, place.z)
+  const a = project(place.x - place.r, place.y ?? 1, place.z)
+  const b = project(place.x + place.r, place.y ?? 1, place.z)
   return Math.abs(b.left - a.left)
 }
 
@@ -145,7 +157,7 @@ const MAP_URL = `${import.meta.env.BASE_URL}map/`
 
 const SPOTS = PLACES.map((place) => ({
   place,
-  at: project(place.x, 1, place.z),
+  at: project(place.x, place.y ?? 1, place.z),
   width: spotWidth(place),
 }))
 
