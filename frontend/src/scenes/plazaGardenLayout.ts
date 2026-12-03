@@ -128,6 +128,10 @@ const southOnly = (_cos: number, sin: number) => sin > 0.35
 /** 대나무 담장 앞을 메우는 낮은 관목 무리(소나무 없이 관목과 돌만 둔다). */
 export const POND_FILL: PineSpot[] = pondRing(110, 1.5, 0.75, 0.25, southOnly)
 
+/** 연못 안 작은 돌 분수(대나무 물받이)와 연못을 바라볼 때 오른쪽(서쪽)에 선 물레방아의 자리. */
+export const POND_FOUNTAIN: Point = [-19, 35.2]
+export const POND_WHEEL: Point = [-41.5, 37.9]
+
 /** 먹이 주는 자리: 연못 남쪽 가장자리 바깥에서 북쪽(연못)을 본다. 이 앞은 돌을 비워 둔다. */
 export const KOI_SPOT = { x: POND_CENTER[0], z: 40.9, yaw: 0 } as const
 /** 먹이가 떨어져 잉어가 모이는 물 위 자리(연못 안쪽 남쪽 가장자리 근처). */

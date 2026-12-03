@@ -19,6 +19,7 @@ import { SnowCap } from './SnowCap'
 import { PathLights } from './PathLights'
 import { createShrubGeometry } from './shrubGeometry'
 import { PondWater } from './PondWater'
+import { PondFeatures } from './PondFeatures'
 import { BambooFence } from './BambooFence'
 import { pineSnow, propSnow, snowProgramKey } from './snow'
 import { projectSurfaceUvs, useSurface } from './surfaces'
@@ -368,6 +369,7 @@ function PlazaPond() {
   return (
     <group>
       <PondWater />
+      <PondFeatures />
       <instancedMesh
         args={[undefined, undefined, rocks.length]}
         ref={(mesh) => setup(mesh, rocks)}

@@ -15,6 +15,7 @@ import { CherryFence } from '../scenes/CherryFence'
 import { Karesansui } from '../scenes/Karesansui'
 import { AmbientCrowd } from '../scenes/AmbientCrowd'
 import { KoiPond } from '../scenes/KoiPond'
+import { Mallards } from '../scenes/Mallards'
 import { Animals } from '../scenes/Animals'
 import { CherryTree } from '../scenes/CherryTree'
 import { CourtyardLandmarks } from '../scenes/CourtyardLandmarks'
@@ -80,7 +81,10 @@ const VIEWS: Record<
   hokoraWest: { from: [-33, 3.5, 16], at: [-41, 1.8, 22] },
   screen: { from: [0, 3.4, 33], at: [-6, 4, 8] },
   pond: { from: [26, 4.2, -2], at: [26, 0.4, -18] },
-  koi: { from: [-30, 7, 22], at: [-30, 4, 44] },
+  koi: { from: [-30, 5.5, 26], at: [-30, 0.8, 37.5] },
+  koiWide: { from: [-33, 5, 28], at: [-33, 0.2, 35.5] },
+  koiFountain: { from: [-17, 4.2, 28], at: [-19, 1.2, 35.5] },
+  koiWheel: { from: [-41.5, 4.5, 29], at: [-41.5, 1.4, 38] },
   forecourt: { from: [-44, 7.2, -44], at: [-59.6, 5.4, -50] },
   crowd: { from: [2.5, 2.4, 43], at: [0, 1.1, 28] },
   cat: { from: [-17.2, 2.4, -11.4], at: [-12.9, 1.2, -5.4] },
@@ -356,6 +360,7 @@ createRoot(document.getElementById('root')!).render(
           <Karesansui />
           <AmbientCrowd />
           <Animals />
+          <Mallards />
           <KoiPond visitor={undefined} snack={null} onSnack={() => {}} />
         </>
       )}

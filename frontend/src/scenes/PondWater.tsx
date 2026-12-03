@@ -11,7 +11,13 @@ import {
   Vector3,
 } from 'three'
 import type { ShaderMaterial } from 'three'
-import { POND_CENTER, POND_CONTROLS, POND_HALF } from './plazaGardenLayout'
+import {
+  POND_CENTER,
+  POND_CONTROLS,
+  POND_FOUNTAIN,
+  POND_HALF,
+  POND_WHEEL,
+} from './plazaGardenLayout'
 
 /** 연못 수면 높이. 잉어는 이 아래에서 헤엄친다. */
 export const POND_WATER_Y = 0.14
@@ -45,6 +51,8 @@ export function PondWater() {
         time: { value: 0 },
         pondCenter: { value: new Vector2(POND_CENTER[0], POND_CENTER[1]) },
         pondHalf: { value: new Vector2(POND_HALF.x, POND_HALF.z) },
+        fountain: { value: new Vector2(POND_FOUNTAIN[0], POND_FOUNTAIN[1]) },
+        wheel: { value: new Vector2(POND_WHEEL[0], POND_WHEEL[1]) },
       },
     ])
     return { geometry: shape, uniforms: merged }
@@ -79,6 +87,8 @@ export function PondWater() {
           uniform float time;
           uniform vec2 pondCenter;
           uniform vec2 pondHalf;
+          uniform vec2 fountain;
+          uniform vec2 wheel;
           varying vec3 waterPosition;
           #include <fog_pars_fragment>
 
@@ -105,8 +115,16 @@ export function PondWater() {
             float wave = ripple(p) * 0.6;
             float slow = ripple(p * 0.31 + 11.0);
 
+            // 바람이 수면을 스치듯 동쪽으로 길게 밀려가는 잔물결(계곡의 흐름 줄무늬와 같은 식).
+            vec2 wind = normalize(vec2(1.0, 0.28));
+            float along = dot(p, wind) - time * 0.55;
+            float across = dot(p, vec2(-wind.y, wind.x));
+            float streak = sin(along * 2.1 + sin(across * 1.4 + along * 0.3) * 1.7) * 0.5
+              + sin(along * 3.7 + across * 2.3) * 0.3
+              + sin(along * 6.1 - across * 1.7) * 0.2;
+
             vec3 viewDir = normalize(cameraPosition - waterPosition);
-            float lift = clamp(viewDir.y + wave * 0.03, 0.0, 1.0);
+            float lift = clamp(viewDir.y + (wave + streak * (1.0 - deep * 0.6)) * 0.03, 0.0, 1.0);
             float grazing = pow(1.0 - lift, 3.0);
 
             // 얕은 곳은 맑은 청록, 깊을수록 먹색에 가까운 남청.
@@ -120,12 +138,18 @@ export function PondWater() {
             vec3 zenith = vec3(0.06, 0.1, 0.19);
             vec3 sky = mix(horizon, zenith, lift);
             water = mix(water, sky, clamp(0.06 + deep * 0.06 + grazing * 0.5, 0.0, 0.6));
-            water += smoothstep(0.55, 1.0, wave) * grazing * vec3(0.1, 0.08, 0.09);
+            water += smoothstep(0.55, 1.0, wave + streak * 0.5) * grazing * vec3(0.1, 0.08, 0.09);
 
             // 물가 거품 띠.
             float jitter = sin(p.x * 4.3 + p.y * 3.1 + time * 0.6) * 0.5 + sin(p.x * 9.0 - time * 0.8) * 0.25;
             float rim = 1.0 - smoothstep(0.0, mix(0.7, 0.35, deep) + jitter * 0.16, edge);
-            float foam = clamp(rim * 0.6, 0.0, 0.8);
+            // 바람결을 따라 흰 줄이 번졌다 사라진다. 분수와 물레방아 둘레에는 동심 물결과 하얀 거품이 인다.
+            float patches = smoothstep(0.6, 1.0, streak) * (1.0 - deep * 0.45) * 0.6;
+            float fd = length(p - fountain);
+            float rings = smoothstep(0.55, 1.0, sin(fd * 7.0 - time * 2.8)) * exp(-fd * 0.55) * 0.55;
+            float wd = length((p - wheel) * vec2(0.8, 1.2));
+            float splash = exp(-wd * 1.1) * (0.35 + 0.35 * sin(wd * 9.0 - time * 3.4 + p.x * 3.0));
+            float foam = clamp(rim * 0.6 + patches + rings + splash, 0.0, 0.9);
             water = mix(water, vec3(0.86, 0.91, 0.93), foam);
 
             // 얕은 곳은 바닥이 비치고, 깊은 곳도 잉어가 비쳐 보일 만큼만 덮는다.
