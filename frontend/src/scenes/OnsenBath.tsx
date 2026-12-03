@@ -1,7 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import {
-  BoxGeometry,
   CanvasTexture,
   DoubleSide,
   ExtrudeGeometry,
@@ -16,8 +15,6 @@ import {
   Vector3,
 } from 'three'
 import type { InstancedMesh, MeshPhysicalMaterial } from 'three'
-import { Architecture } from './EntranceArchitecture'
-import { SnowCap } from './SnowCap'
 import { SteamPlume } from './SteamPlume'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import { PooledLight } from './lightPool'
@@ -191,7 +188,6 @@ function Pool() {
   }, [])
   const water = useRef<MeshPhysicalMaterial>(null)
   const rockMesh = useRef<InstancedMesh>(null)
-  const snowMesh = useRef<InstancedMesh>(null)
 
   useFrame(({ clock }) => {
     if (!water.current?.normalMap) return
@@ -221,17 +217,6 @@ function Pool() {
       rockMatrices: rocks.map(({ x, z, size, yaw, lean }) =>
         make(x, 0.32, z, yaw, size * 1.2, size * 0.62 * lean, size),
       ),
-      snowMatrices: rocks.map(({ x, z, size, yaw, lean }) =>
-        make(
-          x,
-          0.32 + size * 0.5 * lean,
-          z,
-          yaw,
-          size,
-          size * 0.22,
-          size * 0.82,
-        ),
-      ),
     }
   }, [rocks])
 
@@ -256,7 +241,6 @@ function Pool() {
       </mesh>
       <mesh geometry={curb} castShadow receiveShadow>
         <meshStandardMaterial {...stone} color="#9a949c" roughness={1} />
-        <SnowCap source={curb} thickness={0.1} />
       </mesh>
       <instancedMesh
         ref={rockMesh}
@@ -273,20 +257,6 @@ function Pool() {
       >
         <icosahedronGeometry args={[1, 1]} />
         <meshStandardMaterial {...stone} color="#8b858f" roughness={1} />
-      </instancedMesh>
-      <instancedMesh
-        ref={snowMesh}
-        args={[undefined, undefined, rocks.length]}
-        frustumCulled={false}
-        onUpdate={(mesh) => {
-          matrices.snowMatrices.forEach((m, index) =>
-            mesh.setMatrixAt(index, m),
-          )
-          mesh.instanceMatrix.needsUpdate = true
-        }}
-      >
-        <sphereGeometry args={[1, 10, 6]} />
-        <meshStandardMaterial color="#e8ecf2" roughness={1} />
       </instancedMesh>
     </group>
   )
@@ -552,43 +522,12 @@ function Datsuijo() {
   )
 }
 
-/** 눈이 덮인 둔덕. */
-function SnowBanks({ spots }: { spots: [number, number, number, number][] }) {
-  return (
-    <>
-      {spots.map(([x, z, size, flat], index) => (
-        <mesh key={index} position={[x, 0, z]} scale={[size * 1.5, flat, size]}>
-          <sphereGeometry args={[1, 14, 8]} />
-          <meshStandardMaterial color="#e6eaf1" roughness={1} />
-        </mesh>
-      ))}
-    </>
-  )
-}
-
-/** 노천탕(로텐부로): 탕, 떠다니는 나무통·술상·유자, 대나무 울타리, 석등, 김. */
 export function OnsenBath() {
-  const deck = useSurface('wood')
-  const deckGeometry = useMemo(
-    () => projectSurfaceUvs(new BoxGeometry(27, 0.3, 3.4)),
-    [],
-  )
   return (
     <group>
       <Pool />
       <EntrySteps />
       <Floaters />
-
-      {/* 건물 쪽 나무 데크 */}
-      <mesh
-        geometry={deckGeometry}
-        position={[4, 0.15, -9.6]}
-        receiveShadow
-        castShadow
-      >
-        <meshStandardMaterial {...deck} color="#8d6a48" roughness={0.95} />
-        <SnowCap source={deckGeometry} thickness={0.06} />
-      </mesh>
 
       {/* 대나무 울타리: 남쪽과 동쪽 */}
       <BambooFence from={[-9.5, 8.2]} to={[12.8, 8.2]} />
@@ -597,41 +536,10 @@ export function OnsenBath() {
         <ShishiOdoshi />
       </group>
 
-      {/* 석등 */}
-      <Architecture
-        model="stone-lantern"
-        position={[-9.6, 0, 6.2]}
-        scale={0.95}
-      />
-      <Architecture
-        model="stone-lantern"
-        position={[10.6, 0, -6.4]}
-        scale={0.95}
-        yaw={2.4}
-      />
-      <Architecture
-        model="stone-lantern"
-        position={[-9.8, 0, -6.5]}
-        scale={0.9}
-        yaw={0.6}
-      />
-
       {/* 탈의 쉼터 */}
       <group position={[-12.2, 0, 1.4]} rotation-y={Math.PI / 2}>
         <Datsuijo />
       </group>
-
-      <SnowBanks
-        spots={[
-          [-11, 7.6, 1.6, 0.42],
-          [3, 9.4, 2.4, 0.5],
-          [13.6, 9.3, 2.1, 0.45],
-          [14.8, 1.2, 1.8, 0.5],
-          [14.6, -7.6, 1.9, 0.45],
-          [-12.8, -6.9, 1.5, 0.4],
-          [-14.6, 5.5, 1.4, 0.35],
-        ]}
-      />
 
       {/* 탕 위로 피어오르는 김 */}
       <SteamPlume

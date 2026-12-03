@@ -1,6 +1,6 @@
 import { pineSnow, propSnow, snowProgramKey } from './snow'
 import { useMemo } from 'react'
-import { BoxGeometry, ConeGeometry, CylinderGeometry, DoubleSide } from 'three'
+import { CylinderGeometry, DoubleSide } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { ContactShade } from './ContactShade'
 import { createShrubGeometry } from './shrubGeometry'
@@ -8,18 +8,14 @@ import { useSurface } from './surfaces'
 import { STAIRS } from './terrain'
 
 const GARDEN_GROUPS = [
-  [-8.6, STAIRS.bottomZ + 6.6],
-  [8.6, STAIRS.bottomZ + 6.6],
+  [-13.9, STAIRS.bottomZ + 6.6],
+  [13.9, STAIRS.bottomZ + 6.6],
 ] as const
 
 function buildGarden() {
-  const stone = GARDEN_GROUPS.flatMap(([x, z]) => [
+  const stone = GARDEN_GROUPS.map(([x, z]) =>
     new CylinderGeometry(1.72, 1.92, 0.38, 9).translate(x, 0.19, z),
-    new BoxGeometry(0.41, 0.5, 0.41).translate(x - 0.57, 0.55, z + 0.62),
-    new ConeGeometry(0.43, 0.21, 4)
-      .rotateY(Math.PI / 4)
-      .translate(x - 0.57, 1.14, z + 0.62),
-  ])
+  )
   const shrub = createShrubGeometry()
   const plants = GARDEN_GROUPS.flatMap(([x, z]) => [
     shrub
@@ -32,15 +28,11 @@ function buildGarden() {
       .translate(x - 0.57, 0.52, z - 0.4),
   ])
   shrub.dispose()
-  const paper = GARDEN_GROUPS.map(([x, z]) =>
-    new BoxGeometry(0.41, 0.3, 0.41).translate(x - 0.57, 0.93, z + 0.62),
-  )
   const layers = {
     stone: mergeGeometries(stone),
     plants: mergeGeometries(plants),
-    paper: mergeGeometries(paper),
   }
-  for (const geometry of [...stone, ...plants, ...paper]) geometry.dispose()
+  for (const geometry of [...stone, ...plants]) geometry.dispose()
   return layers
 }
 
@@ -71,13 +63,6 @@ export function CourtyardLandmarks() {
           roughness={0.87}
           onBeforeCompile={pineSnow}
           customProgramCacheKey={snowProgramKey}
-        />
-      </mesh>
-      <mesh geometry={garden.paper}>
-        <meshStandardMaterial
-          color="#ffe2b0"
-          emissive="#efaa58"
-          emissiveIntensity={0.65}
         />
       </mesh>
     </>

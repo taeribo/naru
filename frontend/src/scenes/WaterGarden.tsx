@@ -11,7 +11,7 @@ import {
   SphereGeometry,
   Vector3,
 } from 'three'
-import { ArchBridge, Pavilion } from './WaterGardenPavilion'
+import { ArchBridge } from './WaterGardenPavilion'
 import { WaterGardenPlants } from './WaterGardenPlants'
 import { propSnow, snowProgramKey } from './snow'
 import { projectSurfaceUvs, useSurface } from './surfaces'
@@ -22,7 +22,6 @@ import {
   SHORE,
   STEPPING,
   STEPPING_TOP,
-  STONE_LANTERNS,
   WATER_Y,
   createRandom,
   islandOutline,
@@ -306,14 +305,14 @@ function snowLump() {
 function pathSlabs() {
   const random = createRandom(97)
   const paths: Point[][] = [
-    // 다리 끝에서 정자 계단으로
+    // 다리 끝에서 종각 계단으로
     smoothPath([
       [0, -53.7],
       [1.9, -55.6],
       [3.7, -57.1],
       [4.5, -58.2],
     ]),
-    // 징검다리가 닿는 곳에서 정자 앞으로
+    // 징검다리가 닿는 곳에서 종각 앞으로
     smoothPath([
       [9.2, -53.2],
       [8.7, -55.2],
@@ -388,81 +387,6 @@ function steppingStones() {
   return items
 }
 
-// ── 석등: 세 곳이 같은 모양이라 돌 몸체와 불빛 상자를 한 번씩만 그린다 ──
-function lanternParts() {
-  const stone = mergeParts([
-    {
-      geometry: new CylinderGeometry(0.3, 0.34, 0.14, 6),
-      position: [0, 0.07, 0],
-    },
-    {
-      geometry: new CylinderGeometry(0.085, 0.1, 0.54, 8),
-      position: [0, 0.4, 0],
-    },
-    {
-      geometry: new CylinderGeometry(0.3, 0.16, 0.1, 6),
-      position: [0, 0.72, 0],
-    },
-    ...[-1, 1].flatMap((x) =>
-      [-1, 1].map((z) => ({
-        geometry: new BoxGeometry(0.05, 0.36, 0.05),
-        position: [x * 0.16, 0.97, z * 0.16] as [number, number, number],
-      })),
-    ),
-    {
-      geometry: new CylinderGeometry(0.1, 0.46, 0.3, 6),
-      position: [0, 1.32, 0],
-      rotation: [0, Math.PI / 6, 0],
-    },
-    { geometry: new SphereGeometry(0.07, 8, 6), position: [0, 1.52, 0] },
-  ])
-  const glow = new BoxGeometry(0.3, 0.34, 0.3).translate(0, 0.97, 0)
-  return { stone, glow }
-}
-
-function StoneLanterns() {
-  const stone = useSurface('stone')
-  const { stone: body, glow } = useMemo(lanternParts, [])
-  const items = useMemo(
-    () =>
-      STONE_LANTERNS.map(
-        ([x, z]): Placement => ({
-          position: [x, standY(x, z), z],
-          scale: [1.12, 1.12, 1.12],
-          yaw: 0,
-        }),
-      ),
-    [],
-  )
-  return (
-    <>
-      <instancedMesh
-        args={[body, undefined, items.length]}
-        ref={(mesh) => placeInstances(mesh, items)}
-      >
-        <meshStandardMaterial
-          {...stone}
-          color="#ddd7cf"
-          roughness={0.95}
-          onBeforeCompile={propSnow}
-          customProgramCacheKey={snowProgramKey}
-        />
-      </instancedMesh>
-      <instancedMesh
-        args={[glow, undefined, items.length]}
-        ref={(mesh) => placeInstances(mesh, items)}
-      >
-        <meshStandardMaterial
-          color="#ffe2a0"
-          emissive="#ff9f48"
-          emissiveIntensity={1.5}
-          roughness={1}
-        />
-      </instancedMesh>
-    </>
-  )
-}
-
 // ── 작은 석탑: 징검다리가 닿는 섬 동쪽 ──
 function pagodaGeometry() {
   const parts: Part[] = [
@@ -523,7 +447,7 @@ export function WaterGarden() {
     () => projectSurfaceUvs(new BoxGeometry(1, 1, 1)),
     [],
   )
-  const pagodaAt: [number, number, number] = [8.4, ISLAND_TOP, -59.1]
+  const pagodaAt: [number, number, number] = [11.4, ISLAND_TOP, -60]
 
   return (
     <group name="castle-water-garden">
@@ -567,8 +491,6 @@ export function WaterGarden() {
         />
       </instancedMesh>
       <ArchBridge />
-      <Pavilion />
-      <StoneLanterns />
       <Pagoda position={pagodaAt} />
       <WaterGardenPlants />
     </group>

@@ -1,3 +1,4 @@
+import { WaterGarden } from '../scenes/WaterGarden'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -9,6 +10,9 @@ import {
   INNER_2F,
 } from '../scenes/castleLayout'
 import { Castle } from '../scenes/Castle'
+import { ChochinStrings } from '../scenes/ChochinStrings'
+import { CherryFence } from '../scenes/CherryFence'
+import { Karesansui } from '../scenes/Karesansui'
 import { CherryTree } from '../scenes/CherryTree'
 import { CourtyardLandmarks } from '../scenes/CourtyardLandmarks'
 import { EntranceArchitecture } from '../scenes/EntranceArchitecture'
@@ -31,7 +35,9 @@ import {
   CHERRY_POSITION,
   STAIRS,
   STAIRS_END_Z,
+  TORII_Z,
   WORLD_BOUNDS,
+  ZONES,
 } from '../scenes/terrain'
 import { DoubleSide, MeshBasicMaterial, OrthographicCamera } from 'three'
 import type { Material, Object3D } from 'three'
@@ -47,12 +53,18 @@ const VIEWS: Record<
   { from: [number, number, number]; at: [number, number, number] }
 > = {
   entrance: { from: [0, 3.4, 53], at: [0, 3, 32] },
-  stalls: { from: [-1.5, 3.6, 41], at: [-9.4, 2, 33] },
-  torii: { from: [0, 3.4, 40], at: [0, 4.4, 26] },
+  stalls: { from: [0, 3.6, 44], at: [9.4, 2, 37] },
+  torii: { from: [0, 3.4, 40], at: [0, 4.4, TORII_Z] },
   cherry: { from: [6, 6.5, 25], at: [-7.8, 4.6, 2.5] },
-  fortune: { from: [-17.6, 4.6, -6.2], at: [-26.3, 3, 7.5] },
-  wish: { from: [-13.5, 4.2, -5.5], at: [-24.2, 2.2, 5] },
-  bell: { from: [14.2, 4.4, 15.6], at: [24, 3.4, 6] },
+  fortune: {
+    from: [ZONES.fortune[0] + 12, 4.6, ZONES.fortune[1] + 2],
+    at: [ZONES.fortune[0] - 2, 2.8, ZONES.fortune[1]],
+  },
+  wish: {
+    from: [ZONES.wish[0] + 12, 4.2, ZONES.wish[1] + 2],
+    at: [ZONES.wish[0], 2.2, ZONES.wish[1]],
+  },
+  bell: { from: [-2, 3.25, -51], at: [ZONES.bell[0], 3.5, ZONES.bell[1]] },
   onsen: { from: [46, 9, 2], at: [74, 5.5, -16] },
   egg: { from: [37, 4.6, -18.5], at: [50, 2.6, -27] },
   pavilion: { from: [38, 4.2, -19.5], at: [40, 1.6, -30.5] },
@@ -328,6 +340,12 @@ createRoot(document.getElementById('root')!).render(
       />
       <Forecourt />
       <FestivalRim />
+      {!WALKABLE && (
+        <>
+          <ChochinStrings />
+          <Karesansui />
+        </>
+      )}
       <LaneStreet />
       <Pagoda />
       <Ground />
@@ -338,11 +356,15 @@ createRoot(document.getElementById('root')!).render(
       <Avenue />
       <OnsenCompound />
       <Castle />
+      {!WALKABLE && <WaterGarden />}
       <Japan />
       <Zones onSelect={() => {}} visitor={undefined} />
       <group position={CHERRY_POSITION}>
-        <FlowerBed />
-        <group scale={1.76}>
+        <group scale={WALKABLE ? 1 : 1.9 / 1.3}>
+          <FlowerBed />
+        </group>
+        {!WALKABLE && <CherryFence />}
+        <group scale={WALKABLE ? 1.76 : 1.9}>
           <CherryTree />
         </group>
       </group>

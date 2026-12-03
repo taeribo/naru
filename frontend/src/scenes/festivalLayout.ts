@@ -29,7 +29,7 @@ export interface RimString {
   points: [number, number, number][]
 }
 
-const { minX, maxX, minZ } = WORLD_BOUNDS
+const { maxX } = WORLD_BOUNDS
 const SHOP_DEPTH = 3.2
 /** 가게 중심을 경계에서 안쪽으로 들이는 거리: 깊이의 절반 + 기단 + 여유. */
 const INSET = SHOP_DEPTH / 2 + 1.2
@@ -144,25 +144,6 @@ function lay({ from, to, inward, yaw, seed, kindOffset }: Line) {
   }
 }
 
-// 새 성 계단 앞의 북서쪽 노점과 서쪽 줄의 앞부분을 비운다.
-lay({
-  from: [minX + INSET, minZ + 8],
-  to: [minX + INSET, 41],
-  inward: [1, 0],
-  yaw: Math.PI / 2,
-  seed: 23,
-  kindOffset: 3,
-})
-// 서쪽 줄의 남은 가게와 초롱은 기존 좌표를 유지한다.
-for (let index = RIM_SHOPS.length - 1; index >= 0; index -= 1) {
-  if (RIM_SHOPS[index].z < -17) {
-    RIM_SHOPS.splice(index, 1)
-    RIM_STRINGS.splice(index, 1)
-  }
-}
-for (let index = RIM_SEPARATORS.length - 1; index >= 0; index -= 1) {
-  if (RIM_SEPARATORS[index].z < -17) RIM_SEPARATORS.splice(index, 1)
-}
 // 동쪽 변: 온천 테라스 계단 앞(z −40~−2)을 비우고 그 남쪽에서 스폰 옆까지.
 lay({
   from: [maxX - INSET, 4],

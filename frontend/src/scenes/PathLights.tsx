@@ -23,14 +23,12 @@ import {
 } from './hallLayout'
 import {
   BRANCH_PATHS,
-  LOOP_PATHS,
+  LOOP_INWARD_EXTENSION,
+  LOOP_PATH,
   YOKOCHO_WIDTH,
   COURT_BENCHES,
   COURT_LANTERNS,
   DEMIZUYA,
-  MAIN_PATH,
-  MAIN_PATH_WIDTH,
-  ROCK_GROUPS,
 } from './plazaGardenLayout'
 
 /**
@@ -55,35 +53,17 @@ interface Route {
   trimEnd: number
 }
 
-const [BELL_PATH, FORTUNE_PATH, WISH_PATH] = BRANCH_PATHS
+const circuit = [...LOOP_PATH, LOOP_PATH[0]]
 const ROUTES: Route[] = [
-  // 도리이(z 26.5) 바로 뒤에서 시작해 온천 우물 앞에서 멈춘다.
   {
-    points: MAIN_PATH,
-    width: MAIN_PATH_WIDTH,
-    spacing: 6,
-    trimStart: 11,
-    trimEnd: 8,
+    points: circuit,
+    width: YOKOCHO_WIDTH,
+    spacing: 10,
+    trimStart: 3,
+    trimEnd: 3,
   },
-  // 갈림목(본길 가장자리)을 지나서 시작하고, 구역 광장 앞에서 멈춘다.
-  { ...BELL_PATH, spacing: 5, trimStart: 4.5, trimEnd: 3 },
-  { ...FORTUNE_PATH, spacing: 5, trimStart: 4.5, trimEnd: 3 },
-  { ...WISH_PATH, spacing: 5, trimStart: 3.5, trimEnd: 3 },
-  // 순환 동선: 구간 이음매에서 등이 겹치지 않게 끝을 조금씩 비운다.
-  ...LOOP_PATHS.map(
-    (points): Route => ({
-      points,
-      width: YOKOCHO_WIDTH,
-      spacing: 6,
-      trimStart: 2.5,
-      trimEnd: 2.5,
-    }),
-  ),
 ]
-const ALL_PATHS = [
-  { points: MAIN_PATH, width: MAIN_PATH_WIDTH },
-  ...BRANCH_PATHS,
-]
+const ALL_PATHS = [{ points: circuit, width: YOKOCHO_WIDTH }, ...BRANCH_PATHS]
 
 /** 벚나무 마당의 벤치·석등과 데미즈야 자리. 등이 겹치지 않게 피한다. */
 const COURT_PROPS: Point[] = [
@@ -126,7 +106,6 @@ const WISH_CENTER = zoneToWorld(ZONES.wish, WISH_YAW, WISH_SCALE, 0, -0.2)
 const HALL_CLEARINGS: [number, number, number][] = [
   [FORTUNE_CENTER.x, FORTUNE_CENTER.z, 8],
   [WISH_CENTER.x, WISH_CENTER.z, 6.5],
-  [ZONES.bell[0], ZONES.bell[1], 6],
   [TAMAGO_POSITION[0], TAMAGO_POSITION[2], 7],
 ]
 
@@ -144,7 +123,7 @@ function blocked(x: number, z: number, own: Point[]) {
     return true
   if (HALL_CLEARINGS.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r))
     return true
-  return near(x, z, ROCK_GROUPS, 2.6) || near(x, z, COURT_PROPS, 1.5)
+  return near(x, z, COURT_PROPS, 1.5)
 }
 
 function routeSpots(
@@ -167,8 +146,9 @@ function routeSpots(
     const at = curve.getPointAt(u)
     const tangent = curve.getTangentAt(u)
     for (const side of [1, -1]) {
-      const x = at.x - tangent.z * side * offset
-      const z = at.z + tangent.x * side * offset
+      const clearance = offset + (side === -1 ? LOOP_INWARD_EXTENSION : 0)
+      const x = at.x - tangent.z * side * clearance
+      const z = at.z + tangent.x * side * clearance
       if (blocked(x, z, points)) continue
       if (taken.some((spot) => Math.hypot(spot.x - x, spot.z - z) < 2.5))
         continue
@@ -178,7 +158,11 @@ function routeSpots(
 }
 
 function pathLightSpots(): Spot[] {
-  const spots: Spot[] = []
+  const spots: Spot[] = [
+    { x: -39.5, z: 12.3, yaw: Math.PI / 2 },
+    { x: -39.2, z: -12.3, yaw: Math.PI / 2 },
+    { x: 52.5, z: -11.8, yaw: Math.PI / 2 },
+  ]
   ROUTES.forEach((route) => routeSpots(route, spots))
   return spots
 }

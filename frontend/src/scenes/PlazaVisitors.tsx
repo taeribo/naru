@@ -19,10 +19,18 @@ import {
   MAP_BOUNDS,
   ONSEN_HEIGHT,
   ONSEN_TERRACE,
+  ONSEN_STAIRS,
   groundHeight,
   isWalkable,
 } from './terrain'
 import type { Rect } from './terrain'
+import {
+  BRIDGE,
+  ISLAND_NECK,
+  ISLAND_TOP,
+  ISLAND_YARD,
+  bridgeHeight,
+} from './waterGardenLayout'
 import { VisitorModel, lookFor } from './VisitorModel'
 import type { OutfitColorId, VisitorOutfit } from './VisitorModel'
 import type { Snack } from './OnsenTamago'
@@ -167,6 +175,8 @@ const CLICK_LEVELS: { rect: Rect; y: number; upper?: boolean }[] = [
     y: 0.015,
   },
   { rect: ONSEN_TERRACE, y: ONSEN_HEIGHT + 0.015 },
+  { rect: ISLAND_NECK, y: ISLAND_TOP + 0.015 },
+  { rect: ISLAND_YARD, y: ISLAND_TOP + 0.015 },
   {
     rect: [BASE_TOP.x0, BASE_TOP.x1, BASE_TOP.z0, BASE_TOP.z1],
     y: CASTLE_FLOOR_Y + 0.015,
@@ -174,13 +184,26 @@ const CLICK_LEVELS: { rect: Rect; y: number; upper?: boolean }[] = [
   ...AREAS_2F.map((rect) => ({ rect, y: CASTLE_UPPER_Y + 0.025, upper: true })),
 ]
 
-function clickableRamp(rect: Rect, top: number, bottom: number) {
+function clickableRamp(rect: Rect, start: number, end: number, alongX = false) {
   const [x0, x1, z0, z1] = rect
   const geometry = new BufferGeometry()
   geometry.setAttribute(
     'position',
     new Float32BufferAttribute(
-      [x0, top, z0, x1, top, z0, x0, bottom, z1, x1, bottom, z1],
+      [
+        x0,
+        start,
+        z0,
+        x1,
+        alongX ? end : start,
+        z0,
+        x0,
+        alongX ? start : end,
+        z1,
+        x1,
+        end,
+        z1,
+      ],
       3,
     ),
   )
@@ -188,9 +211,25 @@ function clickableRamp(rect: Rect, top: number, bottom: number) {
   return geometry
 }
 
-const CASTLE_RAMPS = [
+const CLICKABLE_SLOPES = [
   clickableRamp(OUTER_STAIRS.rect, CASTLE_FLOOR_Y + 0.03, 0.19),
   clickableRamp(INNER_STAIR, CASTLE_UPPER_Y + 0.03, CASTLE_FLOOR_Y + 0.03),
+  clickableRamp(
+    [ONSEN_STAIRS.x0, ONSEN_STAIRS.x1, ONSEN_STAIRS.z0, ONSEN_STAIRS.z1],
+    0.23,
+    ONSEN_HEIGHT + 0.02,
+    true,
+  ),
+  ...Array.from({ length: 8 }, (_, index) => {
+    const segment = (BRIDGE.z0 - BRIDGE.z1) / 8
+    const near = BRIDGE.z0 - index * segment
+    const far = near - segment
+    return clickableRamp(
+      [BRIDGE.x - BRIDGE.halfWidth, BRIDGE.x + BRIDGE.halfWidth, far, near],
+      bridgeHeight(far) + 0.02,
+      bridgeHeight(near) + 0.02,
+    )
+  }),
 ]
 
 export function PlazaVisitors({
@@ -237,13 +276,13 @@ export function PlazaVisitors({
           )
         })}
       {ownId !== null &&
-        CASTLE_RAMPS.map((geometry, index) => (
+        CLICKABLE_SLOPES.map((geometry, index) => (
           <mesh
             key={index}
             geometry={geometry}
             dispose={null}
             onClick={(event) => {
-              if (event.delta > 5 || (index === 0 && ownFloor > 0)) return
+              if (event.delta > 5 || (index !== 1 && ownFloor > 0)) return
               event.stopPropagation()
               onMove(event.point.x, event.point.z)
             }}

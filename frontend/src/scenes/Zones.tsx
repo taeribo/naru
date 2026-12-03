@@ -3,6 +3,7 @@ import { Html } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
 import type { WorldPlayer } from '../services/world'
 import type { ReactNode } from 'react'
+import { ISLAND_BELL_APPROACH, ISLAND_TOP } from './waterGardenLayout'
 import { BellHall, EmaRack, OmikujiBox, OmikujiRack } from './Halls'
 import { BellTower, EmaHall, FortuneHall } from './ExperienceHalls'
 import {
@@ -168,9 +169,10 @@ export function Zones({
         <EmaRack roof={false} />
       </Zone>
       <Zone
-        position={[ZONES.bell[0], 0, ZONES.bell[1]]}
+        position={[ZONES.bell[0], ISLAND_TOP, ZONES.bell[1]]}
         yaw={BELL_YAW}
         label={ZONE_LABELS.bell}
+        labelAt={[0, 1.1, ISLAND_BELL_APPROACH.z - ZONES.bell[1]]}
         visitor={visitor}
         scale={BELL_SCALE}
         accent="#a49171"

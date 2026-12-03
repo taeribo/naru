@@ -1,19 +1,19 @@
 import { useGLTF } from '@react-three/drei'
 import { useEffect, useMemo } from 'react'
 import {
-  CircleGeometry,
   Color,
   ConeGeometry,
+  LatheGeometry,
   Mesh,
   MeshStandardMaterial,
+  Vector2,
 } from 'three'
 import type { BufferGeometry } from 'three'
 import { createSnowCap, snowMaterial } from './snow'
 import { SnowCap } from './SnowCap'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import { Torii } from './Torii'
-import { STAIRS, TORII_Z } from './terrain'
-import { PooledLight } from './lightPool'
+import { TORII_Z } from './terrain'
 
 type Model = 'shrine-hall' | 'tea-house' | 'stone-lantern' | 'mossy-boulders'
 type Position = [number, number, number]
@@ -137,38 +137,116 @@ export function Architecture({
   )
 }
 
-function Kadomatsu({ x, z }: { x: number; z: number }) {
+const BAMBOO_STALKS = [
+  {
+    x: -0.27,
+    z: 0.08,
+    height: 1.65,
+    radius: 0.13,
+    tilt: 0.11,
+    color: '#52643b',
+  },
+  {
+    x: 0.01,
+    z: -0.16,
+    height: 2.25,
+    radius: 0.15,
+    tilt: -0.035,
+    color: '#647649',
+  },
+  { x: 0.27, z: 0.1, height: 1.93, radius: 0.12, tilt: -0.1, color: '#71834c' },
+] as const
+
+function bambooGeometry(height: number, radius: number) {
+  const profile = [new Vector2(0, 0), new Vector2(radius * 1.08, 0)]
+  for (let y = 0.34; y < height - 0.28; y += 0.37) {
+    const width = radius * (1.08 - 0.15 * (y / height))
+    profile.push(
+      new Vector2(width, y - 0.018),
+      new Vector2(width * 1.09, y),
+      new Vector2(width, y + 0.026),
+    )
+  }
+  profile.push(
+    new Vector2(radius * 0.92, height),
+    new Vector2(radius * 0.7, height),
+    new Vector2(radius * 0.69, height - 0.24),
+    new Vector2(0, height - 0.24),
+  )
+  const segments = 20
+  const geometry = new LatheGeometry(profile, segments)
+  const position = geometry.attributes.position
+  for (let index = 0; index < position.count; index++) {
+    if (position.getY(index) >= height - 0.0001) {
+      position.setY(index, height + position.getX(index) * 0.7)
+    }
+  }
+  geometry.computeVertexNormals()
+
+  // Lathe indices are ordered by slice. Give the cut lip and the hollow separate finishes.
+  const edges = profile.length - 1
+  const indices = geometry.getIndex()!.array
+  const skin: number[] = []
+  const lip: number[] = []
+  const hollow: number[] = []
+  for (let slice = 0; slice < segments; slice++) {
+    const start = slice * edges * 6
+    const cut = start + (edges - 3) * 6
+    skin.push(...indices.slice(start, cut))
+    lip.push(...indices.slice(cut, cut + 6))
+    hollow.push(...indices.slice(cut + 6, start + edges * 6))
+  }
+  geometry.setIndex([...skin, ...lip, ...hollow])
+  geometry.addGroup(0, skin.length, 0)
+  geometry.addGroup(skin.length, lip.length, 1)
+  geometry.addGroup(skin.length + lip.length, hollow.length, 2)
+  return geometry
+}
+
+function Kadomatsu({ x, z, yaw }: { x: number; z: number; yaw: number }) {
+  const wood = useSurface('wood')
+  const stalks = useMemo(
+    () =>
+      BAMBOO_STALKS.map(({ height, radius }) => bambooGeometry(height, radius)),
+    [],
+  )
   return (
-    <group position={[x, 0, z]}>
-      <mesh position-y={0.31} castShadow>
-        <cylinderGeometry args={[0.39, 0.47, 0.62, 12]} />
-        <meshStandardMaterial color="#9b7250" roughness={1} />
+    <group position={[x, 0, z]} rotation-y={yaw}>
+      <mesh position-y={0.29} castShadow receiveShadow>
+        <cylinderGeometry args={[0.51, 0.59, 0.58, 24]} />
+        <meshStandardMaterial {...wood} color="#8e7350" roughness={0.96} />
       </mesh>
-      {[0.22, 0.48].map((height) => (
+      {[0.17, 0.21, 0.44, 0.48].map((height) => (
         <mesh key={height} position-y={height} rotation-x={Math.PI / 2}>
-          <torusGeometry args={[0.413, 0.038, 5, 18]} />
-          <meshStandardMaterial color="#d4b585" roughness={1} />
+          <torusGeometry args={[0.59 - height * 0.14, 0.014, 5, 28]} />
+          <meshStandardMaterial color="#c0a574" roughness={1} />
         </mesh>
       ))}
-      {[
-        [-0.21, 1.05],
-        [0.02, 1.54],
-        [0.22, 1.18],
-      ].map(([offset, height]) => (
-        <group
-          key={offset}
-          position={[offset, 0.45, -Math.abs(offset)]}
-          rotation-z={offset * -0.38}
+      {BAMBOO_STALKS.map(({ x, z, tilt, color }, index) => (
+        <mesh
+          key={x}
+          geometry={stalks[index]}
+          position={[x, 0.44, z]}
+          rotation-z={tilt}
+          castShadow
+          receiveShadow
         >
-          <mesh position-y={height / 2} castShadow>
-            <cylinderGeometry args={[0.092, 0.114, height, 9]} />
-            <meshStandardMaterial color="#708351" roughness={0.78} />
-          </mesh>
-          <mesh position-y={height + 0.004} rotation-x={-Math.PI / 2}>
-            <circleGeometry args={[0.086, 9]} />
-            <meshStandardMaterial color="#f1cf96" roughness={0.91} />
-          </mesh>
-        </group>
+          <meshStandardMaterial
+            attach="material-0"
+            color={color}
+            roughness={0.74}
+          />
+          <meshStandardMaterial
+            attach="material-1"
+            color="#d6bd81"
+            roughness={0.94}
+          />
+          <meshStandardMaterial
+            attach="material-2"
+            color="#65553b"
+            roughness={1}
+          />
+        </mesh>
       ))}
     </group>
   )
@@ -213,141 +291,16 @@ function FestivalLantern({ position }: { position: Position }) {
   )
 }
 
-const WINTER_BANKS = [
-  [-6.85, 31.8, 2.05, 0.62, 0.35],
-  [-7.9, 29.5, 1.9, 0.85, -0.41],
-  [7.2, 30.2, 2.2, 0.76, 0.34],
-  [8.95, 27.35, 2.5, 0.87, -0.21],
-  [-13.4, 24.7, 2.4, 0.8, -0.13],
-  [13.5, 24.9, 2.5, 0.75, 0.17],
-]
-
-function WinterBanks() {
-  const geometry = useMemo(() => {
-    const patch = new CircleGeometry(1, 28).rotateX(-Math.PI / 2)
-    const points = patch.attributes.position
-    for (let index = 1; index < points.count; index += 1) {
-      const angle = ((index - 1) * Math.PI * 2) / 28
-      const edge = 1 + 0.18 * Math.sin(angle * 3) + 0.1 * Math.cos(angle * 7)
-      points.setXYZ(
-        index,
-        points.getX(index) * edge,
-        0,
-        points.getZ(index) * edge,
-      )
-    }
-    points.setY(0, 0.13)
-    patch.computeVertexNormals()
-    return patch
-  }, [])
-
-  return WINTER_BANKS.map(([x, z, width, depth, yaw], index) => (
-    <mesh
-      key={x}
-      geometry={geometry}
-      position={[x, 0.063, z]}
-      scale={[width, 1, depth]}
-      rotation-y={yaw}
-      receiveShadow
-    >
-      <meshStandardMaterial
-        color={index % 2 ? '#d5d5d3' : '#c0c8ce'}
-        roughness={1}
-      />
-    </mesh>
-  ))
-}
-
-function PaperLantern({ position }: { position: Position }) {
-  return (
-    <group position={position}>
-      <mesh scale={[0.76, 1, 0.76]} castShadow>
-        <sphereGeometry args={[0.56, 14, 10]} />
-        <meshStandardMaterial
-          color="#ffd299"
-          emissive="#ff922f"
-          emissiveIntensity={0.83}
-          roughness={0.89}
-        />
-      </mesh>
-      {[-0.36, -0.18, 0, 0.18, 0.36].map((y) => (
-        <mesh key={y} position-y={y} rotation-x={Math.PI / 2}>
-          <torusGeometry
-            args={[0.416 * Math.sqrt(1 - (y / 0.56) ** 2), 0.013, 4, 18]}
-          />
-          <meshStandardMaterial color="#9f623a" roughness={1} />
-        </mesh>
-      ))}
-      <mesh position-y={0.61}>
-        <cylinderGeometry args={[0.027, 0.027, 0.23, 6]} />
-        <meshStandardMaterial color="#583724" roughness={1} />
-      </mesh>
-    </group>
-  )
-}
-
 export function EntranceArchitecture() {
   return (
     <group>
       <Torii />
-      <WinterBanks />
-      <PaperLantern position={[-16.4, 3.2, TORII_Z + 1.9]} />
-      <PaperLantern position={[-18.45, 3.2, TORII_Z + 1.3]} />
-      <PaperLantern position={[16.45, 3.66, TORII_Z + 0.15]} />
-      <PaperLantern position={[18.3, 3.66, TORII_Z + 1.03]} />
-      <Kadomatsu x={-4.65} z={STAIRS.bottomZ + 0.25} />
-      <FestivalLantern position={[-6.4, 0, 34.4]} />
-      <FestivalLantern position={[6.6, 0, 33.8]} />
-      <FestivalLantern position={[-5.55, 0, STAIRS.bottomZ - 3.25]} />
-      <FestivalLantern position={[5.45, 0, STAIRS.bottomZ - 3.8]} />
+      <Kadomatsu x={-5.7} z={TORII_Z + 1.15} yaw={-0.24} />
+      <Kadomatsu x={5.7} z={TORII_Z + 1.15} yaw={0.31} />
       <FestivalLantern position={[-11.2, 0, 17.2]} />
       <FestivalLantern position={[12.4, 0, 16.1]} />
       <FestivalLantern position={[-8.4, 0, 3.7]} />
       <FestivalLantern position={[9.8, 0, 1.15]} />
-      <PooledLight
-        position={[-6.4, 2.25, 34.4]}
-        color="#ffbc68"
-        intensity={20}
-        distance={8}
-      />
-      <PooledLight
-        position={[6.6, 2.25, 33.8]}
-        color="#ffb56c"
-        intensity={23}
-        distance={8}
-      />
-      <Architecture
-        model="stone-lantern"
-        position={[-5.3, 0, STAIRS.bottomZ + 0.9]}
-        scale={0.85}
-      />
-      <Architecture
-        model="stone-lantern"
-        position={[5.2, 0, STAIRS.bottomZ - 0.4]}
-        scale={0.83}
-      />
-      <Architecture
-        model="mossy-boulders"
-        position={[-6.8, 0, STAIRS.bottomZ - 1.3]}
-        scale={0.64}
-      />
-      <Architecture
-        model="mossy-boulders"
-        position={[6.9, 0, STAIRS.bottomZ - 2.5]}
-        scale={0.72}
-      />
-      <PooledLight
-        position={[-4.9, 2.0, STAIRS.bottomZ - 1.0]}
-        color="#ffbb6c"
-        intensity={36}
-        distance={10}
-      />
-      <PooledLight
-        position={[4.95, 2.2, STAIRS.bottomZ - 3.2]}
-        color="#ffbb6c"
-        intensity={39}
-        distance={10}
-      />
     </group>
   )
 }

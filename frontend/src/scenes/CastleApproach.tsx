@@ -9,7 +9,6 @@ import {
   GATE,
   OUTER_STAIRS,
 } from './castleLayout'
-import { Architecture } from './EntranceArchitecture'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 
 const STONE = '#8c8790'
@@ -253,19 +252,6 @@ export function CastleApproach() {
         <meshStandardMaterial color="#eef2f8" roughness={1} />
       </mesh>
       <Gate />
-      {[-1, 1].map((side) => (
-        <Architecture
-          key={side}
-          model="stone-lantern"
-          position={[
-            GATE.x + side * 6.6,
-            CASTLE_FLOOR_Y,
-            (GATE.z0 + GATE.z1) / 2 - 1.6,
-          ]}
-          scale={0.9}
-          yaw={side > 0 ? Math.PI : 0}
-        />
-      ))}
     </group>
   )
 }

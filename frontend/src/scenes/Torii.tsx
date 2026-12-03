@@ -142,7 +142,7 @@ export function Torii() {
   const braid = useMemo(() => [0, 1, 2].map(braidGeometry), [])
 
   return (
-    <group position={[0, TORII_BASE_Y, TORII_Z]}>
+    <group position={[0, TORII_BASE_Y, TORII_Z]} scale-y={1.08}>
       {[-1, 1].map((side) => (
         <group
           key={side}

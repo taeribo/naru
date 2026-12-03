@@ -1,6 +1,14 @@
+import { ISLAND_BELL_APPROACH } from '../scenes/waterGardenLayout'
 import { useRef, useState } from 'react'
 import type { WorldPlayer } from '../services/world'
-import { MAP_BOUNDS, ONSEN_ENTRY_APPROACH, ZONES } from '../scenes/terrain'
+import {
+  ENTRY_STALL_WALL_SHIFT,
+  MAP_BOUNDS,
+  ONSEN_ENTRY_APPROACH,
+  TORII_Z,
+  WEST_EXPERIENCE_APPROACH,
+  ZONES,
+} from '../scenes/terrain'
 
 /**
  * 광장 지도 사진(public/map/overview.jpg)을 찍은 카메라의 투영 행렬.
@@ -38,7 +46,7 @@ const PLACES: Place[] = [
     sub: '먹거리 노점',
     photo: 'stalls',
     x: -9.4,
-    z: 34,
+    z: 34 + ENTRY_STALL_WALL_SHIFT,
     r: 5.5,
   },
   {
@@ -46,7 +54,7 @@ const PLACES: Place[] = [
     sub: '먹거리 노점',
     photo: 'stalls',
     x: 9.4,
-    z: 34,
+    z: 34 + ENTRY_STALL_WALL_SHIFT,
     r: 5.5,
   },
   {
@@ -54,7 +62,7 @@ const PLACES: Place[] = [
     sub: '계단 위 붉은 문',
     photo: 'torii',
     x: 0,
-    z: 26.5,
+    z: TORII_Z,
     r: 5,
   },
   {
@@ -73,7 +81,7 @@ const PLACES: Place[] = [
     x: ZONES.fortune[0],
     z: ZONES.fortune[1],
     r: 5,
-    walkTo: { x: ZONES.fortune[0] + 3, z: ZONES.fortune[1] - 3.3 },
+    walkTo: WEST_EXPERIENCE_APPROACH.fortune,
   },
   {
     name: '소원패',
@@ -83,16 +91,16 @@ const PLACES: Place[] = [
     z: ZONES.wish[1],
     r: 5,
     // 에마당 앞(WISH_YAW 방향 앞쪽 약 5.8m).
-    walkTo: { x: ZONES.wish[0] + 3.9, z: ZONES.wish[1] - 4.3 },
+    walkTo: WEST_EXPERIENCE_APPROACH.wish,
   },
   {
     name: '종울리기',
     sub: '종루',
     photo: 'bell',
-    x: 24,
-    z: 6,
+    x: ZONES.bell[0],
+    z: ZONES.bell[1],
     r: 5.5,
-    walkTo: { x: 19.7, z: 10.2 },
+    walkTo: ISLAND_BELL_APPROACH,
   },
   {
     name: '온천',

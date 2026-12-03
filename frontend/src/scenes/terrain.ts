@@ -4,6 +4,7 @@
 /** Keep the front movement limit and spawn synchronized with WorldRooms.java. */
 export const WORLD_BOUNDS = { minX: -54, maxX: 54, minZ: -38, maxZ: 46 }
 export const FRONT_WALL_Z = WORLD_BOUNDS.maxZ + 1.6
+export const ENTRY_STALL_WALL_SHIFT = 3.2
 export const ENTRY_SPAWN_Z = WORLD_BOUNDS.maxZ - 2.5
 
 export const COURTYARD = {
@@ -31,7 +32,11 @@ import {
   OUTER_STAIRS,
 } from './castleLayout'
 import type { Rect } from './castleLayout'
-import { WATER_GARDEN_AREAS, gardenHeight } from './waterGardenLayout'
+import {
+  ISLAND_BELL,
+  WATER_GARDEN_AREAS,
+  gardenHeight,
+} from './waterGardenLayout'
 
 /** [minX, maxX, minZ, maxZ] */
 export type { Rect }
@@ -171,18 +176,22 @@ export const LANDING_HEIGHT = STAIRS.rise * STAIRS.upSteps // 1.2
 /** 도리이 기둥이 서는 높이: 계단이 있으면 착지대 위, 없으면 바닥. */
 export const TORII_BASE_Y = ENTRY_STAIRS ? LANDING_HEIGHT : 0
 /** 도리이는 착지대 한가운데에 선다. */
-export const TORII_Z = (STAIRS_TOP_Z + LANDING_END_Z) / 2
+export const TORII_Z = (STAIRS_TOP_Z + LANDING_END_Z) / 2 + 1.5
 
 // Referenced by the server's plaza collision check.
 export const CHERRY_POSITION: [number, number, number] = [-7.8, 0, 2.5]
 
 export const ZONES = {
-  fortune: [-34, 10],
-  wish: [-24, 5],
-  bell: [24, 6],
+  fortune: [-45, 10],
+  wish: [-45, -10],
+  bell: [ISLAND_BELL.x, ISLAND_BELL.z],
   rest: [68, -16],
 } as const
 
+export const WEST_EXPERIENCE_APPROACH = {
+  fortune: { x: ZONES.fortune[0] + 4.5, z: ZONES.fortune[1] },
+  wish: { x: ZONES.wish[0] + 5.8, z: ZONES.wish[1] },
+}
 export const ONSEN_HOUSE = { x: 83, z: -21, yaw: -Math.PI / 2 }
 export const ONSEN_BATH_YAW = Math.PI / 2
 // 남쪽 돌계단 앞에서 멈추고, 탕으로는 직접 걸어 들어간다.

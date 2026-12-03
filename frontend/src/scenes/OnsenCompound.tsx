@@ -3,12 +3,7 @@ import { BoxGeometry, PlaneGeometry, Vector2 } from 'three'
 import type { BufferGeometry } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { projectSurfaceUvs, useSurface } from './surfaces'
-import {
-  ONSEN_ENTRY_APPROACH,
-  ONSEN_HEIGHT,
-  ONSEN_STAIRS,
-  ONSEN_TERRACE,
-} from './terrain'
+import { ONSEN_HEIGHT, ONSEN_STAIRS, ONSEN_TERRACE } from './terrain'
 
 const [X0, X1, Z0, Z1] = ONSEN_TERRACE
 const TILE = 3.4
@@ -44,7 +39,7 @@ function railRun(
   horizontal: boolean,
   wall: BufferGeometry[],
   post: BufferGeometry[],
-  snow: BufferGeometry[],
+  snow?: BufferGeometry[],
 ) {
   const at = (a: number, b: number, y: number, height: number, grow = 0) => {
     const half = RAIL_THICKNESS / 2 + grow
@@ -54,7 +49,7 @@ function railRun(
   }
   wall.push(at(from, to, ONSEN_HEIGHT, RAIL_HEIGHT))
   // 난간 윗면에 얹힌 눈.
-  snow.push(at(from + 0.1, to - 0.1, ONSEN_HEIGHT + RAIL_HEIGHT, 0.08, 0.04))
+  snow?.push(at(from + 0.1, to - 0.1, ONSEN_HEIGHT + RAIL_HEIGHT, 0.08, 0.04))
   const count = Math.max(1, Math.round((to - from) / POST_SPACING))
   for (let index = 0; index <= count; index += 1) {
     const along = from + ((to - from) * index) / count
@@ -78,7 +73,7 @@ function railRun(
             RAIL_HEIGHT + 0.3,
           ),
     )
-    snow.push(
+    snow?.push(
       horizontal
         ? block(
             along - size - 0.04,
@@ -112,8 +107,8 @@ export function OnsenCompound() {
     const post: BufferGeometry[] = []
     const snow: BufferGeometry[] = []
     const { z0, z1 } = ONSEN_STAIRS
-    railRun(Z0 + INSET, z0 - 0.4, X0 + INSET, false, wall, post, snow)
-    railRun(z1 + 0.4, Z1 - INSET, X0 + INSET, false, wall, post, snow)
+    railRun(Z0 + INSET, z0 - 0.4, X0 + INSET, false, wall, post)
+    railRun(z1 + 0.4, Z1 - INSET, X0 + INSET, false, wall, post)
     railRun(X0 + INSET, X1 - INSET, Z0 + INSET, true, wall, post, snow)
     railRun(X0 + INSET, X1 - INSET, Z1 - INSET, true, wall, post, snow)
     railRun(Z0 + INSET, Z1 - INSET, X1 - INSET, false, wall, post, snow)
@@ -140,31 +135,20 @@ export function OnsenCompound() {
       snow: mergeGeometries(snow),
     }
   }, [])
-  // 테라스 윗면 판석과 계단 위에서 탕 앞까지 이어지는 밝은 길.
-  const paving = useMemo(
-    () =>
-      (
-        [
-          [X0, X1, Z0, Z1, '#a39b93'],
-          [ONSEN_STAIRS.x1, 62, ONSEN_STAIRS.z0, -4, '#c0b8ad'],
-          [62, ONSEN_ENTRY_APPROACH.x + 1, -7, -4, '#c0b8ad'],
-        ] as const
-      ).map(([x0, x1, z0, z1, color]) => {
-        const width = x1 - x0
-        const depth = z1 - z0
-        const geometry = new PlaneGeometry(width, depth)
-        const uv = geometry.attributes.uv
-        for (let index = 0; index < uv.count; index++) {
-          uv.setXY(
-            index,
-            (x0 + uv.getX(index) * width) / TILE,
-            (-z1 + uv.getY(index) * depth) / TILE,
-          )
-        }
-        return { geometry, color, x: (x0 + x1) / 2, z: (z0 + z1) / 2 }
-      }),
-    [],
-  )
+  const paving = useMemo(() => {
+    const width = X1 - X0
+    const depth = Z1 - Z0
+    const geometry = new PlaneGeometry(width, depth)
+    const uv = geometry.attributes.uv
+    for (let index = 0; index < uv.count; index++) {
+      uv.setXY(
+        index,
+        (X0 + uv.getX(index) * width) / TILE,
+        (-Z1 + uv.getY(index) * depth) / TILE,
+      )
+    }
+    return geometry
+  }, [])
   return (
     <>
       <mesh geometry={parts.terrace} receiveShadow>
@@ -179,22 +163,19 @@ export function OnsenCompound() {
       <mesh geometry={parts.snow}>
         <meshStandardMaterial color="#eef2f8" roughness={1} />
       </mesh>
-      {paving.map(({ geometry, color, x, z }, index) => (
-        <mesh
-          key={index}
-          receiveShadow
-          geometry={geometry}
-          rotation-x={-Math.PI / 2}
-          position={[x, ONSEN_HEIGHT + 0.01 + index * 0.008, z]}
-        >
-          <meshStandardMaterial
-            {...stone}
-            normalScale={relief}
-            roughness={0.89}
-            color={color}
-          />
-        </mesh>
-      ))}
+      <mesh
+        receiveShadow
+        geometry={paving}
+        rotation-x={-Math.PI / 2}
+        position={[(X0 + X1) / 2, ONSEN_HEIGHT + 0.01, (Z0 + Z1) / 2]}
+      >
+        <meshStandardMaterial
+          {...stone}
+          normalScale={relief}
+          roughness={0.89}
+          color="#a39b93"
+        />
+      </mesh>
     </>
   )
 }

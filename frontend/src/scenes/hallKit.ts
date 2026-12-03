@@ -48,7 +48,8 @@ export function templeRoof({
   const gable = ridgeHalf >= halfX
   const positions: number[] = []
   const uvs: number[] = []
-  const indices: number[] = []
+  const upperIndices: number[] = []
+  const undersideIndices: number[] = []
 
   function surfaceY(u: number, v: number) {
     const across = Math.abs(v)
@@ -78,9 +79,9 @@ export function templeRoof({
     for (let j = 0; j < segments; j += 1) {
       const a = i * row + j
       const b = a + row
-      indices.push(a, a + 1, b, b, a + 1, b + 1)
-      indices.push(lower + a, lower + b, lower + a + 1)
-      indices.push(lower + b, lower + b + 1, lower + a + 1)
+      upperIndices.push(a, a + 1, b, b, a + 1, b + 1)
+      undersideIndices.push(lower + a, lower + b, lower + a + 1)
+      undersideIndices.push(lower + b, lower + b + 1, lower + a + 1)
     }
   }
   // 처마 끝 띠: 테두리를 한 바퀴 돌며 윗면과 밑면을 잇는다.
@@ -91,13 +92,15 @@ export function templeRoof({
   for (let i = segments; i > 0; i -= 1) ring.push(i * row)
   ring.forEach((top, index) => {
     const next = ring[(index + 1) % ring.length]
-    indices.push(top, lower + top, next, next, lower + top, lower + next)
+    upperIndices.push(top, lower + top, next, next, lower + top, lower + next)
   })
 
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
   geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
-  geometry.setIndex(indices)
+  geometry.setIndex([...upperIndices, ...undersideIndices])
+  geometry.addGroup(0, upperIndices.length, 0)
+  geometry.addGroup(upperIndices.length, undersideIndices.length, 1)
   geometry.computeVertexNormals()
   return geometry
 }
