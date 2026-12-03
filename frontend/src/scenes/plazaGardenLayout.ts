@@ -118,8 +118,7 @@ const polar = (angle: number, radius: number): Point => [
   COURT_CENTER[1] + Math.sin(angle) * radius,
 ]
 /** 벤치 앞면(+z)이 벚나무를 향하도록 yaw를 맞춘다. */
-/** 실사 비율: 길이 약 1.8m, 앉는 높이 약 0.46m. */
-export const COURT_BENCH_SCALE = [0.86, 0.75, 0.9] as const
+export const COURT_BENCH_SCALE = [2.36, 2.16, 2.24] as const
 export const COURT_BENCHES = [0.95, 1.32, 1.65].map((turns) => {
   const angle = Math.PI * turns
   const [x, z] = polar(angle, 9.4)

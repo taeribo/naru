@@ -36,10 +36,10 @@ import {
  * 짙은 청동 기둥 위 젖빛 유리에서 따뜻한 빛이 새어 나와 발밑 석판을 둥글게 밝힌다.
  * 실제 광원 대신 발광 재질과 바닥 빛 웅덩이(가산 합성)만 써서 모바일 비용이 거의 없다.
  */
-/** 실사 비율: 볼라드 등 높이 약 1m(이전 크기의 약 1.5배). */
-const POST_HEIGHT = 0.62
-const GLASS_HEIGHT = 0.3
-const GLOW_SIZE = 3.8
+/** 이전 크기의 두 배. */
+const POST_HEIGHT = 0.84
+const GLASS_HEIGHT = 0.4
+const GLOW_SIZE = 5.2
 /** 길 가장자리에서 등까지 띄우는 거리(m). */
 const EDGE_GAP = 0.45
 
@@ -169,16 +169,16 @@ function pathLightSpots(): Spot[] {
 }
 
 function buildPost() {
-  const post = new BoxGeometry(0.18, POST_HEIGHT, 0.18).translate(
+  const post = new BoxGeometry(0.24, POST_HEIGHT, 0.24).translate(
     0,
     POST_HEIGHT / 2,
     0,
   )
-  const base = new BoxGeometry(0.25, 0.07, 0.25).translate(0, 0.035, 0)
+  const base = new BoxGeometry(0.34, 0.1, 0.34).translate(0, 0.05, 0)
   // 유리 위아래의 얇은 테
-  const lower = new BoxGeometry(0.22, 0.03, 0.22).translate(
+  const lower = new BoxGeometry(0.3, 0.04, 0.3).translate(
     0,
-    POST_HEIGHT + 0.015,
+    POST_HEIGHT + 0.02,
     0,
   )
   const geometry = mergeGeometries([post, base, lower])
@@ -186,7 +186,7 @@ function buildPost() {
   return geometry
 }
 
-const capY = POST_HEIGHT + 0.03 + GLASS_HEIGHT
+const capY = POST_HEIGHT + 0.04 + GLASS_HEIGHT
 
 function buildGlowTexture() {
   const size = 128
@@ -250,10 +250,10 @@ export function PathLights() {
       <instancedMesh
         args={[undefined, undefined, count]}
         ref={(mesh) =>
-          place(mesh, spots, upright(POST_HEIGHT + 0.03 + GLASS_HEIGHT / 2))
+          place(mesh, spots, upright(POST_HEIGHT + 0.04 + GLASS_HEIGHT / 2))
         }
       >
-        <boxGeometry args={[0.19, GLASS_HEIGHT, 0.19]} />
+        <boxGeometry args={[0.26, GLASS_HEIGHT, 0.26]} />
         <meshStandardMaterial
           color="#fff1d6"
           emissive="#ffb35c"
@@ -264,10 +264,10 @@ export function PathLights() {
       </instancedMesh>
       <instancedMesh
         args={[undefined, undefined, count]}
-        ref={(mesh) => place(mesh, spots, upright(capY + 0.03))}
+        ref={(mesh) => place(mesh, spots, upright(capY + 0.04))}
         castShadow
       >
-        <boxGeometry args={[0.28, 0.06, 0.28]} />
+        <boxGeometry args={[0.38, 0.08, 0.38]} />
         <meshStandardMaterial
           color="#2e2823"
           metalness={0.55}
