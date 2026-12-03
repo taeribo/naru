@@ -74,7 +74,7 @@ export type Snack = {
 }
 
 /** 국자로 달걀을 넣을 때 서는 자리: 우물 바로 앞에서 우물을 바라본다. */
-const LADLE_SPOT: Seat = {
+export const LADLE_SPOT: Seat = {
   x: TAMAGO_POSITION[0] + Math.sin(TAMAGO_YAW) * 1.75,
   y: ONSEN_HEIGHT,
   z: TAMAGO_POSITION[2] + Math.cos(TAMAGO_YAW) * 1.75,

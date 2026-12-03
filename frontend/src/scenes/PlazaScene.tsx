@@ -10,10 +10,12 @@ import {
   DECK_OUT,
   INNER_1F,
   INNER_2F,
+  TEAHOUSE_INNER,
 } from './castleLayout'
 import { CherryPetals } from './CherryPetals'
 import { CameraFade } from './CameraFade'
 import { castleView } from './castleView'
+import { teaView } from './teaView'
 import { CherryFence } from './CherryFence'
 import { CherryTree } from './CherryTree'
 import { EntranceArchitecture } from './EntranceArchitecture'
@@ -33,6 +35,7 @@ import { Hills } from './Hills'
 import { Japan } from './Japan'
 import { PlazaBenches } from './PlazaBenches'
 import { AmbientCrowd } from './AmbientCrowd'
+import { RearGarden } from './RearGarden'
 import { Animals } from './Animals'
 import { PlazaVisitors } from './PlazaVisitors'
 import { Sky } from './Sky'
@@ -102,6 +105,20 @@ const GROUND_CAMERA_BOUNDS = new Box3(
   ),
 )
 
+/** 다실 안: 카메라를 방 안(벽·천장 안쪽)에 가둔다. */
+const TEA_CAMERA_BOUNDS = new Box3(
+  new Vector3(
+    TEAHOUSE_INNER[0] + CAMERA_WALL_MARGIN,
+    CASTLE_FLOOR_Y + CAMERA_WALL_MARGIN,
+    TEAHOUSE_INNER[2] + CAMERA_WALL_MARGIN,
+  ),
+  new Vector3(
+    TEAHOUSE_INNER[1] - CAMERA_WALL_MARGIN,
+    CASTLE_FLOOR_Y + 5.6,
+    TEAHOUSE_INNER[3] - CAMERA_WALL_MARGIN,
+  ),
+)
+
 const UPPER_CAMERA_BOUNDS = new Box3(
   new Vector3(
     INNER_2F.x0 + CAMERA_WALL_MARGIN,
@@ -164,6 +181,7 @@ function VisitorCamera({
 
   useFrame((_, delta) => {
     const camera = orbitCamera
+    const tea = teaView.inside
     const mode = castleView.mode
     const orbit = controls.current
     const pose = ownPose.current?.position
@@ -187,7 +205,7 @@ function VisitorCamera({
     camera.position.z += dz
     orbit.target.x += dx
     orbit.target.z += dz
-    const indoor = mode === 1 || mode === 2
+    const indoor = mode === 1 || mode === 2 || tea
     const wanted = indoor
       ? -CAMERA_INDOOR_DROP
       : sledView.riding
@@ -199,7 +217,7 @@ function VisitorCamera({
     orbit.target.y += drop
     const limit = indoor ? CAMERA_INDOOR_MAX : CAMERA_MAX
     orbit.maxDistance = limit
-    orbit.minDistance = mode !== 0 ? CAMERA_FIRST_PERSON : CAMERA_MIN
+    orbit.minDistance = mode !== 0 || tea ? CAMERA_FIRST_PERSON : CAMERA_MIN
     const distance = camera.position.distanceTo(orbit.target)
     if (distance > limit + 0.05) {
       const pull = (distance - limit) * blend
@@ -209,14 +227,16 @@ function VisitorCamera({
     }
     viewCamera.position.copy(camera.position)
     viewCamera.quaternion.copy(camera.quaternion)
-    if (mode !== 0) {
+    if (mode !== 0 || tea) {
       const { bounds, ray, hit, gaze } = wallClip
       bounds.copy(
-        mode === 1
-          ? GROUND_CAMERA_BOUNDS
-          : mode === 2
-            ? UPPER_CAMERA_BOUNDS
-            : BALCONY_CAMERA_BOUNDS,
+        mode === 0
+          ? TEA_CAMERA_BOUNDS
+          : mode === 1
+            ? GROUND_CAMERA_BOUNDS
+            : mode === 2
+              ? UPPER_CAMERA_BOUNDS
+              : BALCONY_CAMERA_BOUNDS,
       )
       if (mode === 1 && castleView.onStair)
         bounds.max.y = UPPER_CAMERA_BOUNDS.max.y
@@ -587,6 +607,12 @@ export function PlazaScene({
         />
         <Zones onSelect={onOpenZone} visitor={visitor} />
         <Castle visitor={visitor} />
+        <RearGarden
+          visitor={visitor}
+          snack={snack}
+          onSnack={setSnack}
+          onMove={world.arrive ?? world.move}
+        />
         <PlazaBenches
           visitor={visitor}
           snack={snack}

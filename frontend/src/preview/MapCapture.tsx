@@ -1,3 +1,4 @@
+import { DEMIZUYA } from '../scenes/plazaGardenLayout'
 import { WaterGarden } from '../scenes/WaterGarden'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useRef } from 'react'
@@ -10,6 +11,8 @@ import {
   INNER_2F,
 } from '../scenes/castleLayout'
 import { Castle } from '../scenes/Castle'
+import { RearGarden } from '../scenes/RearGarden'
+import type { WorldPlayer } from '../services/world'
 import { ChochinStrings } from '../scenes/ChochinStrings'
 import { CherryFence } from '../scenes/CherryFence'
 import { Karesansui } from '../scenes/Karesansui'
@@ -62,6 +65,7 @@ const VIEWS: Record<
 > = {
   entrance: { from: [0, 3.4, 53], at: [0, 3, 32] },
   stalls: { from: [0, 3.6, 44], at: [9.4, 2, 37] },
+  market: { from: [38, 7.4, 25], at: [49, 2.5, 39] },
   torii: { from: [0, 3.4, 40], at: [0, 4.4, TORII_Z] },
   cherry: { from: [6, 6.5, 25], at: [-7.8, 4.6, 2.5] },
   fortune: {
@@ -82,7 +86,10 @@ const VIEWS: Record<
   castle: { from: [-48, 12, -20], at: [-48, 10, -76] },
   gate: { from: [-48, 3.2, -40], at: [-48, 7, -60] },
   sanctuary: { from: [18.4, 6, -12], at: [18.4, 4, -31] },
-  demizuya: { from: [24, 5, 17.5], at: [33.5, 1.4, 23.9] },
+  demizuya: {
+    from: [DEMIZUYA.x - 8, 5, DEMIZUYA.z - 5],
+    at: [DEMIZUYA.x, 1.4, DEMIZUYA.z],
+  },
   sled: { from: [20, 4.5, 2], at: [14.6, 1.4, 11.6] },
   hokoraEast: { from: [31, 3.5, -8], at: [40, 1.8, -14] },
   hokoraWest: { from: [-33, 3.5, 16], at: [-41, 1.8, 22] },
@@ -110,11 +117,37 @@ const VIEWS: Record<
   spoutPond: { from: [-48, 5, 33], at: [-42, 2.5, 39] },
   onsenSouth: { from: [76, 8, 6], at: [76, 6, 26] },
   eggOnsen: { from: [72, 8.2, -23], at: [69, 5.2, -35.4] },
+  nohStage: { from: [-46, 7.1, -58], at: [-51, 6.1, -72] },
+  nohAudience: { from: [-52, 7.4, -60], at: [-48, 6.2, -74] },
+  nohFromDoor: { from: [-48, 7.0, -56.2], at: [-43, 6.4, -80] },
+  nohSide: { from: [-40, 7.6, -57], at: [-57, 6, -72] },
+  nohBand: { from: [-51, 7.0, -69.5], at: [-51, 6.0, -75.4] },
+  nohFaces: { from: [-53, 7.4, -70], at: [-53, 6.2, -61] },
+  gardenDoor: { from: [-43, 7.0, -75], at: [-46, 5.8, -96] },
+  gardenHigh: { from: [-30, 17, -78], at: [-50, 5, -94] },
+  gardenSand: { from: [-49, 7.2, -83], at: [-62, 5.2, -82.5] },
+  teaDoor: { from: [-34.6, 6.9, -90.5], at: [-34.6, 5.9, -101] },
+  teaSide: { from: [-52, 7.5, -92], at: [-35, 6.2, -100] },
+  gardenWater: { from: [-54, 12, -85], at: [-54, 4.5, -96] },
+  gardenPond: { from: [-46, 7.4, -84], at: [-55, 5.0, -95.5] },
+  teaIn: { from: [-31, 6.5, -103.5], at: [-40, 5.8, -97.5] },
+  teaInPond: { from: [-31, 6.3, -102], at: [-52, 5.4, -94] },
+  stairHall: { from: [-47, 8.6, -63], at: [-37, 6.3, -73] },
+  gardenTea: { from: [-47, 7, -88], at: [-33, 6.5, -100] },
   balcony: {
     from: [CASTLE_TOWER[0], CASTLE_UPPER_Y + 1.7, INNER_2F.z1 + DECK_OUT - 0.4],
     at: [-4, 0, 4],
   },
 }
+
+/** ?hall: 성 1층 안에 방문자가 있는 것으로 그려 실내(무대·출구)를 촬영한다. */
+const HALL = new URLSearchParams(location.search).has('hall')
+const HALL_VISITOR = {
+  id: 'capture',
+  x: -48,
+  z: -60,
+  floor: 0,
+} as unknown as WorldPlayer
 
 /** 촬영한 사진을 받아 저장하는 로컬 개발용 주소. */
 const SAVE_URL = 'http://localhost:5181/'
@@ -396,7 +429,8 @@ createRoot(document.getElementById('root')!).render(
       <OnsenCompound />
       <OnsenBamboo />
       <RockBath />
-      <Castle />
+      <Castle visitor={HALL ? HALL_VISITOR : undefined} />
+      <RearGarden snack={null} onSnack={() => {}} onMove={() => {}} />
       {!WALKABLE && <WaterGarden />}
       <Japan />
       <Zones onSelect={() => {}} visitor={undefined} />

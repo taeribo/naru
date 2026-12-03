@@ -28,6 +28,7 @@ import {
   COURT_BENCH_SCALE,
   COURT_LANTERNS,
   DEMIZUYA,
+  DEMIZUYA_SCALE,
   HOKORA,
   POND_CENTER,
   POND_CONTROLS,
@@ -153,7 +154,7 @@ function Demizuya({ x, z, yaw }: { x: number; z: number; yaw: number }) {
   const roofSurface = useSurface('roof')
   const parts = useMemo(buildDemizuya, [])
   return (
-    <group position={[x, 0, z]} rotation-y={yaw}>
+    <group position={[x, 0, z]} rotation-y={yaw} scale={[...DEMIZUYA_SCALE]}>
       <ContactShade width={5.2} depth={4.2} />
       <mesh geometry={parts.stone} castShadow receiveShadow>
         <meshStandardMaterial

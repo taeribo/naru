@@ -25,7 +25,9 @@ import {
   CASTLE_PLAZA_OBSTACLE,
   CASTLE_UPPER_Y,
   DOOR_AREA,
+  EXIT_PASSAGE,
   FORECOURT,
+  GARDEN_AREAS,
   INNER_STAIR,
   INNER_STAIR_LOWER,
   INNER_STAIR_UPPER,
@@ -71,7 +73,7 @@ const ONSEN_NORTH_YARD: Rect = [60, 80.5, -38.8, -27]
 export const ONSEN_SITE: Rect = [ONSEN_STAIRS.x0, 104, -40, 22]
 
 /** 성은 광장 북서쪽에 높은 기단 위로 선다. 지형이 평평하게 유지되는 구역: 광장, 참배길, 성·온천 부지. */
-export const CASTLE_SITE: Rect = [-75, -21, -89, -36]
+export const CASTLE_SITE: Rect = [-75, -21, -108, -36]
 const FLAT_AREAS: Rect[] = [
   [WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ],
   ...AVENUE,
@@ -87,12 +89,15 @@ export const WALKABLE_AREAS: Rect[] = [
   [WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ],
   ...AVENUE,
   ...ONSEN_ACCESS,
+  [54, 58.8, 15, 21], // Demizuya approach beside the west retaining wall.
   ONSEN_YARD,
   ONSEN_NORTH_YARD,
   APRON,
   FORECOURT,
   DOOR_AREA,
   ...AREAS_1F,
+  EXIT_PASSAGE,
+  ...GARDEN_AREAS,
   ...WATER_GARDEN_AREAS,
 ]
 
@@ -185,8 +190,8 @@ export const TORII_Z = (STAIRS_TOP_Z + LANDING_END_Z) / 2 + 1.5
 export const CHERRY_POSITION: [number, number, number] = [-7.8, 0, 2.5]
 
 export const ZONES = {
-  fortune: [-45, 10],
-  wish: [-45, -10],
+  fortune: [-49.3, 10],
+  wish: [-52.7, -10],
   bell: [ISLAND_BELL.x, ISLAND_BELL.z],
   rest: [68, -16],
 } as const
@@ -244,6 +249,11 @@ export function groundHeight(
   if (inRect(x, z, APRON) || inRect(x, z, FORECOURT) || inRect(x, z, DOOR_AREA))
     return CASTLE_FLOOR_Y
   if (AREAS_1F.some((area) => inRect(x, z, area))) return CASTLE_FLOOR_Y
+  if (
+    inRect(x, z, EXIT_PASSAGE) ||
+    GARDEN_AREAS.some((area) => inRect(x, z, area))
+  )
+    return CASTLE_FLOOR_Y
   if (inRect(x, z, ONSEN_TERRACE)) return ONSEN_HEIGHT
   if (inRect(x, z, ONSEN_ACCESS[0])) {
     const { x0, x1, steps } = ONSEN_STAIRS

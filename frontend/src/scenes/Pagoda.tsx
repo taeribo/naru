@@ -9,6 +9,7 @@ import {
 } from 'three'
 import type { InstancedMesh } from 'three'
 import { PAGODA } from './pagodaLayout'
+import { elevation } from './terrain'
 import { SnowCap } from './SnowCap'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 
@@ -18,6 +19,8 @@ import { projectSurfaceUvs, useSurface } from './surfaces'
  * 벽·띠·창·등롱은 인스턴스 메시로 묶어 그린다.
  */
 const PLATFORM = { half: 4.5, height: 0.8 }
+const GROUND_Y = elevation(PAGODA.x, PAGODA.z)
+const FOUNDATION_DEPTH = 1.2
 const EAVE_RISE = 0.12
 const ROOF_HEIGHT = 1.15
 const TIERS = 5
@@ -173,8 +176,13 @@ export function Pagoda() {
   const rings = useMemo(() => new TorusGeometry(0.42, 0.06, 6, 14), [])
 
   return (
-    <group position={[PAGODA.x, 0, PAGODA.z]} scale={PAGODA.scale}>
-      <mesh geometry={platform} position-y={PLATFORM.height / 2} receiveShadow>
+    <group position={[PAGODA.x, GROUND_Y, PAGODA.z]} scale={PAGODA.scale}>
+      <mesh
+        geometry={platform}
+        position-y={(PLATFORM.height - FOUNDATION_DEPTH) / 2}
+        scale-y={1 + FOUNDATION_DEPTH / PLATFORM.height}
+        receiveShadow
+      >
         <meshStandardMaterial {...stone} color="#9a948a" roughness={0.95} />
       </mesh>
       <instancedMesh

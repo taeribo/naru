@@ -6,6 +6,7 @@ import {
   BufferGeometry,
   CanvasTexture,
   Color,
+  ConeGeometry,
   CylinderGeometry,
   DoubleSide,
   Euler,
@@ -21,6 +22,9 @@ import {
 import type { Group } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
+/** 얼굴 분장: 게이샤의 흰 화장, 가부키의 구마도리, 노의 가면. 없으면 맨얼굴이다. */
+export type Makeup = 'geisha' | 'kabuki' | 'kabuki-blue' | 'noh' | 'hannya'
+
 /** 기모노(여) 또는 하오리·하카마(남) 차림. */
 export type VisitorLook =
   | {
@@ -31,6 +35,7 @@ export type VisitorLook =
       cord: string
       hair: string
       flower: string
+      makeup?: Makeup
     }
   | {
       outfit: 'hakama'
@@ -38,6 +43,7 @@ export type VisitorLook =
       hakama: string
       stripe: string
       hair: string
+      makeup?: Makeup
     }
 
 const KIMONO_LOOKS = [
@@ -332,13 +338,134 @@ const cylinder = (top: number, bottom: number, height: number, sides = 14) =>
   new CylinderGeometry(top, bottom, height, sides)
 const box = (x: number, y: number, z: number) => new BoxGeometry(x, y, z)
 
-function face(blush: boolean): Piece[] {
+/** 얼굴 앞면을 덮는 분장 판(머리 구에서 앞쪽 조각을 떼어 낸 모양). */
+const MAKEUP_PATCH = new SphereGeometry(
+  HEAD_R * 1.006,
+  20,
+  14,
+  Math.PI * 1.5 - 0.95,
+  1.9,
+  0.6,
+  1.55,
+)
+const MAKEUP_BASE: Record<Makeup, string> = {
+  geisha: '#fbf5ec',
+  kabuki: '#faf7f0',
+  noh: '#e9dcc2',
+  'kabuki-blue': '#faf7f0',
+  hannya: '#c9503f',
+}
+
+/** 분장의 선과 입술. 모두 얼굴 판 바로 앞에 얇게 붙인다. */
+function makeupLines(kind: Makeup): Piece[] {
+  const line = (
+    color: string,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    tilt: number,
+    turn = 0,
+  ): Piece => {
+    const z = -Math.sqrt(
+      Math.max(0.0001, (HEAD_R * 1.006) ** 2 - x * x - (y - HEAD_Y) ** 2),
+    )
+    return {
+      geometry: box(width, height, 0.008),
+      color,
+      position: [x, y, z - 0.002],
+      rotation: [0, turn, tilt],
+    }
+  }
+  const pieces: Piece[] = []
+  const kabuki = kind === 'kabuki' || kind === 'kabuki-blue'
+  const kumadori = kind === 'kabuki-blue' ? '#2a52a8' : '#c4271d'
+  for (const side of [-1, 1]) {
+    if (kabuki) {
+      // 구마도리: 굵은 붉은 눈썹과 눈가에서 볼·이마로 뻗는 선
+      pieces.push(
+        line(kumadori, side * 0.1, HEAD_Y + 0.075, 0.1, 0.028, side * 0.4),
+        line(
+          kumadori,
+          side * 0.17,
+          HEAD_Y - 0.06,
+          0.02,
+          0.13,
+          side * 0.5,
+          side * 0.7,
+        ),
+        line(
+          kumadori,
+          side * 0.13,
+          HEAD_Y + 0.15,
+          0.018,
+          0.09,
+          -side * 0.35,
+          side * 0.4,
+        ),
+        line('#15110f', side * 0.09, HEAD_Y + 0.03, 0.07, 0.012, side * 0.25),
+      )
+    } else if (kind === 'hannya') {
+      // 한냐 가면: 금빛 눈, 치켜 올라간 굵은 눈썹, 이마의 뿔
+      pieces.push(
+        {
+          geometry: sphere(0.034, 8, 6),
+          color: '#f1c24a',
+          position: [side * 0.088, HEAD_Y - 0.008, -0.238],
+          scale: [1.1, 0.8, 0.4],
+        },
+        line('#2a1410', side * 0.095, HEAD_Y + 0.07, 0.1, 0.022, -side * 0.5),
+        {
+          geometry: new ConeGeometry(0.03, 0.14, 6),
+          color: '#efe1b8',
+          position: [side * 0.085, HEAD_Y + 0.26, -0.1],
+          rotation: [-0.25, 0, -side * 0.35],
+        },
+      )
+    } else if (kind === 'noh') {
+      // 가면: 높이 그린 눈썹, 가는 눈, 이마의 점
+      pieces.push(
+        line('#1a1410', side * 0.09, HEAD_Y + 0.095, 0.075, 0.012, side * 0.3),
+        line('#1a1410', side * 0.085, HEAD_Y + 0.025, 0.06, 0.01, -side * 0.12),
+        line('#1a1410', side * 0.05, HEAD_Y + 0.15, 0.014, 0.014, 0),
+      )
+    } else {
+      // 게이샤: 가는 눈썹, 눈가의 붉은 선
+      pieces.push(
+        line('#1a1410', side * 0.09, HEAD_Y + 0.07, 0.07, 0.009, side * 0.2),
+        line('#d9605a', side * 0.12, HEAD_Y + 0.012, 0.04, 0.01, side * 0.2),
+      )
+    }
+  }
+  const lips =
+    kind === 'geisha' ? 0.032 : kabuki ? 0.05 : kind === 'hannya' ? 0.06 : 0.026
+  pieces.push({
+    geometry: sphere(lips, 8, 6),
+    color: kind === 'noh' ? '#a8362b' : '#c0262c',
+    position: [0, HEAD_Y - 0.098, -0.241],
+    scale: [1.2, 0.5, 0.35],
+  })
+  return pieces
+}
+
+function face(blush: boolean, makeup?: Makeup): Piece[] {
   const pieces: Piece[] = [-1, 1].map((side) => ({
     geometry: sphere(0.03, 8, 6),
     color: '#1b1418',
     position: [side * 0.085, HEAD_Y - 0.01, -0.232],
     scale: [1, 1.25, 0.45],
   }))
+  if (makeup) {
+    pieces.push(
+      {
+        geometry: MAKEUP_PATCH,
+        color: MAKEUP_BASE[makeup],
+        position: [0, HEAD_Y, 0],
+      },
+      ...makeupLines(makeup),
+    )
+    return pieces
+  }
   if (blush) {
     for (const side of [-1, 1]) {
       pieces.push({
@@ -521,7 +648,7 @@ function kimonoParts(look: Extract<VisitorLook, { outfit: 'kimono' }>): Parts {
       position: [0.02, HEAD_Y + 0.28, 0.06],
       rotation: [0, 0, -1.05],
     },
-    ...face(true),
+    ...face(true, look.makeup),
   ]
   for (const [x, y, z] of [
     [-0.09, HEAD_Y + 0.27, -0.03],
@@ -593,7 +720,7 @@ function hakamaParts(look: Extract<VisitorLook, { outfit: 'hakama' }>): Parts {
       position: [0, 0.6, -0.185],
     },
     ...head(look.hair, false),
-    ...face(false),
+    ...face(false, look.makeup),
   ]
   const hip = 0.5
   return {
@@ -802,6 +929,8 @@ export type VisitorPose =
   | 'hang'
   | 'ring'
   | 'drink'
+  | 'tea'
+  | 'play'
   | 'draw'
   | 'feed'
   | 'sled'
@@ -917,6 +1046,17 @@ const LADLE_MATERIAL = new MeshStandardMaterial({
   side: DoubleSide,
 })
 
+/** 찻잔(다실에서 차를 마실 때 손에 든다). */
+const TEA_CUP = new CylinderGeometry(0.06, 0.04, 0.075, 12)
+const TEA_CUP_MATERIAL = new MeshStandardMaterial({
+  color: '#f4efe6',
+  roughness: 0.45,
+})
+const TEA_LIQUID = new CylinderGeometry(0.052, 0.052, 0.01, 12)
+const TEA_LIQUID_MATERIAL = new MeshStandardMaterial({
+  color: '#a8bb52',
+  roughness: 0.3,
+})
 const HISHAKU_LENGTH = 0.62
 const HISHAKU_HANDLE = new CylinderGeometry(0.012, 0.012, HISHAKU_LENGTH, 6)
 const HISHAKU_CUP = new CylinderGeometry(0.07, 0.065, 0.1, 10, 1, true)
@@ -964,10 +1104,15 @@ export function VisitorModel({
   motion,
   pose = 'stand',
   bathing = false,
+  playAngle = 1.2,
+  tap = 0.25,
 }: {
   look: VisitorLook
   motion?: RefObject<number>
   pose?: VisitorPose
+  /** 악기를 연주하는 자세(play)에서 두 팔을 앞으로 드는 각도(rad)와 오른팔이 두드리는 폭. */
+  playAngle?: number
+  tap?: number
   /** 온천 안: 목욕 차림(여 전신 수건 가운, 남 허리 수건)과 머리 물수건. */
   bathing?: boolean
 }) {
@@ -983,6 +1128,7 @@ export function VisitorModel({
   const hangTime = useRef(0)
   const ringTime = useRef(0)
   const drinkTime = useRef(0)
+  const playTime = useRef(0)
   const drawTime = useRef(0)
   const feedTime = useRef(0)
   const push = useRef(0)
@@ -1003,7 +1149,14 @@ export function VisitorModel({
       drawTime.current = 0
     }
     const speed = pose === 'stand' ? Math.min(1, motion?.current ?? 0) : 0
-    const seated = pose === 'sit' || pose === 'eat' || pose === 'sled' ? 1 : 0
+    const seated =
+      pose === 'sit' ||
+      pose === 'eat' ||
+      pose === 'sled' ||
+      pose === 'tea' ||
+      pose === 'play'
+        ? 1
+        : 0
     const ease = Math.min(1, delta * 8)
     settle.current += (seated - settle.current) * ease
     if (Math.abs(seated - settle.current) < 0.001) settle.current = seated
@@ -1015,8 +1168,10 @@ export function VisitorModel({
     ladleTime.current = pose === 'ladle' ? ladleTime.current + delta : 0
     hangTime.current = pose === 'hang' ? hangTime.current + delta : 0
     ringTime.current = pose === 'ring' ? ringTime.current + delta : 0
-    drinkTime.current = pose === 'drink' ? drinkTime.current + delta : 0
+    drinkTime.current =
+      pose === 'drink' || pose === 'tea' ? drinkTime.current + delta : 0
     drawTime.current = pose === 'draw' ? drawTime.current + delta : 0
+    playTime.current = pose === 'play' ? playTime.current + delta : 0
     feedTime.current = pose === 'feed' ? feedTime.current + delta : 0
     // 썰매: 움직이는 동안 꼬챙이를 찍어 뒤로 미는 박자.
     const gliding = pose === 'sled' ? Math.min(1, motion?.current ?? 0) : 0
@@ -1050,8 +1205,14 @@ export function VisitorModel({
         limb.rotation.x = ring.arms
         return
       }
-      if (pose === 'drink') {
+      if (pose === 'drink' || pose === 'tea') {
         limb.rotation.x = index === 1 ? drink.arm : 0.15
+        return
+      }
+      if (pose === 'play') {
+        // 악기를 든 두 팔. 오른팔은 박자에 맞춰 두드린다.
+        limb.rotation.x =
+          playAngle + (index === 1 ? Math.sin(playTime.current * 6) * tap : 0)
         return
       }
       if (pose === 'sled') {
@@ -1090,7 +1251,7 @@ export function VisitorModel({
       root.current.rotation.x =
         pose === 'ring'
           ? -ring.lean
-          : pose === 'drink'
+          : pose === 'drink' || pose === 'tea'
             ? -drink.lean
             : pose === 'feed'
               ? -0.12
@@ -1145,6 +1306,20 @@ export function VisitorModel({
                     rotation-x={Math.PI / 2}
                   />
                 )}
+              </group>
+            )}
+            {index === 1 && pose === 'tea' && (
+              <group position-y={-0.38} ref={hishaku}>
+                <mesh
+                  geometry={TEA_CUP}
+                  material={TEA_CUP_MATERIAL}
+                  position={[0, -0.08, -0.07]}
+                />
+                <mesh
+                  geometry={TEA_LIQUID}
+                  material={TEA_LIQUID_MATERIAL}
+                  position={[0, -0.05, -0.07]}
+                />
               </group>
             )}
             {index === 1 && pose === 'drink' && (

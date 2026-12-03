@@ -57,8 +57,9 @@ export const HOKORA: Hokora[] = [
   },
 ]
 
-/** 데미즈야(손 씻고 샘물 마시는 돌 수반): 순환길 남동쪽 바깥 눈밭. 물 뜨는 쪽(안쪽 -x)이 순환길을 본다. */
-export const DEMIZUYA = { x: 33.5, z: 23.9, yaw: -0.36 }
+/** 데미즈야(손 씻고 샘물 마시는 돌 수반): 온천 담장 앞, 동쪽 노점 줄이 시작되기 전 북쪽 여유 공간. */
+export const DEMIZUYA = { x: 55.5, z: 18, yaw: 0 }
+export const DEMIZUYA_SCALE = [2, 1.45, 2] as const
 
 /** 벚나무 마당 가장자리의 벤치와 석등(벚나무 중심에서 각도·반지름). 동쪽 통과부는 비운다. */
 const COURT_CENTER: Point = [CHERRY_POSITION[0], CHERRY_POSITION[2]]
