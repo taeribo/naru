@@ -5,7 +5,8 @@ import { ambienceOutput, setMusicDuck } from './ambience'
  * 음원 파일 없이 Web Audio로 만든다. 소리가 켜져 있을 때만 들리고, 무대와 가까울수록 크다.
  * 사람 목소리(지우타이·가케고에)는 합성이 어색해 넣지 않았다.
  */
-const LEVEL = 0.7
+/** 음악 버스(기본 약 0.3)를 지나므로 예전 마스터 기준 0.7과 같게 들리도록 키운 값. */
+const LEVEL = 2.3
 /** 한 번 연주하는 길이와 쉬는 길이(초). */
 const PLAY_SECONDS = 8
 const CYCLE_SECONDS = 14
@@ -31,7 +32,7 @@ export function setNohProximity(distance: number | null, muffle = 1) {
 function tick() {
   const output = ambienceOutput()
   if (!output) return
-  const { context, master } = output
+  const { context, music: master } = output
   if (!bus || busMaster !== master) {
     bus = context.createGain()
     bus.gain.value = 0
