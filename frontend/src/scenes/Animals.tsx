@@ -354,6 +354,7 @@ function BenchCat() {
       <group
         position={[0.8 * 1.05 * COURT_BENCH_SCALE[0], seat, 0]}
         rotation-y={Math.PI}
+        scale={0.65}
       >
         <Cat />
       </group>
