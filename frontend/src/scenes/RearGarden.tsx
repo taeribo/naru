@@ -673,6 +673,10 @@ const PLUMS: {
 
 /* ------------------------------ 전체 ------------------------------ */
 
+/** 정원 중심과 그리는 범위(m). 2층 회랑에서 내려다보는 거리까지 포함한다. */
+const GARDEN_CENTER = [(GARDEN[0] + GARDEN[1]) / 2, (GARDEN[2] + GARDEN[3]) / 2]
+const GARDEN_DRAW_RANGE = 85
+
 export function RearGarden({
   visitor,
   snack,
@@ -684,8 +688,17 @@ export function RearGarden({
   onSnack: (snack: Snack | null) => void
   onMove: (x: number, z: number) => void
 }) {
+  const root = useRef<Group>(null)
+  // 정원은 성 뒤라 광장 쪽에서는 보이지 않는다: 멀리 있으면 그리지 않는다(첫 프레임은 그려 셰이더를 준비한다).
+  useFrame(() => {
+    if (!root.current || !visitor) return
+    const near =
+      Math.hypot(visitor.x - GARDEN_CENTER[0], visitor.z - GARDEN_CENTER[1]) <
+      GARDEN_DRAW_RANGE
+    if (root.current.visible !== near) root.current.visible = near
+  })
   return (
-    <group name="rear-garden">
+    <group ref={root} name="rear-garden">
       <Terrace />
       <Engawa />
       <Pond />
