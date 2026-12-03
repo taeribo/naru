@@ -26,7 +26,6 @@ import {
 } from './ExperienceHalls'
 import { PAVILION } from './hallLayout'
 import { projectSurfaceUvs, useSurface } from './surfaces'
-import { ONSEN_BENCHES } from './benchLayout'
 import { ONSEN_HEIGHT } from './terrain'
 
 /**
@@ -490,7 +489,7 @@ export function OnsenTamago({
 
   function eat() {
     if (!visitor) return
-    const seat = [...SEATS, ...ONSEN_BENCHES].reduce((best, candidate) =>
+    const seat = SEATS.reduce((best, candidate) =>
       Math.hypot(candidate.x - visitor.x, candidate.z - visitor.z) <
       Math.hypot(best.x - visitor.x, best.z - visitor.z)
         ? candidate
@@ -551,7 +550,7 @@ export function OnsenTamago({
             ) : stage === 'ready' ? (
               <button type="button" className="zone-label" onClick={eat}>
                 <strong>꺼내서 먹기</strong>
-                <span>가까운 자리에 앉아 먹어요</span>
+                <span>옆 팔각정에 앉아 먹어요</span>
               </button>
             ) : (
               <button type="button" className="zone-label" onClick={putEgg}>
