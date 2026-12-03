@@ -254,6 +254,27 @@ class WorldRoomsTest {
     }
 
     @Test
+    void walksToTheBasinApproachAndReturnsWithoutEnteringTheRetainingWall() {
+        world.join("visitor", null);
+        long now = System.currentTimeMillis();
+        var visitor = joined(world.tick(now), "visitor");
+        long tick = 1;
+        WorldRooms.Player last = null;
+
+        for (double[] stop : new double[][] {{50, 18}, {57, 18}, {50, 18}}) {
+            world.move("visitor", stop[0], stop[1]);
+            for (int step = 0; step < 500; step++, tick++) {
+                var update = world.tick(now + tick * 100L);
+                if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
+            }
+            assertThat(Math.hypot(last.x() - stop[0], last.z() - stop[1])).isLessThan(0.001);
+        }
+
+        world.move("visitor", 59.5, 18);
+        assertThat(world.tick(now + tick * 100L)).isEmpty();
+    }
+
+    @Test
     void crossesTheWaterGardenBridgeToThePavilionIslandAndReturnsOverTheSteppingStones() {
         world.join("visitor", null);
         long now = System.currentTimeMillis();

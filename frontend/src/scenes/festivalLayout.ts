@@ -1,6 +1,6 @@
-import { STYLES } from './shopStyles'
+import { SHOP_SCALE_XYZ, STYLES } from './shopStyles'
 import type { ShopKind } from './shopStyles'
-import { WORLD_BOUNDS } from './terrain'
+import { ONSEN_TERRACE } from './terrain'
 
 /**
  * 맵 테두리 노점 거리 배치(순수 데이터). 뒷면은 월드 가장자리, 앞면은 광장 안쪽을 보며
@@ -29,10 +29,9 @@ export interface RimString {
   points: [number, number, number][]
 }
 
-const { maxX } = WORLD_BOUNDS
 const SHOP_DEPTH = 3.2
-/** 가게 중심을 경계에서 안쪽으로 들이는 거리: 깊이의 절반 + 기단 + 여유. */
-const INSET = SHOP_DEPTH / 2 + 1.2
+const ROOF_WIDTH_ALLOWANCE = 1.65 * SHOP_SCALE_XYZ[0]
+const EAST_ROW_X = ONSEN_TERRACE[0] - (SHOP_DEPTH * SHOP_SCALE_XYZ[2]) / 2
 
 const KINDS: ShopKind[] = [
   'okonomiyaki',
@@ -107,23 +106,19 @@ function lay({ from, to, inward, yaw, seed, kindOffset }: Line) {
   let index = 0
   let inCluster = 0
   let clusterSize = 3 + Math.floor(random() * 2)
-  // 군집마다 앞으로 나오는 정도가 달라 줄이 곧게 이어지지 않는다.
-  let clusterForward = random() * 2.2
   let separators = 0
   while (position < length) {
     const kind = KINDS[(kindOffset + index) % KINDS.length]
-    const width = STYLES[kind].width
-    if (position + width > length) break
-    // 군집마다 앞으로 나오거나 살짝 틀어 일직선을 피한다.
-    const forward = clusterForward + random() * 0.6
-    const tilt = (random() - 0.5) * 0.3
-    const [x, z] = at(position + width / 2, forward)
+    const width = STYLES[kind].width * SHOP_SCALE_XYZ[0]
+    // The shed and gable roofs extend beyond the stall walls.
+    const roofWidth = width + ROOF_WIDTH_ALLOWANCE
+    if (position + roofWidth > length) break
+    const [x, z] = at(position + roofWidth / 2, 0)
     const glow = inCluster === 1 || (clusterSize > 3 && inCluster === 3)
-    RIM_SHOPS.push({ x, z, yaw: yaw + tilt, kind, glow })
+    RIM_SHOPS.push({ x, z, yaw, kind, glow })
+    RIM_STRINGS.push(frontString(x, z, yaw, width))
 
-    RIM_STRINGS.push(frontString(x, z, yaw + tilt, width))
-
-    position += width + 0.6 + random() * 0.8
+    position += roofWidth + 0.5 + random() * 0.25
     index += 1
     inCluster += 1
     if (inCluster >= clusterSize && position < length - 6) {
@@ -139,15 +134,14 @@ function lay({ from, to, inward, yaw, seed, kindOffset }: Line) {
       position += 3.4
       inCluster = 0
       clusterSize = 3 + Math.floor(random() * 2)
-      clusterForward = random() * 2.2
     }
   }
 }
 
-// 동쪽 변: 온천 테라스 계단 앞(z −40~−2)을 비우고 그 남쪽에서 스폰 옆까지.
+// 동쪽 노점은 온천 남쪽 담장이 끝난 뒤부터 둔다.
 lay({
-  from: [maxX - INSET, 4],
-  to: [maxX - INSET, 41],
+  from: [EAST_ROW_X, ONSEN_TERRACE[3] - ROOF_WIDTH_ALLOWANCE / 2],
+  to: [EAST_ROW_X, 46],
   inward: [-1, 0],
   yaw: -Math.PI / 2,
   seed: 37,

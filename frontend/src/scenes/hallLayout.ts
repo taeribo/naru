@@ -1,4 +1,4 @@
-import { DEMIZUYA } from './plazaGardenLayout'
+import { DEMIZUYA, DEMIZUYA_SCALE } from './plazaGardenLayout'
 import { ZONES } from './terrain'
 
 /**
@@ -26,7 +26,7 @@ export const FORTUNE_HALL = {
   halfW: 4.6,
   halfD: 2.3,
   floor: 0.3,
-  wall: 2.9,
+  wall: 3.24,
 }
 /** 운세통이 놓인 자리와 그 앞에 서는 자리(구역 안쪽 z). */
 export const FORTUNE_BOX_Z = FORTUNE_HALL.z - FORTUNE_HALL.halfD + 1.3
@@ -116,9 +116,9 @@ const FLOORS: FloorRect[] = [
   // 데미즈야 돌 바닥
   {
     ...DEMIZUYA,
-    halfX: DEMIZUYA_PAD.halfX,
-    halfZ: DEMIZUYA_PAD.halfZ,
-    top: DEMIZUYA_PAD.top,
+    halfX: DEMIZUYA_PAD.halfX * DEMIZUYA_SCALE[0],
+    halfZ: DEMIZUYA_PAD.halfZ * DEMIZUYA_SCALE[2],
+    top: DEMIZUYA_PAD.top * DEMIZUYA_SCALE[1],
   },
 ]
 

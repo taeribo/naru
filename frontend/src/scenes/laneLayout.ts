@@ -3,15 +3,16 @@ import type { RimShop } from './festivalLayout'
 import { SHOP_SCALE_XYZ, STYLES } from './shopStyles'
 
 /** 노점 정면은 순환길 쪽을 향하고, 가게 앞에는 별도의 보행 폭을 둔다. */
-const MARKET_Z = 39.5
+const MARKET_Z = 43
 const MARKET_YAW = Math.PI
 const SHOP_DEPTH = 3.2
 
 export const LANE_SHOPS: RimShop[] = [
   { x: 18.5, kind: 'takoyaki', glow: false, z: MARKET_Z, yaw: MARKET_YAW },
   { x: 25, kind: 'yakisoba', glow: true, z: MARKET_Z, yaw: MARKET_YAW },
-  { x: 31.6, kind: 'okonomiyaki', glow: false, z: MARKET_Z, yaw: MARKET_YAW },
-  { x: 38, kind: 'dango', glow: true, z: MARKET_Z, yaw: MARKET_YAW },
+  { x: 32.2, kind: 'okonomiyaki', glow: false, z: MARKET_Z, yaw: MARKET_YAW },
+  { x: 39.2, kind: 'dango', glow: true, z: MARKET_Z, yaw: MARKET_YAW },
+  { x: 46.1, kind: 'fruit', glow: false, z: MARKET_Z, yaw: MARKET_YAW },
 ]
 
 export const LANE_STRINGS = LANE_SHOPS.map(({ x, z, yaw, kind }) =>

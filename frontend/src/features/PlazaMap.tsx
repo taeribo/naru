@@ -1,3 +1,5 @@
+import { DEMIZUYA, POND_CENTER } from '../scenes/plazaGardenLayout'
+import { SLED_LAUNCH, SLED_SHELTER } from '../scenes/sledLayout'
 import { CASTLE_ENTRY_Z, CASTLE_TOWER } from '../scenes/castleLayout'
 import { ISLAND_BELL_APPROACH } from '../scenes/waterGardenLayout'
 import { useRef, useState } from 'react'
@@ -30,14 +32,14 @@ const OVERVIEW = {
 type Place = {
   name: string
   sub: string
-  photo: string
+  photo?: string
   x: number
   z: number
   y?: number
   /** 지도에서 짚을 수 있는 반경(미터). */
   r: number
   /** 걸어갈 자리. 없으면 장소 바로 앞(반경만큼 남쪽)으로 간다. */
-  walkTo?: { x: number; z: number }
+  walkTo?: { x: number; z: number } | null
 }
 
 /** 지도에서 짚을 수 있는 장소. 위치는 장면 배치와 같은 게임 좌표다. */
@@ -47,6 +49,7 @@ const PLACES: Place[] = [
     name: '노점 거리',
     sub: '먹거리 노점',
     photo: 'stalls',
+    walkTo: null,
     x: -9.4,
     z: 34 + ENTRY_STALL_WALL_SHIFT,
     r: 5.5,
@@ -55,9 +58,26 @@ const PLACES: Place[] = [
     name: '노점 거리',
     sub: '먹거리 노점',
     photo: 'stalls',
+    walkTo: null,
     x: 9.4,
     z: 34 + ENTRY_STALL_WALL_SHIFT,
     r: 5.5,
+  },
+  {
+    name: '노점 거리',
+    sub: '온천 옆 노점',
+    x: 47,
+    z: 40,
+    r: 5,
+    walkTo: null,
+  },
+  {
+    name: '물 마시기',
+    sub: '샘물 수반',
+    x: DEMIZUYA.x,
+    z: DEMIZUYA.z,
+    r: 3,
+    walkTo: { x: DEMIZUYA.x - 4.2, z: DEMIZUYA.z },
   },
   {
     name: '도리이',
@@ -133,6 +153,24 @@ const PLACES: Place[] = [
     z: CASTLE_TOWER[1],
     r: 12,
     walkTo: { x: CASTLE_TOWER[0], z: CASTLE_ENTRY_Z + 1.5 },
+  },
+  {
+    name: '연못',
+    sub: '잉어 연못',
+    photo: 'koiWide',
+    x: POND_CENTER[0],
+    z: POND_CENTER[1],
+    r: 7,
+    walkTo: { x: POND_CENTER[0], z: POND_CENTER[1] - 8.5 },
+  },
+  {
+    name: '썰매타기',
+    sub: '썰매 보관소',
+    photo: 'sled',
+    x: SLED_SHELTER.x,
+    z: SLED_SHELTER.z,
+    r: 4.5,
+    walkTo: { x: SLED_LAUNCH[0], z: SLED_LAUNCH[1] },
   },
   { name: '본전', sub: '신사 안쪽', photo: 'sanctuary', x: 18.4, z: -31, r: 9 },
 ]
@@ -277,7 +315,7 @@ export function PlazaMap({
               />
               {SPOTS.map(({ place, at, width }, index) => (
                 <button
-                  key={`${place.photo}-${index}`}
+                  key={`${place.name}-${index}`}
                   type="button"
                   className={
                     selected === index
@@ -320,23 +358,27 @@ export function PlazaMap({
                     top: `${tip.at.top - tip.width * 0.6 * (OVERVIEW.width / OVERVIEW.height)}%`,
                   }}
                 >
-                  <img src={`${MAP_URL}${tip.place.photo}.jpg`} alt="" />
+                  {tip.place.photo && (
+                    <img src={`${MAP_URL}${tip.place.photo}.jpg`} alt="" />
+                  )}
                   <div>
                     <strong>{tip.place.name}</strong>
                     <span>{tip.place.sub}</span>
                   </div>
-                  <button
-                    type="button"
-                    className="plaza-map__walk"
-                    onClick={() => walk(shown!)}
-                    onFocus={() => hoverOn(shown!)}
-                    onBlur={hoverOff}
-                    disabled={!canMove}
-                  >
-                    여기로
-                    <br />
-                    걸어가기
-                  </button>
+                  {tip.place.walkTo !== null && (
+                    <button
+                      type="button"
+                      className="plaza-map__walk"
+                      onClick={() => walk(shown!)}
+                      onFocus={() => hoverOn(shown!)}
+                      onBlur={hoverOff}
+                      disabled={!canMove}
+                    >
+                      여기로
+                      <br />
+                      걸어가기
+                    </button>
+                  )}
                 </div>
               )}
             </div>

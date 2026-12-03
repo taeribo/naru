@@ -87,6 +87,7 @@ export const WALKABLE_AREAS: Rect[] = [
   [WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ],
   ...AVENUE,
   ...ONSEN_ACCESS,
+  [54, 58.8, 15, 21], // Demizuya approach beside the west retaining wall.
   ONSEN_YARD,
   ONSEN_NORTH_YARD,
   APRON,
@@ -185,8 +186,8 @@ export const TORII_Z = (STAIRS_TOP_Z + LANDING_END_Z) / 2 + 1.5
 export const CHERRY_POSITION: [number, number, number] = [-7.8, 0, 2.5]
 
 export const ZONES = {
-  fortune: [-45, 10],
-  wish: [-45, -10],
+  fortune: [-49.3, 10],
+  wish: [-52.7, -10],
   bell: [ISLAND_BELL.x, ISLAND_BELL.z],
   rest: [68, -16],
 } as const

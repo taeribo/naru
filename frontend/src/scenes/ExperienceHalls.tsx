@@ -398,7 +398,7 @@ const EMA = {
   halfW: 3.4,
   back: -2.0,
   front: 1.6,
-  wall: 3.0,
+  wall: 3.34,
 }
 const EMA_FLOOR = PODIUM_TOP
 
@@ -516,7 +516,7 @@ export function EmaHall() {
     () =>
       templeRoof({
         halfX: 4.5,
-        halfZ: 3.05,
+        halfZ: 2.65,
         ridgeHalf: 4.5,
         height: 1.9,
         lift: 0.3,

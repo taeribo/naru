@@ -5,6 +5,7 @@ import {
   CircleGeometry,
   Color,
   DoubleSide,
+  MathUtils,
   Matrix4,
   PlaneGeometry,
   Vector3,
@@ -15,12 +16,15 @@ import { RiverStones } from './RiverStones'
 import { STREAM_TREES, isNearWater, waterDepth } from './riverLayout'
 import { GardenPines } from './GardenPines'
 import type { PinePlacement } from './GardenPines'
+import { insidePagoda } from './pagodaLayout'
 import { RIM_SEPARATORS } from './festivalLayout'
 import {
   AVENUE,
   CASTLE_SITE,
   ONSEN_ACCESS,
   ONSEN_SITE,
+  ONSEN_STAIRS,
+  WORLD_BOUNDS,
   FRONT_WALL_Z,
   ZONES,
   distanceBeyondFlat,
@@ -105,8 +109,39 @@ function terrainGeometry() {
           0.5 *
             Math.sin(x * 0.21 + Math.cos(z * 0.17) * 2.1) *
             Math.cos(z * 0.13 - x * 0.09))
+    // The flat strip between the plaza and the raised onsen also needs snow cover.
+    const entranceSnow =
+      MathUtils.smoothstep(x, WORLD_BOUNDS.maxX - 4, WORLD_BOUNDS.maxX - 1) *
+      (1 - MathUtils.smoothstep(x, ONSEN_STAIRS.x1, ONSEN_STAIRS.x1 + 3)) *
+      MathUtils.smoothstep(z, ONSEN_SITE[2] - 4, ONSEN_SITE[2] + 1) *
+      (1 - MathUtils.smoothstep(z, ONSEN_SITE[3] - 1, ONSEN_SITE[3] + 4)) *
+      (0.86 + 0.12 * patch)
+    // Keep the ground under the faded paving edge snowy on all sides of the plaza.
+    const distanceFromPlaza = Math.max(
+      WORLD_BOUNDS.minX - x,
+      x - WORLD_BOUNDS.maxX,
+      WORLD_BOUNDS.minZ - z,
+      z - WORLD_BOUNDS.maxZ,
+    )
+    const plazaSnow =
+      (1 - MathUtils.smoothstep(distanceFromPlaza, 5, 13)) *
+      (0.93 + 0.07 * patch)
+    // The raised castle has its own flat site outside the courtyard snow coverage.
+    const [castleWest, castleEast, castleNorth, castleSouth] = CASTLE_SITE
+    const distanceFromCastle = Math.max(
+      castleWest - x,
+      x - castleEast,
+      castleNorth - z,
+      z - castleSouth,
+    )
+    const castleSnow =
+      (1 - MathUtils.smoothstep(distanceFromCastle, 2, 9)) *
+      (0.93 + 0.07 * patch)
     const snowAmount = Math.max(
       bankSnow(x, z),
+      entranceSnow,
+      plazaSnow,
+      castleSnow,
       away * away * (3 - 2 * away) * outerPatch * 0.92,
     )
     color.lerp(snow, snowAmount * 0.9)
@@ -115,6 +150,7 @@ function terrainGeometry() {
     const depth = waterDepth(x, z)
     if (depth > 0) {
       color.copy(pebble).lerp(wetStone, Math.min(1, depth / 1.4))
+      cover[index] = 0
     }
     colors.set([color.r, color.g, color.b], index * 3)
   }
@@ -134,11 +170,9 @@ const GARDEN_TREE_GROUPS: [number, number, number][] = [
 // Keep the new groves on the outer edges, clear of the courtyard and entrance.
 const BACKGROUND_GROVES: [number, number, number][] = [
   [-64.9, 16.6, 1.27],
-  [-58.2, 6.8, 1.21],
   [-64.5, -9.9, 1.45],
   [56.4, 43.7, 1.21],
   [63.0, 36.7, 1.47],
-  [56.6, 28.3, 1.08],
   [62.4, 16.0, 1.32],
   [56.9, 6.6, 1.13],
   [64.6, -8.8, 1.39],
@@ -208,6 +242,29 @@ const TREES = [
 ].filter(
   ([x, z]) =>
     !inRect(x, z, CASTLE_SITE, 2) &&
+    !insidePagoda(x, z) &&
+    !inRect(
+      x,
+      z,
+      [
+        ZONES.fortune[0] - 11,
+        ZONES.fortune[0] + 2,
+        ZONES.fortune[1] - 11,
+        ZONES.fortune[1] + 11,
+      ],
+      1.5,
+    ) &&
+    !inRect(
+      x,
+      z,
+      [
+        ZONES.wish[0] - 5.5,
+        ZONES.wish[0] + 5,
+        ZONES.wish[1] - 9,
+        ZONES.wish[1] + 9,
+      ],
+      1.5,
+    ) &&
     !inRect(x, z, ONSEN_SITE, 2) &&
     !ONSEN_ACCESS.some((area) => inRect(x, z, area, 3)) &&
     !AVENUE.some((area) => inRect(x, z, area, 3)) &&
