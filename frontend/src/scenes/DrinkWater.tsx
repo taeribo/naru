@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { WorldPlayer } from '../services/world'
 import type { Seat, Snack } from './OnsenTamago'
 import { DEMIZUYA_PAD } from './hallLayout'
-import { DEMIZUYA } from './plazaGardenLayout'
+import { DEMIZUYA, DEMIZUYA_SCALE } from './plazaGardenLayout'
 import { DRINK_SECONDS } from './VisitorModel'
 
 /** 돌 수반 앞에서 버튼이 나타나는 거리. */
@@ -11,9 +11,9 @@ const NEAR_DISTANCE = 6
 /** 수반 서쪽 기둥 사이(수반 안쪽 좌표 x -0.95)에 서서 수반을 바라본다. */
 const STAND_LOCAL_X = -0.95
 const DRINK_SPOT: Seat = {
-  x: DEMIZUYA.x + STAND_LOCAL_X * Math.cos(DEMIZUYA.yaw),
-  z: DEMIZUYA.z - STAND_LOCAL_X * Math.sin(DEMIZUYA.yaw),
-  y: DEMIZUYA_PAD.top,
+  x: DEMIZUYA.x + STAND_LOCAL_X * DEMIZUYA_SCALE[0] * Math.cos(DEMIZUYA.yaw),
+  z: DEMIZUYA.z - STAND_LOCAL_X * DEMIZUYA_SCALE[0] * Math.sin(DEMIZUYA.yaw),
+  y: DEMIZUYA_PAD.top * DEMIZUYA_SCALE[1],
   yaw: DEMIZUYA.yaw - Math.PI / 2,
 }
 
@@ -51,7 +51,7 @@ export function DrinkWater({
 
   // 걸어가다 다른 체험을 고르거나 자리를 뜨면 처음으로 돌아간다.
   useEffect(() => {
-    if (stage === 'walking' && !mine) setStage('idle')
+    if ((stage === 'walking' || stage === 'drinking') && !mine) setStage('idle')
   }, [stage, mine])
 
   useEffect(() => {
@@ -72,7 +72,12 @@ export function DrinkWater({
   }, [stage])
 
   const label = useMemo(
-    () => [DEMIZUYA.x, 3.7, DEMIZUYA.z] as [number, number, number],
+    () =>
+      [DEMIZUYA.x, 3.7 * DEMIZUYA_SCALE[1], DEMIZUYA.z] as [
+        number,
+        number,
+        number,
+      ],
     [],
   )
 
@@ -89,7 +94,12 @@ export function DrinkWater({
     (near && !snack)
   if (!show) return null
   return (
-    <Html position={label} center zIndexRange={[3, 0]}>
+    <Html
+      position={label}
+      center
+      zIndexRange={[3, 0]}
+      style={{ pointerEvents: stage === 'idle' ? 'auto' : 'none' }}
+    >
       <div className="tamago-panel">
         {stage === 'walking' ? (
           <p className="tamago-panel__note">돌 수반 앞으로 가는 중…</p>

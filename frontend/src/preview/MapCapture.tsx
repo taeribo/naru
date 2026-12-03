@@ -1,3 +1,4 @@
+import { DEMIZUYA } from '../scenes/plazaGardenLayout'
 import { WaterGarden } from '../scenes/WaterGarden'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useRef } from 'react'
@@ -62,6 +63,7 @@ const VIEWS: Record<
 > = {
   entrance: { from: [0, 3.4, 53], at: [0, 3, 32] },
   stalls: { from: [0, 3.6, 44], at: [9.4, 2, 37] },
+  market: { from: [38, 7.4, 25], at: [49, 2.5, 39] },
   torii: { from: [0, 3.4, 40], at: [0, 4.4, TORII_Z] },
   cherry: { from: [6, 6.5, 25], at: [-7.8, 4.6, 2.5] },
   fortune: {
@@ -80,7 +82,10 @@ const VIEWS: Record<
   castle: { from: [-48, 12, -20], at: [-48, 10, -76] },
   gate: { from: [-48, 3.2, -40], at: [-48, 7, -60] },
   sanctuary: { from: [18.4, 6, -12], at: [18.4, 4, -31] },
-  demizuya: { from: [24, 5, 17.5], at: [33.5, 1.4, 23.9] },
+  demizuya: {
+    from: [DEMIZUYA.x - 8, 5, DEMIZUYA.z - 5],
+    at: [DEMIZUYA.x, 1.4, DEMIZUYA.z],
+  },
   sled: { from: [20, 4.5, 2], at: [14.6, 1.4, 11.6] },
   hokoraEast: { from: [31, 3.5, -8], at: [40, 1.8, -14] },
   hokoraWest: { from: [-33, 3.5, 16], at: [-41, 1.8, 22] },
