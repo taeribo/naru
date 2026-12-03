@@ -439,6 +439,16 @@ function searchCells(start: number, goal: number) {
   return cells.reverse()
 }
 
+export function planBalconyRoute(from: Point & { floor?: number }, to: Point) {
+  const castle = CASTLE_FLOORS
+  if (!castle || from.floor === 1) return planRoute(from, to)
+  const stairTop = rectCenter(castle.upperLanding)
+  return [
+    ...planRoute({ ...from, floor: 0 }, stairTop),
+    ...planRoute({ ...stairTop, floor: 1 }, to),
+  ]
+}
+
 /**
  * from에서 to까지 건물·노점·나무를 피해 가는 경유지 목록(출발점 제외).
  * exact이면 to가 막힌 칸이어도 마지막에 짧게 곧장 걸어 들어간다(의자, 우물 앞처럼 정해진 자리).

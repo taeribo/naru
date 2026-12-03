@@ -18,13 +18,7 @@ import {
 } from 'three'
 import type { Group, InstancedMesh } from 'three'
 import { SteamPlume } from './SteamPlume'
-import {
-  OctagonPavilion,
-  PAVILION_SEAT_HEIGHT,
-  PAVILION_SEAT_RADIUS,
-  TamagoTeahouse,
-} from './ExperienceHalls'
-import { PAVILION } from './hallLayout'
+import { TamagoTeahouse } from './ExperienceHalls'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import { ONSEN_HEIGHT } from './terrain'
 
@@ -69,21 +63,19 @@ export type Seat = { x: number; y: number; z: number; yaw: number }
 export type Snack = { spot: Seat; arrived: boolean; pose: VisitorPose }
 
 /** 국자로 달걀을 넣을 때 서는 자리: 우물 바로 앞에서 우물을 바라본다. */
-const LADLE_SPOT: Seat = {
+export const LADLE_SPOT: Seat = {
   x: TAMAGO_POSITION[0] + Math.sin(TAMAGO_YAW) * 1.75,
   y: ONSEN_HEIGHT,
   z: TAMAGO_POSITION[2] + Math.cos(TAMAGO_YAW) * 1.75,
   yaw: TAMAGO_YAW,
 }
-/** 팔각정 벤치에 앉는 자리: 북·서·남·북서 변에서 팔각정 가운데를 바라본다. */
-const SEATS: Seat[] = [Math.PI, (3 * Math.PI) / 2, 0, (5 * Math.PI) / 4].map(
-  (angle) => ({
-    x: PAVILION.x + Math.sin(angle + PAVILION.yaw) * PAVILION_SEAT_RADIUS,
-    z: PAVILION.z + Math.cos(angle + PAVILION.yaw) * PAVILION_SEAT_RADIUS,
-    y: PAVILION.floor + PAVILION_SEAT_HEIGHT + 0.02,
-    yaw: angle + PAVILION.yaw,
-  }),
-)
+/** A clear spot beside the well, inside the onsen terrace. */
+const EAT_SPOT: Seat = {
+  x: TAMAGO_POSITION[0] - 4,
+  y: ONSEN_HEIGHT + 0.18,
+  z: TAMAGO_POSITION[2] + 3.7,
+  yaw: Math.PI,
+}
 
 let signTexture: CanvasTexture | null = null
 function getSignTexture() {
@@ -489,15 +481,9 @@ export function OnsenTamago({
 
   function eat() {
     if (!visitor) return
-    const seat = SEATS.reduce((best, candidate) =>
-      Math.hypot(candidate.x - visitor.x, candidate.z - visitor.z) <
-      Math.hypot(best.x - visitor.x, best.z - visitor.z)
-        ? candidate
-        : best,
-    )
     setStage('idle')
-    onSnack({ spot: seat, arrived: false, pose: 'eat' })
-    onMove(seat.x, seat.z)
+    onSnack({ spot: EAT_SPOT, arrived: false, pose: 'eat' })
+    onMove(EAT_SPOT.x, EAT_SPOT.z)
   }
 
   const eating = !!snack?.arrived && snack.pose === 'eat'
@@ -507,12 +493,11 @@ export function OnsenTamago({
   return (
     <>
       <TamagoWell stage={stage} />
-      <OctagonPavilion />
       {showPanel && (
         <Html
           position={
             eating || ate
-              ? [snack?.spot.x ?? PAVILION.x, 2.75, snack?.spot.z ?? PAVILION.z]
+              ? [EAT_SPOT.x, EAT_SPOT.y + 2.3, EAT_SPOT.z]
               : [
                   TAMAGO_POSITION[0],
                   TAMAGO_POSITION[1] + 5.6,
@@ -550,7 +535,7 @@ export function OnsenTamago({
             ) : stage === 'ready' ? (
               <button type="button" className="zone-label" onClick={eat}>
                 <strong>꺼내서 먹기</strong>
-                <span>옆 팔각정에 앉아 먹어요</span>
+                <span>온천 안에서 앉아 먹어요</span>
               </button>
             ) : (
               <button type="button" className="zone-label" onClick={putEgg}>
