@@ -10,6 +10,8 @@ import {
   INNER_2F,
 } from '../scenes/castleLayout'
 import { Castle } from '../scenes/Castle'
+import { RearGarden } from '../scenes/RearGarden'
+import type { WorldPlayer } from '../services/world'
 import { ChochinStrings } from '../scenes/ChochinStrings'
 import { CherryFence } from '../scenes/CherryFence'
 import { Karesansui } from '../scenes/Karesansui'
@@ -108,11 +110,35 @@ const VIEWS: Record<
   spoutPond: { from: [-48, 5, 33], at: [-42, 2.5, 39] },
   onsenSouth: { from: [76, 8, 6], at: [76, 6, 26] },
   eggOnsen: { from: [72, 8.2, -23], at: [69, 5.2, -35.4] },
+  nohStage: { from: [-46, 7.1, -58], at: [-51, 6.1, -72] },
+  nohAudience: { from: [-52, 7.4, -60], at: [-48, 6.2, -74] },
+  nohFromDoor: { from: [-48, 7.0, -56.2], at: [-43, 6.4, -80] },
+  nohSide: { from: [-40, 7.6, -57], at: [-57, 6, -72] },
+  nohBand: { from: [-51, 7.0, -69.5], at: [-51, 6.0, -75.4] },
+  nohFaces: { from: [-53, 7.4, -70], at: [-53, 6.2, -61] },
+  gardenDoor: { from: [-43, 7.0, -75], at: [-46, 5.8, -96] },
+  gardenHigh: { from: [-30, 17, -78], at: [-50, 5, -94] },
+  gardenSand: { from: [-49, 7.2, -83], at: [-62, 5.2, -82.5] },
+  teaDoor: { from: [-34.6, 6.9, -90.5], at: [-34.6, 5.9, -101] },
+  teaSide: { from: [-52, 7.5, -92], at: [-35, 6.2, -100] },
+  gardenWater: { from: [-54, 12, -85], at: [-54, 4.5, -96] },
+  gardenPond: { from: [-46, 7.4, -84], at: [-55, 5.0, -95.5] },
+  stairHall: { from: [-47, 8.6, -63], at: [-37, 6.3, -73] },
+  gardenTea: { from: [-47, 7, -88], at: [-33, 6.5, -100] },
   balcony: {
     from: [CASTLE_TOWER[0], CASTLE_UPPER_Y + 1.7, INNER_2F.z1 + DECK_OUT - 0.4],
     at: [-4, 0, 4],
   },
 }
+
+/** ?hall: 성 1층 안에 방문자가 있는 것으로 그려 실내(무대·출구)를 촬영한다. */
+const HALL = new URLSearchParams(location.search).has('hall')
+const HALL_VISITOR = {
+  id: 'capture',
+  x: -48,
+  z: -60,
+  floor: 0,
+} as unknown as WorldPlayer
 
 /** 촬영한 사진을 받아 저장하는 로컬 개발용 주소. */
 const SAVE_URL = 'http://localhost:5181/'
@@ -394,7 +420,8 @@ createRoot(document.getElementById('root')!).render(
       <OnsenCompound />
       <OnsenBamboo />
       <RockBath />
-      <Castle />
+      <Castle visitor={HALL ? HALL_VISITOR : undefined} />
+      <RearGarden snack={null} onSnack={() => {}} onMove={() => {}} />
       {!WALKABLE && <WaterGarden />}
       <Japan />
       <Zones onSelect={() => {}} visitor={undefined} />

@@ -25,7 +25,9 @@ import {
   CASTLE_PLAZA_OBSTACLE,
   CASTLE_UPPER_Y,
   DOOR_AREA,
+  EXIT_PASSAGE,
   FORECOURT,
+  GARDEN_AREAS,
   INNER_STAIR,
   INNER_STAIR_LOWER,
   INNER_STAIR_UPPER,
@@ -71,7 +73,7 @@ const ONSEN_NORTH_YARD: Rect = [60, 80.5, -38.8, -27]
 export const ONSEN_SITE: Rect = [ONSEN_STAIRS.x0, 104, -40, 22]
 
 /** 성은 광장 북서쪽에 높은 기단 위로 선다. 지형이 평평하게 유지되는 구역: 광장, 참배길, 성·온천 부지. */
-export const CASTLE_SITE: Rect = [-75, -21, -89, -36]
+export const CASTLE_SITE: Rect = [-75, -21, -108, -36]
 const FLAT_AREAS: Rect[] = [
   [WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ],
   ...AVENUE,
@@ -93,6 +95,8 @@ export const WALKABLE_AREAS: Rect[] = [
   FORECOURT,
   DOOR_AREA,
   ...AREAS_1F,
+  EXIT_PASSAGE,
+  ...GARDEN_AREAS,
   ...WATER_GARDEN_AREAS,
 ]
 
@@ -244,6 +248,11 @@ export function groundHeight(
   if (inRect(x, z, APRON) || inRect(x, z, FORECOURT) || inRect(x, z, DOOR_AREA))
     return CASTLE_FLOOR_Y
   if (AREAS_1F.some((area) => inRect(x, z, area))) return CASTLE_FLOOR_Y
+  if (
+    inRect(x, z, EXIT_PASSAGE) ||
+    GARDEN_AREAS.some((area) => inRect(x, z, area))
+  )
+    return CASTLE_FLOOR_Y
   if (inRect(x, z, ONSEN_TERRACE)) return ONSEN_HEIGHT
   if (inRect(x, z, ONSEN_ACCESS[0])) {
     const { x0, x1, steps } = ONSEN_STAIRS

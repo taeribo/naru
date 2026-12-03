@@ -151,6 +151,11 @@ export function startAmbience() {
   })
 }
 
+/** 자연 소리가 켜져 있을 때만 다른 소리가 같은 출력(마스터)에 섞일 수 있게 한다. */
+export function ambienceOutput() {
+  return context && master && stops.length ? { context, master } : undefined
+}
+
 /** 소리를 천천히 줄이며 끈다. */
 export function stopAmbience() {
   if (!context || !master || !stops.length) return

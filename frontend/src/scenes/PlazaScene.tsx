@@ -33,6 +33,7 @@ import { Hills } from './Hills'
 import { Japan } from './Japan'
 import { PlazaBenches } from './PlazaBenches'
 import { AmbientCrowd } from './AmbientCrowd'
+import { RearGarden } from './RearGarden'
 import { Animals } from './Animals'
 import { PlazaVisitors } from './PlazaVisitors'
 import { Sky } from './Sky'
@@ -587,6 +588,12 @@ export function PlazaScene({
         />
         <Zones onSelect={onOpenZone} visitor={visitor} />
         <Castle visitor={visitor} />
+        <RearGarden
+          visitor={visitor}
+          snack={snack}
+          onSnack={setSnack}
+          onMove={world.arrive ?? world.move}
+        />
         <PlazaBenches
           visitor={visitor}
           snack={snack}
