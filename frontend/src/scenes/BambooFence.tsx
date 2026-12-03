@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import {
-  ConeGeometry,
+  BufferGeometry,
   CylinderGeometry,
   DoubleSide,
+  Float32BufferAttribute,
   Matrix4,
   Vector3,
 } from 'three'
@@ -13,17 +14,49 @@ import type { Part, Vec3 } from './bakedParts'
 import { POND_CENTER, POND_HALF } from './plazaGardenLayout'
 
 /**
- * 연못 뒤편을 두르는 대나무 담장: 마디가 있는 곧은 줄기와 끝이 늘어진 댓잎이 빽빽한 무리를
- * 줄지어 세워 담처럼 보이게 한다. 무리 모양은 세 가지를 번갈아 쓰고 인스턴스로 그린다.
+ * 연못 뒤(광장에서 먼 남쪽)를 두르는 대나무 담장: 마디가 있는 높고 곧은 줄기에 가는 곁가지를 내고,
+ * 가지 끝마다 가늘고 긴 댓잎이 몇 장씩 늘어진다. 무리 모양은 세 가지를 번갈아 쓰고 인스턴스로 그린다.
  */
 const CULM = new CylinderGeometry(1, 1, 1, 5, 1, true)
-const LEAF = new ConeGeometry(1, 1, 3, 1)
 
-const CULM_GREENS = ['#4f6d44', '#5d7b4d', '#476640', '#6a8657']
-const NODE_GREEN = '#8aa56a'
-const LEAF_GREENS = ['#4e7342', '#5f8650', '#6e9559', '#44663b']
+/** 댓잎 한 장: 밑동에서 폭이 넓어졌다가 끝이 좁아지는 길쭉한 피침형(삼각형 둘). 길이 1, 폭 2. */
+const LEAF = (() => {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute(
+    'position',
+    new Float32BufferAttribute(
+      [0, 0, 0, 1, 0.42, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, -1, 0.42, 0],
+      3,
+    ),
+  )
+  geometry.setAttribute(
+    'normal',
+    new Float32BufferAttribute(
+      [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+      3,
+    ),
+  )
+  geometry.setAttribute(
+    'uv',
+    new Float32BufferAttribute([0, 0, 1, 0.4, 0.5, 1, 0, 0, 0.5, 1, 0, 0.4], 2),
+  )
+  // 원통과 합칠 수 있게 인덱스 형식을 맞춘다.
+  geometry.setIndex([0, 1, 2, 3, 4, 5])
+  return geometry
+})()
 
-/** 줄기마다 기울기와 높이가 조금씩 다른 한 무리(7그루)를 한 덩어리로 굽는다. */
+const CULM_GREENS = ['#5b7b3b', '#67863f', '#587536', '#6f8c47']
+const NODE_GREEN = '#b3ba78'
+const LEAF_GREENS = ['#6b8f3a', '#7da048', '#5a8035', '#86a652']
+const TWIG = '#7a6a3f'
+
+/** 방향 벡터(단위)에 +Y 축으로 놓인 도형을 맞추는 오일러 각. */
+function aim(x: number, y: number, z: number): Vec3 {
+  const horizontal = Math.hypot(x, z)
+  return [0, Math.atan2(-z, x), Math.atan2(-horizontal, y)]
+}
+
+/** 높이와 기울기가 조금씩 다른 한 무리(4그루)를 한 덩어리로 굽는다. */
 function bambooClump(seed: number) {
   let state = seed * 7919 + 13
   const random = () => {
@@ -31,87 +64,95 @@ function bambooClump(seed: number) {
     return state / 4294967296
   }
   const parts: Part[] = []
-  for (let culm = 0; culm < 7; culm += 1) {
+  for (let culm = 0; culm < 4; culm += 1) {
     const angle = random() * Math.PI * 2
-    const spread = 0.15 + random() * 0.5
+    const spread = 0.12 + random() * 0.55
     const bx = Math.cos(angle) * spread
     const bz = Math.sin(angle) * spread
-    const height = 4.6 + random() * 2
-    const lean = 0.03 + random() * 0.07
-    const tx = Math.cos(random() * 6.28) * lean
-    const tz = Math.sin(random() * 6.28) * lean
+    const height = 8.5 + random() * 3
+    const lean = 0.012 + random() * 0.03
+    const leanAngle = random() * 6.28
+    const tx = Math.cos(leanAngle) * lean
+    const tz = Math.sin(leanAngle) * lean
     const green = CULM_GREENS[culm % CULM_GREENS.length]
-    // 곧은 줄기를 세 토막으로 나누고, 이음새마다 마디 고리를 둔다.
-    const pieces = 3
+    // 곧은 줄기를 네 토막으로 나누고, 이음새마다 연한 마디 고리를 둔다.
+    const pieces = 4
     const length = height / pieces
     for (let piece = 0; piece < pieces; piece += 1) {
       const t = (piece + 0.5) * length
-      const radius = 0.062 - piece * 0.012
+      const radius = 0.07 - piece * 0.011
       parts.push({
         geometry: CULM,
         color: green,
-        position: [bx + tx * t, t, bz + tz * t] as Vec3,
-        scale: [radius, length, radius] as Vec3,
-        rotation: [tz, 0, -tx] as Vec3,
+        position: [bx + tx * t, t, bz + tz * t],
+        scale: [radius, length, radius],
+        rotation: [tz, 0, -tx],
       })
       const knot = (piece + 1) * length
       parts.push({
         geometry: CULM,
         color: NODE_GREEN,
-        position: [bx + tx * knot, knot, bz + tz * knot] as Vec3,
-        scale: [radius * 1.35, 0.07, radius * 1.35] as Vec3,
+        position: [bx + tx * knot, knot, bz + tz * knot],
+        scale: [radius * 1.3, 0.08, radius * 1.3],
       })
     }
-    // 줄기 위쪽에서 사방으로 늘어지는 댓잎.
-    const topX = bx + tx * height
-    const topZ = bz + tz * height
-    for (let tier = 0; tier < 3; tier += 1) {
-      const at = height * (0.62 + tier * 0.17)
+    // 위쪽 절반에서 가는 곁가지가 뻗고, 가지 끝에 댓잎이 달린다.
+    const tiers = 9
+    for (let tier = 0; tier < tiers; tier += 1) {
+      const at = height * (0.4 + (tier / (tiers - 1)) * 0.6)
       const px = bx + tx * at
       const pz = bz + tz * at
-      for (let blade = 0; blade < 5; blade += 1) {
-        const phi = random() * Math.PI * 2
-        const reach = 0.5 + random() * 0.45
-        const drop = 0.3 + random() * 0.25
-        const out = Math.sqrt(1 - drop * drop)
-        const dirX = Math.cos(phi) * out
-        const dirY = -drop
-        const dirZ = -Math.sin(phi) * out
+      for (let branch = 0; branch < 2; branch += 1) {
+        const phi = tier * 2.4 + branch * Math.PI + random() * 0.8
+        const rise = 0.25 - random() * 0.2
+        const out = Math.sqrt(1 - rise * rise)
+        const dx = Math.cos(phi) * out
+        const dy = rise
+        const dz = -Math.sin(phi) * out
+        const twig = 0.5 + random() * 0.35
         parts.push({
           geometry: LEAF,
-          color: LEAF_GREENS[Math.floor(random() * LEAF_GREENS.length)],
-          position: [
-            px + dirX * reach * 0.5,
-            at + dirY * reach * 0.5,
-            pz + dirZ * reach * 0.5,
-          ] as Vec3,
-          scale: [0.07, reach, 0.015] as Vec3,
-          rotation: [0, phi, -(Math.PI / 2 + Math.asin(drop))] as Vec3,
+          color: TWIG,
+          position: [px, at, pz],
+          scale: [0.012, twig, 1],
+          rotation: aim(dx, dy, dz),
         })
+        const ex = px + dx * twig
+        const ey = at + dy * twig
+        const ez = pz + dz * twig
+        // 가지 끝에서 부채처럼 퍼지며 처지는 댓잎 다섯 장.
+        for (let blade = 0; blade < 5; blade += 1) {
+          const spreadAngle = phi + (blade - 2) * 0.4
+          const drop = 0.45 + random() * 0.3
+          const horizontal = Math.sqrt(1 - drop * drop)
+          const lx = Math.cos(spreadAngle) * horizontal
+          const ly = -drop
+          const lz = -Math.sin(spreadAngle) * horizontal
+          parts.push({
+            geometry: LEAF,
+            color: LEAF_GREENS[Math.floor(random() * LEAF_GREENS.length)],
+            position: [ex, ey, ez],
+            scale: [0.032, 0.26 + random() * 0.1, 1],
+            rotation: aim(lx, ly, lz),
+          })
+        }
       }
     }
-    // 꼭대기 잎다발.
-    parts.push({
-      geometry: LEAF,
-      color: LEAF_GREENS[culm % LEAF_GREENS.length],
-      position: [topX, height + 0.15, topZ] as Vec3,
-      scale: [0.16, 0.5, 0.05] as Vec3,
-    })
   }
   return bake(parts)
 }
 
-/** 담장이 서는 자리(월드 좌표 x, z). 연못 뒤(북)쪽 두 줄과 서쪽 담 바깥 두 줄. */
+/** 담장이 서는 자리(월드 좌표 x, z). 연못 뒤(남)쪽 두 줄과 서쪽 담 바깥 두 줄. */
 function fencePositions() {
   const spots: [number, number][] = []
-  const north = POND_CENTER[1] - POND_HALF.z - 2.2
+  const south = POND_CENTER[1] + POND_HALF.z + 2.7
   const west = POND_CENTER[0] - POND_HALF.x - 5
   const rows = IS_PHONE ? [0] : [0, 1]
   rows.forEach((row) => {
-    for (let x = west + 4; x <= -7; x += 1.15) {
-      spots.push([x + (row ? 0.6 : 0), north - row * 1.1 + ((x * 7) % 0.4)])
+    for (let x = west + 4; x <= -7; x += 1.3) {
+      spots.push([x + (row ? 0.65 : 0), south + row * 1.2 + ((x * 7) % 0.4)])
     }
-    for (let z = north - 1; z <= 46.5; z += 1.5) {
+    for (let z = POND_CENTER[1]; z <= 46.5; z += 1.5) {
       spots.push([-55.2 - row * 1.5, z + (row ? 0.7 : 0)])
     }
   })
@@ -122,7 +163,7 @@ function fencePositions() {
 function lowFence() {
   const west = POND_CENTER[0] - POND_HALF.x - 1
   const east = -7
-  const z = POND_CENTER[1] - POND_HALF.z - 1.2
+  const z = POND_CENTER[1] + POND_HALF.z + 1.4
   const parts: Part[] = []
   const dry = '#c2a86e'
   const length = east - west
@@ -136,13 +177,18 @@ function lowFence() {
     })
   }
   for (let x = west; x <= east; x += 2.4) {
-    parts.push({ geometry: CULM, color: '#a98b55', position: [x, 0.9, z], scale: [0.075, 1.8, 0.075] })
+    parts.push({
+      geometry: CULM,
+      color: '#a98b55',
+      position: [x, 0.9, z],
+      scale: [0.075, 1.8, 0.075],
+    })
   }
   for (let x = west + 0.15; x <= east; x += 0.3) {
     parts.push({
       geometry: CULM,
       color: '#b8a05f',
-      position: [x, 0.78, z + 0.06],
+      position: [x, 0.78, z - 0.06],
       scale: [0.032, 1.56, 0.032],
     })
   }

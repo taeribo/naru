@@ -16,6 +16,7 @@ import {
   OLD_POND,
   POND_CENTER,
   POND_HALF,
+  insideBambooWall,
   insidePond,
 } from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
@@ -185,6 +186,8 @@ export function loadWalkableMap() {
         if (
           !isWalkable(center.x, center.z) ||
           (!inCastleApproach && (hit || cherry < CHERRY_BED_RADIUS)) ||
+          insidePond(center.x, center.z) ||
+          insideBambooWall(center.x, center.z) ||
           insideLaneShop(center.x, center.z) ||
           insideBench(center.x, center.z) ||
           insidePagoda(center.x, center.z) ||
@@ -212,6 +215,7 @@ export function loadWalkableMap() {
         z > POND_CENTER[1] - 5 &&
         isWalkable(x, z) &&
         !insidePond(x, z) &&
+        !insideBambooWall(x, z) &&
         !insideBench(x, z) &&
         !insideLaneShop(x, z) &&
         !insidePagoda(x, z)

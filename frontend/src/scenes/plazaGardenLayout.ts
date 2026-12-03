@@ -55,8 +55,6 @@ export const HOKORA: Hokora[] = [
     yaw: Math.PI / 2 + 0.25,
     pines: [
       [-45.4, 15.4, 1.15],
-      [-45.6, 28.6, 1.25],
-      [-37.4, 29.8, 0.95],
     ],
   },
 ]
@@ -125,10 +123,10 @@ function pondRing(
   }
   return spots
 }
-/** 낮은 관목은 연못 북쪽 가장자리에만: 앞쪽(길 쪽)과 서쪽 통로는 열어 두어 먹이 주는 모습이 보이게 한다. */
-const northOnly = (_cos: number, sin: number) => sin < -0.35
+/** 낮은 관목은 연못 뒤(남쪽) 가장자리에만: 광장 쪽 앞면과 서쪽 통로는 열어 두어 먹이 주는 모습이 보이게 한다. */
+const southOnly = (_cos: number, sin: number) => sin > 0.35
 /** 대나무 담장 앞을 메우는 낮은 관목 무리(소나무 없이 관목과 돌만 둔다). */
-export const POND_FILL: PineSpot[] = pondRing(110, 1.5, 0.75, 0.25, northOnly)
+export const POND_FILL: PineSpot[] = pondRing(110, 1.5, 0.75, 0.25, southOnly)
 
 /** 먹이 주는 자리: 연못 남쪽 가장자리 바깥에서 북쪽(연못)을 본다. 이 앞은 돌을 비워 둔다. */
 export const KOI_SPOT = { x: POND_CENTER[0], z: 40.9, yaw: 0 } as const
@@ -137,6 +135,16 @@ export const KOI_TARGET: Point = [POND_CENTER[0], 37.9]
 
 /** 예전 연못 자리(광장 동쪽). 찍어 둔 걷기 지도에 막힌 칸이 남아 있어 길찾기에서 연다. */
 export const OLD_POND = { x: 26, z: -18, radiusX: 9.8, radiusZ: 7.4 }
+
+/** 연못 뒤 대나무 담장(낮은 울타리와 두 줄 숲)이 차지하는 띠. 걷기 지도에서 막는다. */
+export function insideBambooWall(x: number, z: number) {
+  return (
+    x >= POND_CENTER[0] - POND_HALF.x - 1 &&
+    x <= -7 &&
+    z >= POND_CENTER[1] + POND_HALF.z + 1.1 &&
+    z <= POND_CENTER[1] + POND_HALF.z + 5.2
+  )
+}
 
 /** 점이 연못 안쪽(둘레 돌보다 margin만큼 안)인지. 제어점 다각형으로 대략 판정한다. */
 export function insidePond(x: number, z: number, margin = 0) {

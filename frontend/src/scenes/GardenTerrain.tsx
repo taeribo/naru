@@ -124,9 +124,8 @@ function terrainGeometry() {
   return geometry
 }
 
+// 연못 둘레(x -49~-11, z 31~39)와 그 뒤 대나무 담장 근처의 소나무는 뺐다.
 const GARDEN_TREE_GROUPS: [number, number, number][] = [
-  [-15, 34, 0.76],
-  [-16.5, 41, 0.67],
   // (-17, 19)의 군식은 서쪽 가로 골목이, (16.8, 19)의 군식은 동쪽 가로 골목(요코초)이 지나가 뺐다.
   // 체험 건물 뒤쪽 배경 군식: 지붕과 겹치지 않게 건물 뒤로 물렸다.
   [ZONES.wish[0] - 12, ZONES.wish[1] - 9, 0.86],
@@ -134,9 +133,6 @@ const GARDEN_TREE_GROUPS: [number, number, number][] = [
 
 // Keep the new groves on the outer edges, clear of the courtyard and entrance.
 const BACKGROUND_GROVES: [number, number, number][] = [
-  [-55.4, 42.1, 1.17],
-  [-62.8, 35.0, 1.42],
-  [-56.2, 25.5, 1.15],
   [-64.9, 16.6, 1.27],
   [-58.2, 6.8, 1.21],
   [-64.5, -9.9, 1.45],
@@ -174,13 +170,6 @@ const SIDE_FAR_GROVES: [number, number, number][] = [-1, 1].flatMap((side) =>
 
 // 스폰 뒤(남쪽) 설원: 입구 길(|x| < 14)을 비우고 소나무 군집으로 광장 밖을 채운다.
 const SOUTH_GROVES: [number, number, number][] = [
-  [-22, 58, 1.2],
-  [-34, 64, 1.35],
-  [-46, 56, 1.15],
-  [-58, 68, 1.4],
-  [-18, 76, 1.45],
-  [-38, 84, 1.3],
-  [-62, 90, 1.5],
   [22, 60, 1.25],
   [35, 66, 1.4],
   [47, 57, 1.15],
