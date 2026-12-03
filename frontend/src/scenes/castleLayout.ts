@@ -359,6 +359,22 @@ export const TEAHOUSE_INNER: Rect = [
 /** 문 앞 툇마루(에가와). */
 export const GARDEN_ENGAWA: Rect = [TX + 2, TX + 8.6, -78.8, t1.z0]
 
+/** 징검돌 길: 에가와 앞에서 다실 문 앞까지, 그리고 서쪽 가레산스이 앞까지. */
+export const DOOR_X = (TEAHOUSE_DOOR.x0 + TEAHOUSE_DOOR.x1) / 2
+export const EAST_PATH: [number, number][] = [
+  [TX + 5.2, -80.4],
+  [TX + 8.3, -84],
+  [TX + 10.6, -88.2],
+  [TX + 12.2, -91.8],
+  [DOOR_X, -94.9],
+]
+export const WEST_PATH: [number, number][] = [
+  [TX + 2.2, -80.2],
+  [TX - 2, -80.6],
+  [TX - 6, -80.2],
+  [TX - 7.5, -80.8],
+]
+
 export const GARDEN_AREAS: Rect[] = [
   ...carve(GARDEN, [
     POND_BLOCK,
