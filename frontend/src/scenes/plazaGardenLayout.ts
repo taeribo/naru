@@ -125,16 +125,10 @@ function pondRing(
   }
   return spots
 }
-/** 소나무는 양쪽 끝에만: 앞쪽(길 쪽)은 열어 두어 먹이 주는 모습이 다른 사람에게 보이게 한다. */
-const atEnds = (cos: number, sin: number) => Math.abs(cos) > 0.8 && sin < 0.25
-const northAndEnds = (cos: number, sin: number) =>
-  sin < -0.2 || Math.abs(cos) > 0.9
-export const POND_PINES: PineSpot[] = [
-  ...pondRing(70, 4.6, 1.05, 0, atEnds),
-  ...pondRing(80, 2.7, 0.62, 0.5, atEnds),
-]
-/** 소나무 사이를 메우는 낮은 관목 무리(소나무 없이 관목과 돌만 둔다). */
-export const POND_FILL: PineSpot[] = pondRing(110, 1.5, 0.75, 0.25, northAndEnds)
+/** 낮은 관목은 연못 북쪽 가장자리에만: 앞쪽(길 쪽)과 서쪽 통로는 열어 두어 먹이 주는 모습이 보이게 한다. */
+const northOnly = (_cos: number, sin: number) => sin < -0.35
+/** 대나무 담장 앞을 메우는 낮은 관목 무리(소나무 없이 관목과 돌만 둔다). */
+export const POND_FILL: PineSpot[] = pondRing(110, 1.5, 0.75, 0.25, northOnly)
 
 /** 먹이 주는 자리: 연못 남쪽 가장자리 바깥에서 북쪽(연못)을 본다. 이 앞은 돌을 비워 둔다. */
 export const KOI_SPOT = { x: POND_CENTER[0], z: 40.9, yaw: 0 } as const

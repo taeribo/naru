@@ -356,7 +356,7 @@ createRoot(document.getElementById('root')!).render(
           <Karesansui />
           <AmbientCrowd />
           <Animals />
-          <KoiPond visitor={undefined} snack={null} onSnack={() => {}} onMove={() => {}} />
+          <KoiPond visitor={undefined} snack={null} onSnack={() => {}} />
         </>
       )}
       <LaneStreet />

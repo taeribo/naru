@@ -19,6 +19,7 @@ import { SnowCap } from './SnowCap'
 import { PathLights } from './PathLights'
 import { createShrubGeometry } from './shrubGeometry'
 import { PondWater } from './PondWater'
+import { BambooFence } from './BambooFence'
 import { pineSnow, propSnow, snowProgramKey } from './snow'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import {
@@ -30,7 +31,6 @@ import {
   POND_CENTER,
   POND_CONTROLS,
   POND_FILL,
-  POND_PINES,
 } from './plazaGardenLayout'
 import type { PineSpot } from './plazaGardenLayout'
 
@@ -398,9 +398,8 @@ export function PlazaGarden() {
       ))}
       <CourtBenches />
       <PlazaPond />
-      <GardenPines placements={POND_PINES.map(pinePlacement)} />
-      <Undergrowth spots={POND_PINES} />
       <Undergrowth spots={POND_FILL} />
+      <BambooFence />
       <PathLights />
     </group>
   )
