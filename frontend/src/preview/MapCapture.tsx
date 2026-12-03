@@ -43,6 +43,7 @@ import { DoubleSide, MeshBasicMaterial, OrthographicCamera } from 'three'
 import type { Material, Object3D } from 'three'
 import { preloadSurfaces } from '../scenes/surfaces'
 import { Zones } from '../scenes/Zones'
+import { SledShelter } from '../scenes/Sled'
 
 /**
  * 개발용: 지도에 넣을 장소 사진을 찍는 화면. ?place=fortune 처럼 장소를 고르면
@@ -72,7 +73,8 @@ const VIEWS: Record<
   castle: { from: [-48, 12, -20], at: [-48, 10, -76] },
   gate: { from: [-48, 3.2, -40], at: [-48, 7, -60] },
   sanctuary: { from: [18.4, 6, -12], at: [18.4, 4, -31] },
-  demizuya: { from: [8, 3.2, 19], at: [14.6, 1.6, 11.6] },
+  demizuya: { from: [24, 5, 17.5], at: [33.5, 1.4, 23.9] },
+  sled: { from: [20, 4.5, 2], at: [14.6, 1.4, 11.6] },
   hokoraEast: { from: [31, 3.5, -8], at: [40, 1.8, -14] },
   hokoraWest: { from: [-33, 3.5, 16], at: [-41, 1.8, 22] },
   screen: { from: [0, 3.4, 33], at: [-6, 4, 8] },
@@ -352,6 +354,7 @@ createRoot(document.getElementById('root')!).render(
       <Ground />
       <CourtyardLandmarks />
       <PlazaGarden />
+      <SledShelter visitor={undefined} state="off" onRide={() => {}} />
       <Fuji />
       <Hills />
       <Avenue />

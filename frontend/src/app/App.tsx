@@ -29,6 +29,16 @@ import { SceneCover } from '../features/SceneCover'
 import { ArrivalScreen } from '../features/ArrivalScreen'
 import { useSceneReady } from '../features/sceneReady'
 import { IS_PHONE } from '../scenes/device'
+import { SLED_LAUNCH, insideSledField, sledView } from '../scenes/sledLayout'
+
+/** 손을 뗀 뒤 같은 방향으로 더 미끄러지는 거리(m). */
+const SLED_GLIDE = 1.4
+/** 썰매에서 내린 뒤 잠깐 보이는 한마디. */
+const SLED_FAREWELLS = [
+  '볼이 빨개지도록 신나게 달렸어요',
+  '눈밭에 두 줄 썰매 자국을 남겼어요',
+  '찬바람 덕분에 마음까지 시원해졌어요',
+]
 import './app.css'
 
 export function App() {
@@ -43,6 +53,10 @@ export function App() {
   const [wishHangs, setWishHangs] = useState(0)
   const [bellRings, setBellRings] = useState(0)
   const [fortuneDraws, setFortuneDraws] = useState(0)
+  // 눈밭 썰매: 쉼터 앞으로 걸어가는 중(boarding) → 타는 중(riding). 내 화면에서만 보인다.
+  const [sled, setSled] = useState<'off' | 'boarding' | 'riding'>('off')
+  const [sledNotice, setSledNotice] = useState('')
+  const glide = useRef<number | undefined>(undefined)
   const dialog = useRef<HTMLDialogElement>(null)
   const cameraBearing = useRef(0)
   const ownPlayer = world.players.find((player) => player.id === world.id)
@@ -149,8 +163,61 @@ export function App() {
     setPanel(null)
   }
 
+  function startSled() {
+    if (world.status !== 'joined' || !ownPlayer) return
+    setSled('boarding')
+    walkTo(SLED_LAUNCH[0], SLED_LAUNCH[1], true)
+  }
+
+  function stopSled(farewell: boolean) {
+    window.clearTimeout(glide.current)
+    setSled('off')
+    if (farewell)
+      setSledNotice(
+        SLED_FAREWELLS[Math.floor(Math.random() * SLED_FAREWELLS.length)],
+      )
+  }
+
+  useEffect(() => {
+    sledView.riding = sled === 'riding'
+  }, [sled])
+
+  // 쉼터 앞 자리에 닿으면 썰매에 앉는다. 너무 오래 걸리면(다른 곳으로 갔으면) 그만둔다.
+  useEffect(() => {
+    if (sled !== 'boarding' || !ownPlayer) return
+    const away = Math.hypot(
+      ownPlayer.x - SLED_LAUNCH[0],
+      ownPlayer.z - SLED_LAUNCH[1],
+    )
+    if (away < 0.35) setSled('riding')
+  }, [sled, ownPlayer])
+
+  useEffect(() => {
+    if (sled !== 'boarding') return
+    const timer = window.setTimeout(() => setSled('off'), 30000)
+    return () => window.clearTimeout(timer)
+  }, [sled])
+
+  // 눈밭을 벗어나면(순환길·벚나무 마당에 닿으면) 썰매에서 내린다.
+  useEffect(() => {
+    if (sled !== 'riding' || !ownPlayer) return
+    if (!insideSledField(ownPlayer.x, ownPlayer.z)) stopSled(true)
+  })
+
+  useEffect(() => {
+    if (!sledNotice) return
+    const timer = window.setTimeout(() => setSledNotice(''), 3200)
+    return () => window.clearTimeout(timer)
+  }, [sledNotice])
+
+  useEffect(() => () => window.clearTimeout(glide.current), [])
+
   function moveInDirection(vector: PlazaVector) {
     if (world.status !== 'joined' || !ownPlayer || panel) return
+    if (sled === 'riding') {
+      rideInDirection(vector)
+      return
+    }
     // 화면 아래쪽(y+)이 카메라 쪽, 위쪽이 카메라가 바라보는 쪽이다.
     const angle = cameraBearing.current + Math.atan2(vector.x, vector.y)
     const reach = 0.7 + 0.9 * Math.min(1, Math.hypot(vector.x, vector.y))
@@ -184,6 +251,35 @@ export function App() {
     }
   }
 
+  /**
+   * 썰매로 미끄러지기: 걷기보다 조금 멀리 밀고, 손을 떼면 같은 방향으로 한 번 더 미끄러진다.
+   * 서버에는 보통 이동으로 보내므로 속도는 걷기와 같다.
+   */
+  function rideInDirection(vector: PlazaVector) {
+    if (!ownPlayer) return
+    const angle = cameraBearing.current + Math.atan2(vector.x, vector.y)
+    const reach = 1.2 + 1.0 * Math.min(1, Math.hypot(vector.x, vector.y))
+    const from = ownPlayer
+    const step = (distance: number) => ({
+      x: from.x + Math.sin(angle) * distance,
+      z: from.z + Math.cos(angle) * distance,
+    })
+    route.current = []
+    for (const distance of [reach, reach * 0.5, reach * 0.25]) {
+      const target = step(distance)
+      if (canWalkStraight(from, target)) {
+        sendMove(target.x, target.z)
+        break
+      }
+    }
+    window.clearTimeout(glide.current)
+    glide.current = window.setTimeout(() => {
+      const target = step(reach + SLED_GLIDE)
+      if (canWalkStraight(from, target) && insideSledField(target.x, target.z))
+        sendMove(target.x, target.z)
+    }, 220)
+  }
+
   const routedWorld = {
     ...world,
     move: (x: number, z: number) => walkTo(x, z),
@@ -198,6 +294,8 @@ export function App() {
         bellSignal={bellRings}
         fortuneSignal={fortuneDraws}
         onFortuneDrawn={() => setPanel('fortune')}
+        sled={sled}
+        onRideSled={startSled}
         onOpenZone={openPanel}
         onCameraBearing={(bearing) => {
           cameraBearing.current = bearing
@@ -246,8 +344,17 @@ export function App() {
         </p>
       )}
       <p className="world-status" role="status">
-        {wishNotice > 0 ? '소원패를 걸었어요.' : ''}
+        {wishNotice > 0 ? '소원패를 걸었어요.' : sledNotice}
       </p>
+      {sled === 'riding' && (
+        <button
+          type="button"
+          className="plaza-button sled-off"
+          onClick={() => stopSled(true)}
+        >
+          썰매에서 내리기
+        </button>
+      )}
       <dialog
         ref={dialog}
         className={

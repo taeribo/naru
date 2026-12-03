@@ -36,6 +36,8 @@ import { FestivalRim } from './FestivalRim'
 import { Forecourt } from './Forecourt'
 import { PlazaGarden } from './PlazaGarden'
 import { DrinkWater } from './DrinkWater'
+import { SledShelter, SledTrail } from './Sled'
+import { sledView } from './sledLayout'
 import { FortuneDraw } from './FortuneDraw'
 import { OnsenApproach } from './OnsenApproach'
 import { OnsenTamago } from './OnsenTamago'
@@ -77,6 +79,8 @@ const CAMERA_MIN = 4.2
 const CAMERA_FIRST_PERSON = 0.45
 const CAMERA_INDOOR_MAX = 5.4
 const CAMERA_INDOOR_DROP = 1.7
+/** 썰매를 탈 때 카메라를 낮춰 눈밭에 가깝게, 속도감이 나게 한다. */
+const CAMERA_SLED_DROP = 0.6
 const CAMERA_WALL_MARGIN = 0.25
 const GROUND_CAMERA_BOUNDS = new Box3(
   new Vector3(
@@ -177,7 +181,11 @@ function VisitorCamera({
     orbit.target.x += dx
     orbit.target.z += dz
     const indoor = mode === 1 || mode === 2
-    const wanted = indoor ? -CAMERA_INDOOR_DROP : 0
+    const wanted = indoor
+      ? -CAMERA_INDOOR_DROP
+      : sledView.riding
+        ? -CAMERA_SLED_DROP
+        : 0
     const drop = (wanted - lowered.current) * blend
     lowered.current += drop
     camera.position.y += drop
@@ -468,6 +476,8 @@ export function PlazaScene({
   bellSignal = 0,
   fortuneSignal = 0,
   onFortuneDrawn,
+  sled = 'off',
+  onRideSled,
 }: {
   onOpenZone: (zone: ZoneId) => void
   onCameraBearing: (bearing: number) => void
@@ -479,6 +489,10 @@ export function PlazaScene({
   fortuneSignal?: number
   /** 운세통을 다 흔들었을 때(운세 한지를 열 때). */
   onFortuneDrawn?: () => void
+  /** 눈밭 썰매 상태(App이 정한다). */
+  sled?: 'off' | 'boarding' | 'riding'
+  /** 썰매 쉼터에서 썰매 타기를 눌렀을 때. */
+  onRideSled?: () => void
   world: {
     players: WorldPlayer[]
     id: string | null
@@ -569,12 +583,19 @@ export function PlazaScene({
           onSnack={setSnack}
           onMove={world.arrive ?? world.move}
         />
+        <SledShelter
+          visitor={visitor}
+          state={sled}
+          onRide={() => onRideSled?.()}
+        />
+        <SledTrail active={sled === 'riding'} pose={ownPose} />
         <PlazaVisitors
           players={world.players}
           ownId={world.id}
           ownPose={ownPose}
           onMove={world.move}
           snack={snack}
+          sledding={sled === 'riding'}
         />
       </Suspense>
       <VisitorCamera ownPose={ownPose} onBearing={onCameraBearing} />
