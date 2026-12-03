@@ -14,12 +14,19 @@ import {
   Vector2,
   Vector3,
 } from 'three'
+import { MeshStandardMaterial } from 'three'
 import type { InstancedMesh, MeshPhysicalMaterial } from 'three'
 import { SteamPlume } from './SteamPlume'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import { PooledLight } from './lightPool'
 
 /** 탕 안쪽 반지름(가로, 세로). 로컬 좌표는 탕 한가운데가 원점이다. */
+/** 눈 쌓인 바위·테두리에 얹는 부드러운 눈(점무늬 없는 단색). */
+export const SOFT_SNOW = new MeshStandardMaterial({
+  color: '#eef1f5',
+  roughness: 1,
+})
+
 /** 탕 물높이. 키 큰 방문객이 가슴께까지 잠기도록 깊게 잡고 돌 테두리도 같이 높인다. */
 export const BATH = { a: 8.4, b: 4.7, curb: 0.95, water: 0.82 }
 const CURB_HEIGHT = 1.12
@@ -154,10 +161,17 @@ export function Pool({
   a = BATH.a,
   b = BATH.b,
   entry = ENTRY,
+  waterColor = '#3fa2b4',
+  waterGlow = '#1f7d8c',
+  snow = 0.55,
 }: {
   a?: number
   b?: number
   entry?: BathEntry
+  waterColor?: string
+  waterGlow?: string
+  /** 바위·테두리에 눈이 쌓이는 비율(0~1). */
+  snow?: number
 }) {
   const stone = useSurface('stone')
   const { curb, rocks, ground, waterGeometry, ripples } = useMemo(() => {
@@ -233,8 +247,41 @@ export function Pool({
       rockMatrices: rocks.map(({ x, z, size, yaw, lean }) =>
         make(x, 0.82, z, yaw, size * 1.2, size * 0.62 * lean, size),
       ),
+      // 바위 윗면에 군데군데 얹힌 눈과, 돌 테두리 위의 얇은 눈 자락.
+      capMatrices: rocks.flatMap(({ x, z, size, yaw, lean }, index) =>
+        ((index * 37) % 100) / 100 < snow
+          ? [
+              make(
+                x,
+                0.82 + size * 0.62 * lean * 0.78,
+                z,
+                yaw,
+                size * 1.0,
+                size * 0.2 * lean,
+                size * 0.82,
+              ),
+            ]
+          : [],
+      ),
+      curbMatrices: outline(a + BATH.curb * 0.5, b + BATH.curb * 0.5, 44).flatMap(
+        (point, index) =>
+          ((index * 53) % 100) / 100 < snow * 0.4 &&
+          !(point.x < 0 && Math.abs(-point.y - entry.z) < entry.halfWidth + 1.4)
+            ? [
+                make(
+                  point.x,
+                  CURB_HEIGHT + 0.01,
+                  -point.y,
+                  index * 1.7,
+                  0.55 + ((index * 29) % 10) / 14,
+                  0.05,
+                  0.28 + ((index * 17) % 10) / 40,
+                ),
+              ]
+            : [],
+      ),
     }
-  }, [rocks])
+  }, [rocks, snow, a, b, entry])
 
   return (
     <group>
@@ -244,8 +291,8 @@ export function Pool({
       <mesh geometry={waterGeometry} position-y={BATH.water}>
         <meshPhysicalMaterial
           ref={water}
-          color="#3fa2b4"
-          emissive="#1f7d8c"
+          color={waterColor}
+          emissive={waterGlow}
           emissiveIntensity={0.55}
           transparent
           opacity={0.92}
@@ -274,6 +321,23 @@ export function Pool({
         <icosahedronGeometry args={[1, 1]} />
         <meshStandardMaterial {...stone} color="#8b858f" roughness={1} />
       </instancedMesh>
+      {[matrices.capMatrices, matrices.curbMatrices].map((list, kind) =>
+        list.length ? (
+          <instancedMesh
+            key={kind}
+            args={[undefined, undefined, list.length]}
+            receiveShadow
+            frustumCulled={false}
+            material={SOFT_SNOW}
+            onUpdate={(mesh) => {
+              list.forEach((m, index) => mesh.setMatrixAt(index, m))
+              mesh.instanceMatrix.needsUpdate = true
+            }}
+          >
+            <sphereGeometry args={[1, 14, 8]} />
+          </instancedMesh>
+        ) : null,
+      )}
     </group>
   )
 }

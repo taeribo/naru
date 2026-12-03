@@ -6,21 +6,21 @@ import type { BathEntry } from './OnsenBath'
  */
 export const ROCK_BATH = {
   x: 70.5,
-  z: 10.5,
+  z: 11.2,
   yaw: -Math.PI / 2,
-  a: 7,
-  b: 4.8,
+  a: 8.4,
+  b: 6.4,
 } as const
 
 export const ROCK_BATH_ENTRY: BathEntry = {
   z: 0,
   halfWidth: 0.85,
   steps: [
-    { from: -9.1, to: -8.6, top: 0.28 },
-    { from: -8.6, to: -8.1, top: 0.56 },
-    { from: -8.1, to: -7.6, top: 0.84 },
-    { from: -7.6, to: -5.7, top: 1.14 },
-    { from: -5.7, to: -5.2, top: 0.7 },
-    { from: -5.2, to: -4.7, top: 0.36 },
+    { from: -10.6, to: -10.1, top: 0.28 },
+    { from: -10.1, to: -9.6, top: 0.56 },
+    { from: -9.6, to: -9.1, top: 0.84 },
+    { from: -9.1, to: -7.2, top: 1.14 },
+    { from: -7.2, to: -6.7, top: 0.7 },
+    { from: -6.7, to: -6.2, top: 0.36 },
   ],
 }

@@ -1,13 +1,12 @@
 import { useMemo } from 'react'
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import type { InstancedMesh } from 'three'
-import { EntrySteps, Pool } from './OnsenBath'
+import { EntrySteps, Pool, SOFT_SNOW } from './OnsenBath'
 import { GardenPines } from './GardenPines'
 import type { PinePlacement } from './GardenPines'
 import { PooledLight } from './lightPool'
 import { ROCK_BATH, ROCK_BATH_ENTRY } from './rockBathLayout'
 import { SteamPlume } from './SteamPlume'
-import { snowMaterial } from './snow'
 import { useSurface } from './surfaces'
 import { ONSEN_HEIGHT } from './terrain'
 
@@ -77,6 +76,12 @@ function Boulders() {
     const caps: Item[] = []
     const shrubs: Item[] = []
     const shrubCaps: Item[] = []
+    // 마당(걷는 구역) 밖으로 삐져나가는 자리는 건너뛴다. 월드 x = 중심 x - 로컬 z, 월드 z = 중심 z + 로컬 x.
+    const outside = (x: number, z: number) => {
+      const wx = ROCK_BATH.x - z
+      const wz = ROCK_BATH.z + x
+      return wx < 61.2 || wx > 79.6 || wz > 20.4
+    }
     const add = (x: number, z: number, size: number, flat: number) => {
       const yaw = rand() * 6
       rocks.push({
@@ -84,21 +89,23 @@ function Boulders() {
         scale: [size * 1.15, size * flat, size],
         yaw,
       })
+      // 눈은 바위 절반쯤에만 얇게 얹는다.
+      if (rand() > 0.5) return
       caps.push({
         position: [x, size * (0.3 + flat * 0.72), z],
-        scale: [size * 1.02, size * flat * 0.4, size * 0.88],
+        scale: [size * 0.9, size * flat * 0.22, size * 0.72],
         yaw,
       })
     }
     // 바깥 둘레: 크기가 들쭉날쭉한 바위 무리.
-    const count = 26
+    const count = 34
     for (let k = 0; k < count; k += 1) {
       const angle = (k / count) * Math.PI * 2 + rand() * 0.2
-      const reach = 1.35 + rand() * 0.9
+      const reach = 0.9 + rand() * 0.8
       const x = Math.cos(angle) * (a + CURB + reach)
       const z = Math.sin(angle) * (b + CURB + reach)
-      if (x < 0 && Math.abs(z) < 2.6) continue
-      add(x, z, 0.8 + rand() * 1.25, 0.55 + rand() * 0.3)
+      if ((x < 0 && Math.abs(z) < 2.6) || outside(x, z)) continue
+      add(x, z, 0.45 + rand() * 0.6, 0.6 + rand() * 0.3)
     }
     // 물가에 걸친 바위와 물속에 솟은 바위.
     for (let k = 0; k < 9; k += 1) {
@@ -107,15 +114,15 @@ function Boulders() {
       const x = Math.cos(angle) * (a * 0.88 + inset * 0.2 - 0.1 + (inset < 0 ? CURB : 0))
       const z = Math.sin(angle) * (b * 0.88 + inset * 0.2 - 0.1 + (inset < 0 ? CURB : 0))
       if (x < 0 && Math.abs(z) < 2.6) continue
-      add(x, z, 0.5 + rand() * 0.5, 0.7)
+      add(x, z, 0.35 + rand() * 0.35, 0.7)
     }
     // 관목.
     for (let k = 0; k < 16; k += 1) {
       const angle = rand() * Math.PI * 2
-      const reach = 3.2 + rand() * 2.2
+      const reach = 2.4 + rand() * 1.6
       const x = Math.cos(angle) * (a + CURB + reach)
       const z = Math.sin(angle) * (b + CURB + reach)
-      if (x < 0 && Math.abs(z) < 3) continue
+      if ((x < 0 && Math.abs(z) < 3) || outside(x, z)) continue
       const size = 0.55 + rand() * 0.45
       shrubs.push({
         position: [x, size * 0.45, z],
@@ -124,7 +131,7 @@ function Boulders() {
       })
       shrubCaps.push({
         position: [x, size * 0.45 + size * 0.62, z],
-        scale: [size * 0.95, size * 0.22, size * 0.85],
+        scale: [size * 0.8, size * 0.12, size * 0.7],
         yaw: 0,
       })
     }
@@ -137,16 +144,16 @@ function Boulders() {
         <meshStandardMaterial {...stone} color="#7e7a82" roughness={1} />
       </Batch>
       <Batch items={caps} shadow={false}>
-        <sphereGeometry args={[1, 10, 6]} />
-        <primitive object={snowMaterial} attach="material" />
+        <sphereGeometry args={[1, 14, 8]} />
+        <primitive object={SOFT_SNOW} attach="material" />
       </Batch>
       <Batch items={shrubs}>
         <icosahedronGeometry args={[1, 1]} />
         <meshStandardMaterial color="#2f5a3a" roughness={1} />
       </Batch>
       <Batch items={shrubCaps} shadow={false}>
-        <sphereGeometry args={[1, 8, 5]} />
-        <primitive object={snowMaterial} attach="material" />
+        <sphereGeometry args={[1, 12, 7]} />
+        <primitive object={SOFT_SNOW} attach="material" />
       </Batch>
     </>
   )
@@ -156,7 +163,7 @@ function Boulders() {
 function Gazebo() {
   const post = 1.35
   return (
-    <group position={[3.2, 0, 0]}>
+    <group position={[3.8, 0, 0]}>
       {[-1, 1].flatMap((sx) =>
         [-1, 1].map((sz) => (
           <mesh
@@ -188,7 +195,7 @@ function Gazebo() {
       </mesh>
       <mesh position={[0, 3.66, 0]} rotation-y={Math.PI / 4}>
         <coneGeometry args={[2.62, 1.0, 4]} />
-        <primitive object={snowMaterial} attach="material" />
+        <primitive object={SOFT_SNOW} attach="material" />
       </mesh>
     </group>
   )
@@ -197,10 +204,10 @@ function Gazebo() {
 /** 탕 둘레 모서리에 서는 소나무(월드 좌표). */
 const PINES: PinePlacement[] = [
   [[62.2, ONSEN_HEIGHT, 19.4], 0.95],
-  [[78.6, ONSEN_HEIGHT, 19.2], 1.05],
-  [[79.4, ONSEN_HEIGHT, 1.6], 0.9],
-  [[61.6, ONSEN_HEIGHT, 2.2], 0.85],
-  [[62.6, ONSEN_HEIGHT, 11.5], 0.75],
+  [[79.6, ONSEN_HEIGHT, 19.4], 1.05],
+  [[79.8, ONSEN_HEIGHT, 1.8], 0.9],
+  [[61.4, ONSEN_HEIGHT, 2.2], 0.85],
+  [[61.3, ONSEN_HEIGHT, 11.5], 0.7],
 ]
 
 export function RockBath() {
@@ -210,13 +217,20 @@ export function RockBath() {
         position={[ROCK_BATH.x, ONSEN_HEIGHT, ROCK_BATH.z]}
         rotation-y={ROCK_BATH.yaw}
       >
-        <Pool a={a} b={b} entry={ROCK_BATH_ENTRY} />
+        <Pool
+          a={a}
+          b={b}
+          entry={ROCK_BATH_ENTRY}
+          waterColor="#19c08c"
+          waterGlow="#0b8c68"
+          snow={0.25}
+        />
         <EntrySteps entry={ROCK_BATH_ENTRY} />
         <Boulders />
         <Gazebo />
         <SteamPlume
           position={[0, 1.0, 0]}
-          radius={5.2}
+          radius={6.4}
           height={3.6}
           count={70}
           size={2.2}
@@ -224,7 +238,7 @@ export function RockBath() {
           seed={21}
         />
         <PooledLight
-          position={[3.2, 2.6, 0]}
+          position={[3.8, 2.6, 0]}
           color="#ffb766"
           intensity={9}
           distance={9}
