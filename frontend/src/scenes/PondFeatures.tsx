@@ -108,6 +108,8 @@ function PondFountain() {
 
 /* ------------------------------ 물레방아 ------------------------------ */
 
+/** 대나무(높이 8.5~11.5m)의 절반쯤 되는 큰 물레방아: 바퀴 지름 약 5m. */
+const WHEEL_SCALE = 2
 const WHEEL_RADIUS = 1.25
 const WHEEL_HEIGHT = 1.05
 const PADDLES = 12
@@ -190,12 +192,12 @@ function Waterwheel() {
     for (let k = 0; k < STREAM; k += 1) {
       const phase = (t * 1.6 + k / STREAM) % 1
       // 홈통 끝에서 바퀴 위쪽 널빤지로 떨어지는 물줄기.
-      const y = 2.62 - phase * 1.45
+      const y = (2.62 - phase * 1.45) * WHEEL_SCALE
       const size = 0.7 + unit(k, 6) * 0.4
       matrix.makeScale(size, size * 1.8, size).setPosition(
-        POND_WHEEL[0] + (unit(k, 7) - 0.5) * 0.22,
+        POND_WHEEL[0] + (unit(k, 7) - 0.5) * 0.22 * WHEEL_SCALE,
         y,
-        POND_WHEEL[1] + (unit(k, 8) - 0.5) * 0.3,
+        POND_WHEEL[1] + (unit(k, 8) - 0.5) * 0.3 * WHEEL_SCALE,
       )
       drops.setMatrixAt(k, matrix)
     }
@@ -203,7 +205,10 @@ function Waterwheel() {
   })
   return (
     <group>
-      <group position={[POND_WHEEL[0], 0, POND_WHEEL[1]]}>
+      <group
+        position={[POND_WHEEL[0], 0, POND_WHEEL[1]]}
+        scale={WHEEL_SCALE}
+      >
         <mesh geometry={frameGeometry} castShadow receiveShadow position={[0, 0.05, 0]}>
           <meshStandardMaterial vertexColors roughness={0.9} />
         </mesh>

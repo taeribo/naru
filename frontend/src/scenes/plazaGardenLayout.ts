@@ -88,7 +88,7 @@ export const COURT_LANTERNS = [
  */
 export const POND_CENTER: Point = [-30, 35]
 /** 서쪽 끝은 광장 담(x -54)과 3m쯤 떼어 사람이 지나갈 길만 남긴다. */
-export const POND_HALF = { x: 19, z: 3.9 }
+export const POND_HALF = { x: 19, z: 5.85 }
 export const POND_CONTROLS: Point[] = Array.from({ length: 12 }, (_, index) => {
   const angle = (index / 12) * Math.PI * 2
   const wobble = 1 + 0.07 * Math.sin(angle * 3 + 1)
@@ -130,7 +130,7 @@ export const POND_FILL: PineSpot[] = pondRing(110, 1.5, 0.75, 0.25, southOnly)
 
 /** 연못 안 작은 돌 분수(대나무 물받이)와 연못을 바라볼 때 오른쪽(서쪽)에 선 물레방아의 자리. */
 export const POND_FOUNTAIN: Point = [-19, 35.2]
-export const POND_WHEEL: Point = [-41.5, 37.9]
+export const POND_WHEEL: Point = [-41.5, 39.1]
 
 /** 먹이 주는 자리: 연못 남쪽 가장자리 바깥에서 북쪽(연못)을 본다. 이 앞은 돌을 비워 둔다. */
 export const KOI_SPOT = { x: POND_CENTER[0], z: 40.9, yaw: 0 } as const

@@ -22,7 +22,7 @@ const KOI_SCALE = 1.3
 const KOI_COUNT = 34
 const WATER_Y = POND_WATER_Y
 /** 헤엄 범위(연못 반지름 8.6 × 3.7에서 가장자리 돌을 뺀 값). */
-const SWIM = { x: 17, z: 2.4 }
+const SWIM = { x: 17, z: 3.6 }
 const PELLETS = 16
 /** 먹이를 던지는 손: 캐릭터 앞으로 뻗은 거리와 높이. */
 const HAND_REACH = 0.9

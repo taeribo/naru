@@ -40,6 +40,7 @@ import { PlazaGarden } from './PlazaGarden'
 import { DrinkWater } from './DrinkWater'
 import { KoiPond } from './KoiPond'
 import { Mallards } from './Mallards'
+import { RiverWildlife } from './RiverWildlife'
 import { FortuneDraw } from './FortuneDraw'
 import { OnsenApproach } from './OnsenApproach'
 import { OnsenTamago } from './OnsenTamago'
@@ -584,6 +585,7 @@ export function PlazaScene({
         <AmbientCrowd />
         <Animals />
         <Mallards />
+        <RiverWildlife />
       </Suspense>
       <VisitorCamera ownPose={ownPose} onBearing={onCameraBearing} />
       <CameraFade visitor={visitor} />

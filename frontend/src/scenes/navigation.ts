@@ -212,7 +212,7 @@ export function loadWalkableMap() {
       // 옛 마른 정원 자리에 연못이 들어서 찍은 지도의 막힌 칸을 연다. 연못 안쪽과 다른 구조물은 그대로 막는다.
       if (
         Math.abs(x - POND_CENTER[0]) < POND_HALF.x + 4 &&
-        z > POND_CENTER[1] - 5 &&
+        z > POND_CENTER[1] - POND_HALF.z - 1 &&
         isWalkable(x, z) &&
         !insidePond(x, z) &&
         !insideBambooWall(x, z) &&

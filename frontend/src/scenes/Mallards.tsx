@@ -4,17 +4,14 @@ import { DoubleSide } from 'three'
 import type { Group } from 'three'
 import { SPHERE, CONE, bake } from './bakedParts'
 import type { Part } from './bakedParts'
-import { POND_CENTER, POND_HALF } from './plazaGardenLayout'
-import { POND_WATER_Y } from './PondWater'
 import { WATER_Y as RIVER_WATER_Y } from './waterGardenLayout'
 import { distanceToOutline, waterDepth } from './riverLayout'
 
 /**
- * 청둥오리: 연못과 성 북쪽 계곡에 가끔 날아와 앉아 떠다니다가 다시 날아간다.
+ * 청둥오리: 성 북쪽 계곡에 가끔 날아와 앉아 떠다니다가 다시 날아간다.
  * 서버와 무관한 장식이며 누를 수 없다. 오리마다 머무는 시간과 날아드는 방향이 달라 한꺼번에 오가지 않는다.
  */
 const DUCK_SCALE = 1.5
-const POND_DUCKS = 4
 const RIVER_DUCKS = 8
 /** 날아와 앉는 데 걸리는 시간(초)과 날아가는 데 걸리는 시간. */
 const LAND_SECONDS = 11
@@ -34,18 +31,8 @@ const unit = (index: number, salt: number) => {
   return value - Math.floor(value)
 }
 
-/** 연못 안쪽에 머무는 네 마리, 계곡의 깊은 물 위에 머무는 여덟 마리의 자리를 정한다. */
+/** 계곡의 깊은 물 위에 머무는 여덟 마리의 자리를 정한다. 연못에는 잉어를 잡아먹을까 봐 오지 않는다. */
 function habitats(): Habitat[] {
-  const pond: Habitat[] = Array.from({ length: POND_DUCKS }, (_, index) => ({
-    // 연못 길이를 네 등분해 한 마리씩 두어 서로 겹치지 않게 한다.
-    home: [
-      POND_CENTER[0] + ((index + 0.5) / POND_DUCKS - 0.5) * POND_HALF.x * 1.5,
-      POND_CENTER[1] + (index % 2 ? 0.9 : -0.9),
-    ],
-    rx: 2.2 + unit(index, 3) * 1.6,
-    rz: 0.7,
-    y: POND_WATER_Y,
-  }))
   const river: Habitat[] = []
   const candidates: [number, number][] = []
   for (let x = -16; x <= 120; x += 3) {
@@ -65,7 +52,7 @@ function habitats(): Habitat[] {
       y: RIVER_WATER_Y,
     })
   }
-  return [...pond, ...river]
+  return river
 }
 
 /* ------------------------------ 모양 ------------------------------ */

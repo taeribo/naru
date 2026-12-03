@@ -109,30 +109,33 @@ export function PondWater() {
             float r = max(length(q), 0.0001);
             vec2 grad = vec2(d.x / (pondHalf.x * pondHalf.x), d.y / (pondHalf.y * pondHalf.y)) / (wobble * wobble) / r;
             float edge = max((1.0 - r) / max(length(grad), 0.0001), 0.0);
-            float depth = 1.7 * smoothstep(0.0, 3.0, edge);
+            // 계곡 강바닥(riverLayout.bedDepth)과 같은 단면: 물가에서 가파르게 파이고 안쪽이 서서히 깊어진다.
+            float depth = 0.15 + 0.75 * smoothstep(0.0, 1.5, edge) + 1.0 * smoothstep(1.5, 6.0, edge);
 
-            float deep = smoothstep(0.1, 1.5, depth);
+            float deep = smoothstep(0.1, 1.7, depth);
+            // 바람이 수면을 스치는 방향. 계곡의 흐름처럼 얕을수록 빠르다.
+            vec2 flow = normalize(vec2(1.0, 0.28));
+            vec2 side = vec2(-flow.y, flow.x);
+            float speed = mix(1.1, 0.4, deep);
+            float along = dot(p, flow) - time * speed;
+            float across = dot(p, side);
+
             float wave = ripple(p) * 0.6;
-            float slow = ripple(p * 0.31 + 11.0);
-
-            // 바람이 수면을 스치듯 동쪽으로 길게 밀려가는 잔물결(계곡의 흐름 줄무늬와 같은 식).
-            vec2 wind = normalize(vec2(1.0, 0.28));
-            float along = dot(p, wind) - time * 0.55;
-            float across = dot(p, vec2(-wind.y, wind.x));
             float streak = sin(along * 2.1 + sin(across * 1.4 + along * 0.3) * 1.7) * 0.5
               + sin(along * 3.7 + across * 2.3) * 0.3
               + sin(along * 6.1 - across * 1.7) * 0.2;
+            float slow = ripple(p * 0.31 + 11.0);
 
             vec3 viewDir = normalize(cameraPosition - waterPosition);
-            float lift = clamp(viewDir.y + (wave + streak * (1.0 - deep * 0.6)) * 0.03, 0.0, 1.0);
+            float lift = clamp(viewDir.y + (wave + streak * (1.0 - deep)) * 0.03, 0.0, 1.0);
             float grazing = pow(1.0 - lift, 3.0);
 
-            // 얕은 곳은 맑은 청록, 깊을수록 먹색에 가까운 남청.
+            // 얕은 곳은 맑은 청록, 깊을수록 먹색에 가까운 남청(계곡과 같은 색).
             vec3 shallowColor = vec3(0.14, 0.27, 0.29);
             vec3 midColor = vec3(0.04, 0.11, 0.14);
             vec3 deepColor = mix(vec3(0.008, 0.026, 0.05), vec3(0.025, 0.06, 0.085), slow * 0.5 + 0.5);
             vec3 water = mix(shallowColor, midColor, smoothstep(0.1, 0.8, depth));
-            water = mix(water, deepColor, smoothstep(0.7, 1.6, depth));
+            water = mix(water, deepColor, smoothstep(0.7, 1.7, depth));
 
             vec3 horizon = vec3(0.22, 0.18, 0.28);
             vec3 zenith = vec3(0.06, 0.1, 0.19);
@@ -140,21 +143,21 @@ export function PondWater() {
             water = mix(water, sky, clamp(0.06 + deep * 0.06 + grazing * 0.5, 0.0, 0.6));
             water += smoothstep(0.55, 1.0, wave + streak * 0.5) * grazing * vec3(0.1, 0.08, 0.09);
 
-            // 물가 거품 띠.
-            float jitter = sin(p.x * 4.3 + p.y * 3.1 + time * 0.6) * 0.5 + sin(p.x * 9.0 - time * 0.8) * 0.25;
-            float rim = 1.0 - smoothstep(0.0, mix(0.7, 0.35, deep) + jitter * 0.16, edge);
-            // 바람결을 따라 흰 줄이 번졌다 사라진다. 분수와 물레방아 둘레에는 동심 물결과 하얀 거품이 인다.
-            float patches = smoothstep(0.6, 1.0, streak) * (1.0 - deep * 0.45) * 0.6;
+            // 물가 거품: 가장자리를 따라 띠로 붙어 일렁이고, 얕은 곳에서는 바람결 따라 흰 줄이 흩어진다(계곡과 같은 식).
+            float jitter = sin(along * 4.3 + across * 3.1) * 0.5 + sin(along * 9.0 - time) * 0.25;
+            float rim = 1.0 - smoothstep(0.0, mix(0.85, 0.4, deep) + jitter * 0.18, edge);
+            float patches = smoothstep(0.55, 1.0, streak) * (1.0 - deep) * 0.55;
+            // 분수와 물레방아 둘레에는 가는 동심 물결 줄이 인다.
             float fd = length(p - fountain);
-            float rings = smoothstep(0.55, 1.0, sin(fd * 7.0 - time * 2.8)) * exp(-fd * 0.55) * 0.55;
-            float wd = length((p - wheel) * vec2(0.8, 1.2));
-            float splash = exp(-wd * 1.1) * (0.35 + 0.35 * sin(wd * 9.0 - time * 3.4 + p.x * 3.0));
-            float foam = clamp(rim * 0.6 + patches + rings + splash, 0.0, 0.9);
+            float rings = smoothstep(0.93, 1.0, sin(fd * 6.0 - time * 2.4)) * exp(-fd * 0.7) * 0.7;
+            float wd = length((p - wheel) * vec2(0.55, 1.0));
+            float splash = smoothstep(0.9, 1.0, sin(wd * 5.0 - time * 3.0)) * exp(-wd * 0.55) * 0.6;
+            float foam = clamp(rim * (0.55 + 0.35 * (1.0 - deep)) + patches + rings + splash, 0.0, 0.9);
             water = mix(water, vec3(0.86, 0.91, 0.93), foam);
 
             // 얕은 곳은 바닥이 비치고, 깊은 곳도 잉어가 비쳐 보일 만큼만 덮는다.
-            float alpha = mix(0.3, 0.72, smoothstep(0.05, 1.1, depth));
-            alpha = max(alpha, foam * 0.9);
+            float alpha = mix(0.3, 0.78, smoothstep(0.05, 1.1, depth));
+            alpha = max(alpha, foam * 0.92);
 
             gl_FragColor = vec4(water, alpha);
             #include <tonemapping_fragment>

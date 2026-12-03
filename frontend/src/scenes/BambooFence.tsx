@@ -80,7 +80,7 @@ function bambooClump(seed: number) {
     const length = height / pieces
     for (let piece = 0; piece < pieces; piece += 1) {
       const t = (piece + 0.5) * length
-      const radius = 0.07 - piece * 0.011
+      const radius = 0.035 - piece * 0.0055
       parts.push({
         geometry: CULM,
         color: green,
@@ -93,7 +93,7 @@ function bambooClump(seed: number) {
         geometry: CULM,
         color: NODE_GREEN,
         position: [bx + tx * knot, knot, bz + tz * knot],
-        scale: [radius * 1.3, 0.08, radius * 1.3],
+        scale: [radius * 1.3, 0.06, radius * 1.3],
       })
     }
     // 위쪽 절반에서 가는 곁가지가 뻗고, 가지 끝에 댓잎이 달린다.
@@ -114,7 +114,7 @@ function bambooClump(seed: number) {
           geometry: LEAF,
           color: TWIG,
           position: [px, at, pz],
-          scale: [0.012, twig, 1],
+          scale: [0.008, twig, 1],
           rotation: aim(dx, dy, dz),
         })
         const ex = px + dx * twig
@@ -132,7 +132,7 @@ function bambooClump(seed: number) {
             geometry: LEAF,
             color: LEAF_GREENS[Math.floor(random() * LEAF_GREENS.length)],
             position: [ex, ey, ez],
-            scale: [0.032, 0.26 + random() * 0.1, 1],
+            scale: [0.026, 0.26 + random() * 0.1, 1],
             rotation: aim(lx, ly, lz),
           })
         }
@@ -149,10 +149,10 @@ function fencePositions() {
   const west = POND_CENTER[0] - POND_HALF.x - 5
   const rows = IS_PHONE ? [0] : [0, 1]
   rows.forEach((row) => {
-    for (let x = west + 4; x <= -7; x += 1.3) {
+    for (let x = west + 4; x <= -7; x += 1.95) {
       spots.push([x + (row ? 0.65 : 0), south + row * 1.2 + ((x * 7) % 0.4)])
     }
-    for (let z = POND_CENTER[1]; z <= 46.5; z += 1.5) {
+    for (let z = POND_CENTER[1]; z <= 46.5; z += 2.25) {
       spots.push([-55.2 - row * 1.5, z + (row ? 0.7 : 0)])
     }
   })

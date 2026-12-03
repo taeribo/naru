@@ -16,6 +16,7 @@ import { Karesansui } from '../scenes/Karesansui'
 import { AmbientCrowd } from '../scenes/AmbientCrowd'
 import { KoiPond } from '../scenes/KoiPond'
 import { Mallards } from '../scenes/Mallards'
+import { RiverWildlife } from '../scenes/RiverWildlife'
 import { Animals } from '../scenes/Animals'
 import { CherryTree } from '../scenes/CherryTree'
 import { CourtyardLandmarks } from '../scenes/CourtyardLandmarks'
@@ -82,6 +83,7 @@ const VIEWS: Record<
   screen: { from: [0, 3.4, 33], at: [-6, 4, 8] },
   pond: { from: [26, 4.2, -2], at: [26, 0.4, -18] },
   koi: { from: [-30, 5.5, 26], at: [-30, 0.8, 37.5] },
+  otter: { from: [24, 3.2, -35.5], at: [22.5, 0.4, -40.8] },
   koiWide: { from: [-33, 5, 28], at: [-33, 0.2, 35.5] },
   koiFountain: { from: [-17, 4.2, 28], at: [-19, 1.2, 35.5] },
   koiWheel: { from: [-41.5, 4.5, 29], at: [-41.5, 1.4, 38] },
@@ -361,6 +363,7 @@ createRoot(document.getElementById('root')!).render(
           <AmbientCrowd />
           <Animals />
           <Mallards />
+          <RiverWildlife />
           <KoiPond visitor={undefined} snack={null} onSnack={() => {}} />
         </>
       )}
