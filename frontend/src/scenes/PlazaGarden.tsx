@@ -28,6 +28,7 @@ import {
   COURT_LANTERNS,
   DEMIZUYA,
   HOKORA,
+  KOI_SPOT,
   POND_CENTER,
   POND_CONTROLS,
 } from './plazaGardenLayout'
@@ -305,7 +306,7 @@ function CourtBenches() {
           key={`${x}:${z}`}
           model="stone-lantern"
           position={[x, 0, z]}
-          scale={1.9}
+          scale={0.73}
         />
       ))}
     </>
@@ -325,11 +326,11 @@ const STONE_TONES = ['#8c8884', '#7f7b78', '#99948e'].map(
 )
 
 /**
- * 광장 동쪽의 얼어 가는 연못: 어두운 물 위로 살얼음이 덮이고, 둘레를 눈 얹은 돌이 두른다.
+ * 입구 서쪽 잉어 연못: 맑은 물을 눈 얹은 돌이 두른다. 먹이 주는 자리(KOI_SPOT) 앞은 돌을 비운다.
  * 둘레 돌은 걷기 지도에서 막히는 높이(0.5m 넘게)로 쌓는다.
  */
 function PlazaPond() {
-  const { water, ice, rocks } = useMemo(() => {
+  const { water, rocks } = useMemo(() => {
     const curve = new CatmullRomCurve3(
       POND_CONTROLS.map(([x, z]) => new Vector3(x, 0, z)),
       true,
@@ -351,7 +352,9 @@ function PlazaPond() {
     }
     const random = createRandom(61)
     const stones: Plant[] = []
-    curve.getSpacedPoints(34).forEach((point, index) => {
+    curve.getSpacedPoints(44).forEach((point, index) => {
+      // 먹이 주는 자리 앞은 비워 둔다.
+      if (Math.hypot(point.x - KOI_SPOT.x, point.z - KOI_SPOT.z) < 3.4) return
       const dx = point.x - POND_CENTER[0]
       const dz = point.z - POND_CENTER[1]
       const length = Math.hypot(dx, dz) || 1
@@ -370,7 +373,6 @@ function PlazaPond() {
     })
     return {
       water: new ShapeGeometry(shapeOf(0), 36),
-      ice: new ShapeGeometry(shapeOf(-0.9), 36),
       rocks: stones,
     }
   }, [])
@@ -378,18 +380,9 @@ function PlazaPond() {
     <group>
       <mesh geometry={water} rotation-x={-Math.PI / 2} position-y={0.075}>
         <meshStandardMaterial
-          color="#2c4962"
-          roughness={0.1}
+          color="#3a6f7c"
+          roughness={0.08}
           metalness={0.15}
-        />
-      </mesh>
-      <mesh geometry={ice} rotation-x={-Math.PI / 2} position-y={0.095}>
-        <meshStandardMaterial
-          color="#b8cddd"
-          roughness={0.35}
-          transparent
-          opacity={0.52}
-          depthWrite={false}
         />
       </mesh>
       <instancedMesh

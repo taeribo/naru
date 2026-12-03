@@ -38,6 +38,7 @@ import { FestivalRim } from './FestivalRim'
 import { Forecourt } from './Forecourt'
 import { PlazaGarden } from './PlazaGarden'
 import { DrinkWater } from './DrinkWater'
+import { KoiPond } from './KoiPond'
 import { FortuneDraw } from './FortuneDraw'
 import { OnsenApproach } from './OnsenApproach'
 import { OnsenTamago } from './OnsenTamago'
@@ -559,6 +560,12 @@ export function PlazaScene({
         />
         <OnsenTamago
           visitor={visitor}
+        <KoiPond
+          visitor={visitor}
+          snack={snack}
+          onSnack={setSnack}
+          onMove={world.arrive ?? world.move}
+        />
           onMove={world.arrive ?? world.move}
           snack={snack}
           onSnack={setSnack}

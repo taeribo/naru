@@ -12,7 +12,7 @@ import { onsenOpen } from './onsenEntry'
 import { insideBench } from './benchLayout'
 import { insideLaneShop } from './laneLayout'
 import { insidePagoda } from './pagodaLayout'
-import { insidePond } from './plazaGardenLayout'
+import { OLD_POND, insidePond } from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
 import {
   CASTLE_FLOORS,
@@ -195,6 +195,13 @@ export function loadWalkableMap() {
     for (let index = 0; index < grown.length; index += 1) {
       const { x, z } = centerOf(index)
       if (onsenOpen(x, z)) grown[index] = 0
+      // 연못이 입구 서쪽으로 옮겨 가 예전 연못 둘레의 막힌 칸을 연다.
+      if (
+        ((x - OLD_POND.x) / OLD_POND.radiusX) ** 2 +
+          ((z - OLD_POND.z) / OLD_POND.radiusZ) ** 2 <
+        1
+      )
+        grown[index] = 0
       // 달걀 우물이 온천 테라스로 옮겨 가 예전 자리의 막힌 칸을 연다.
       if (Math.hypot(x - OLD_TAMAGO.x, z - OLD_TAMAGO.z) < OLD_TAMAGO.radius)
         grown[index] = 0

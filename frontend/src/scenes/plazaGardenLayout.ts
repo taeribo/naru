@@ -133,20 +133,27 @@ export const COURT_LANTERNS = [
 ].map(([x, z]) => ({ x, z }))
 
 /**
- * 광장 동쪽 정원 연못(얼어 가는 못). 제어점은 시계 방향의 닫힌 곡선이다.
+ * 입구 서쪽 잉어 연못(예전 마른 정원 자리). 동서로 긴 타원에 가장자리를 조금 일렁이게 한 닫힌 곡선이다.
  * 둘레를 돌이 두르고 안쪽은 걸을 수 없다(navigation.ts가 걷기 지도에 더한다).
  */
-export const POND_CENTER: Point = [26, -18]
-export const POND_CONTROLS: Point[] = [
-  [33.4, -18],
-  [31.6, -14.4],
-  [27, -13],
-  [21.6, -14.2],
-  [18.6, -18],
-  [20.6, -22],
-  [26, -23.2],
-  [31.4, -21.6],
-]
+export const POND_CENTER: Point = [-26, 35]
+const POND_HALF = { x: 8.6, z: 3.7 }
+export const POND_CONTROLS: Point[] = Array.from({ length: 12 }, (_, index) => {
+  const angle = (index / 12) * Math.PI * 2
+  const wobble = 1 + 0.07 * Math.sin(angle * 3 + 1)
+  return [
+    POND_CENTER[0] + Math.cos(angle) * POND_HALF.x * wobble,
+    POND_CENTER[1] + Math.sin(angle) * POND_HALF.z * wobble,
+  ] as Point
+})
+
+/** 먹이 주는 자리: 연못 남쪽 가장자리 바깥에서 북쪽(연못)을 본다. 이 앞은 돌을 비워 둔다. */
+export const KOI_SPOT = { x: POND_CENTER[0], z: 40.3, yaw: 0 } as const
+/** 먹이가 떨어져 잉어가 모이는 물 위 자리(연못 안쪽 남쪽 가장자리 근처). */
+export const KOI_TARGET: Point = [POND_CENTER[0], 37.2]
+
+/** 예전 연못 자리(광장 동쪽). 찍어 둔 걷기 지도에 막힌 칸이 남아 있어 길찾기에서 연다. */
+export const OLD_POND = { x: 26, z: -18, radiusX: 9.8, radiusZ: 7.4 }
 
 /** 점이 연못 안쪽(둘레 돌보다 margin만큼 안)인지. 제어점 다각형으로 대략 판정한다. */
 export function insidePond(x: number, z: number, margin = 0) {

@@ -162,7 +162,9 @@ function pathLightSpots(): Spot[] {
   const spots: Spot[] = [
     { x: -39.5, z: 12.3, yaw: Math.PI / 2 },
     { x: -39.2, z: -12.3, yaw: Math.PI / 2 },
+    // 온천 계단 입구(z -17~-11, 중심 -14) 양옆에 같은 간격으로 마주 선다.
     { x: 52.5, z: -11.8, yaw: Math.PI / 2 },
+    { x: 52.5, z: -16.2, yaw: Math.PI / 2 },
   ]
   ROUTES.forEach((route) => routeSpots(route, spots))
   return spots

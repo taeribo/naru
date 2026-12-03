@@ -14,6 +14,7 @@ import { ChochinStrings } from '../scenes/ChochinStrings'
 import { CherryFence } from '../scenes/CherryFence'
 import { Karesansui } from '../scenes/Karesansui'
 import { AmbientCrowd } from '../scenes/AmbientCrowd'
+import { KoiPond } from '../scenes/KoiPond'
 import { Animals } from '../scenes/Animals'
 import { CherryTree } from '../scenes/CherryTree'
 import { CourtyardLandmarks } from '../scenes/CourtyardLandmarks'
@@ -79,6 +80,7 @@ const VIEWS: Record<
   hokoraWest: { from: [-33, 3.5, 16], at: [-41, 1.8, 22] },
   screen: { from: [0, 3.4, 33], at: [-6, 4, 8] },
   pond: { from: [26, 4.2, -2], at: [26, 0.4, -18] },
+  koi: { from: [-26, 4.5, 46], at: [-26, 0.5, 35] },
   forecourt: { from: [-44, 7.2, -44], at: [-59.6, 5.4, -50] },
   crowd: { from: [2.5, 2.4, 43], at: [0, 1.1, 28] },
   cat: { from: [-17.2, 2.4, -11.4], at: [-12.9, 1.2, -5.4] },
@@ -354,6 +356,7 @@ createRoot(document.getElementById('root')!).render(
           <Karesansui />
           <AmbientCrowd />
           <Animals />
+          <KoiPond visitor={undefined} snack={null} onSnack={() => {}} onMove={() => {}} />
         </>
       )}
       <LaneStreet />

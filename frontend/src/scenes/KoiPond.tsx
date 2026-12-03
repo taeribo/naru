@@ -1,0 +1,304 @@
+import { Html } from '@react-three/drei'
+import { useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Matrix4, Vector3 } from 'three'
+import type { Group, InstancedMesh, Mesh } from 'three'
+import type { WorldPlayer } from '../services/world'
+import { SPHERE, CONE, bake } from './bakedParts'
+import type { Part } from './bakedParts'
+import type { Seat, Snack } from './OnsenTamago'
+import {
+  KOI_SPOT,
+  KOI_TARGET,
+  POND_CENTER,
+} from './plazaGardenLayout'
+import { FEED_SECONDS } from './VisitorModel'
+
+/** 연못 가까이 가면 먹이 주기 버튼이 나타나는 거리(연못 중심 기준, 연못이 길어 넉넉히). */
+const NEAR_DISTANCE = 13
+const FEED_SPOT: Seat = { x: KOI_SPOT.x, z: KOI_SPOT.z, y: 0, yaw: KOI_SPOT.yaw }
+/** 잉어의 크기 배율(캐릭터가 커져 몸길이 약 0.8m로 맞춘다). */
+const KOI_SCALE = 1.6
+const KOI_COUNT = 9
+const WATER_Y = 0.12
+/** 헤엄 범위(연못 반지름 8.6 × 3.7에서 가장자리 돌을 뺀 값). */
+const SWIM = { x: 6.4, z: 2.3 }
+const PELLETS = 16
+/** 던지는 손의 위치(자리 기준): 캐릭터 앞(북쪽)으로 뻗은 오른손. */
+const HAND = { x: 0.55, y: 1.45, z: -0.9 }
+
+const AFTER_LINES = [
+  '잉어들이 먹이를 향해 몰려들어 물결이 반짝여요',
+  '비단 잉어가 입을 뻐끔거리며 먹이를 받아먹어요',
+  '붉고 흰 비늘이 겨울 햇빛에 은은하게 빛나요',
+]
+
+/* ------------------------------ 비단 잉어 ------------------------------ */
+
+type Variant = 'kohaku' | 'orange' | 'gold' | 'sanke' | 'shiro'
+const VARIANTS: Variant[] = ['kohaku', 'orange', 'gold', 'sanke', 'kohaku', 'shiro', 'orange', 'sanke', 'gold']
+
+const WHITE = '#f1ece2'
+const RED = '#d8452c'
+const FIN = '#f5efe6'
+
+function koiParts(variant: Variant): Part[] {
+  const base =
+    variant === 'orange' ? '#e8742c' : variant === 'gold' ? '#e0b13a' : WHITE
+  const parts: Part[] = [
+    { geometry: SPHERE, color: base, position: [0, 0, 0], scale: [0.075, 0.06, 0.26] },
+    { geometry: SPHERE, color: base, position: [0, 0.005, -0.2], scale: [0.06, 0.05, 0.1] },
+    // 꼬리지느러미: 납작한 부채꼴
+    { geometry: CONE, color: FIN, position: [0, 0, 0.34], scale: [0.11, 0.02, 0.2], rotation: [Math.PI / 2, 0, 0] },
+    // 등지느러미와 가슴지느러미
+    { geometry: CONE, color: FIN, position: [0, 0.07, 0.02], scale: [0.012, 0.07, 0.12], rotation: [0.25, 0, 0] },
+    { geometry: SPHERE, color: FIN, position: [0.07, -0.015, -0.1], scale: [0.07, 0.008, 0.045], rotation: [0, -0.5, 0.3] },
+    { geometry: SPHERE, color: FIN, position: [-0.07, -0.015, -0.1], scale: [0.07, 0.008, 0.045], rotation: [0, 0.5, -0.3] },
+  ]
+  if (variant === 'kohaku') {
+    parts.push(
+      { geometry: SPHERE, color: RED, position: [0, 0.024, -0.14], scale: [0.058, 0.04, 0.085] },
+      { geometry: SPHERE, color: RED, position: [0.005, 0.028, 0.1], scale: [0.06, 0.04, 0.11] },
+    )
+  } else if (variant === 'sanke') {
+    parts.push(
+      { geometry: SPHERE, color: RED, position: [0, 0.025, -0.1], scale: [0.058, 0.04, 0.1] },
+      { geometry: SPHERE, color: '#26252b', position: [0.025, 0.03, 0.08], scale: [0.03, 0.025, 0.05] },
+      { geometry: SPHERE, color: '#26252b', position: [-0.02, 0.03, 0.16], scale: [0.025, 0.022, 0.04] },
+    )
+  } else if (variant === 'shiro') {
+    parts.push({ geometry: SPHERE, color: '#d9532f', position: [0, 0.03, -0.2], scale: [0.04, 0.025, 0.05] })
+  }
+  return parts
+}
+
+const koiGeometries = new Map<Variant, ReturnType<typeof bake>>()
+const koiGeometry = (variant: Variant) => {
+  let geometry = koiGeometries.get(variant)
+  if (!geometry) {
+    geometry = bake(koiParts(variant))
+    koiGeometries.set(variant, geometry)
+  }
+  return geometry
+}
+
+/** 0~1 사이의 고정된 가짜 난수. */
+const unit = (index: number, salt: number) => {
+  const value = Math.sin(index * 91.7 + salt * 233.3) * 43758.5453
+  return value - Math.floor(value)
+}
+
+function Koi({
+  index,
+  gather,
+}: {
+  index: number
+  gather: { current: number }
+}) {
+  const group = useRef<Group>(null)
+  const geometry = useMemo(() => koiGeometry(VARIANTS[index % VARIANTS.length]), [index])
+  const previous = useRef<[number, number] | null>(null)
+  const weight = useRef(0)
+  const yaw = useRef(unit(index, 1) * 6)
+  const ax = SWIM.x * (0.45 + 0.55 * unit(index, 2))
+  const az = SWIM.z * (0.45 + 0.55 * unit(index, 3))
+  const wx = 0.09 + 0.07 * unit(index, 4)
+  const wz = 0.11 + 0.08 * unit(index, 5)
+  const px = unit(index, 6) * 6.28
+  const pz = unit(index, 7) * 6.28
+
+  useFrame(({ clock }, delta) => {
+    const fish = group.current
+    if (!fish) return
+    const t = clock.elapsedTime
+    weight.current += (gather.current - weight.current) * (1 - Math.exp(-1.6 * delta))
+    const w = weight.current
+    const cruiseX = POND_CENTER[0] + Math.cos(t * wx + px) * ax
+    const cruiseZ = POND_CENTER[1] + Math.sin(t * wz + pz) * az
+    // 먹이 주변에서는 서로 겹치지 않게 조금씩 다른 자리를 맴돈다.
+    const ring = 0.35 + 0.8 * unit(index, 8)
+    const gatherX = KOI_TARGET[0] + Math.cos(t * 0.9 + index * 2.4) * ring * 1.4
+    const gatherZ = KOI_TARGET[1] - Math.abs(Math.sin(t * 0.7 + index * 1.7)) * ring
+    const x = cruiseX + (gatherX - cruiseX) * w
+    const z = cruiseZ + (gatherZ - cruiseZ) * w
+    const last = previous.current
+    if (last) {
+      const dx = x - last[0]
+      const dz = z - last[1]
+      if (Math.hypot(dx, dz) > 0.0008) {
+        const target = Math.atan2(-dx, -dz)
+        const turn = target - yaw.current
+        yaw.current += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-5 * delta))
+      }
+    }
+    previous.current = [x, z]
+    // 꼬리를 흔들듯 몸을 좌우로 살짝 비튼다. 먹이 앞에서는 더 활발하다.
+    const wiggle = Math.sin(t * (5 + 4 * w) + index) * (0.1 + 0.08 * w)
+    fish.position.set(x, WATER_Y - 0.01 + Math.sin(t * 1.3 + index) * 0.01, z)
+    fish.rotation.y = yaw.current + wiggle
+  })
+
+  return (
+    <group ref={group} scale={KOI_SCALE} userData={{ keepOpaque: true }}>
+      <mesh geometry={geometry}>
+        <meshStandardMaterial vertexColors roughness={0.45} />
+      </mesh>
+    </group>
+  )
+}
+
+/* ------------------------------ 먹이와 물결 ------------------------------ */
+
+function Pellets({ feeding }: { feeding: { current: boolean } }) {
+  const mesh = useRef<InstancedMesh>(null)
+  const rings = useRef<(Mesh | null)[]>([])
+  const matrix = useMemo(() => new Matrix4(), [])
+  const hand = useMemo(
+    () => new Vector3(FEED_SPOT.x + HAND.x, HAND.y, FEED_SPOT.z + HAND.z),
+    [],
+  )
+  useFrame(({ clock }) => {
+    const pellets = mesh.current
+    if (!pellets) return
+    const t = clock.elapsedTime
+    for (let k = 0; k < PELLETS; k += 1) {
+      const phase = (t * 1.1 + k / PELLETS) % 1
+      const show = feeding.current && phase < 0.85
+      const spread = 0.6 + 0.6 * unit(k, 11)
+      const landX = KOI_TARGET[0] + (unit(k, 12) - 0.5) * spread * 2
+      const landZ = KOI_TARGET[1] + (unit(k, 13) - 0.5) * spread
+      const f = phase / 0.85
+      const x = hand.x + (landX - hand.x) * f
+      const z = hand.z + (landZ - hand.z) * f
+      const y = hand.y + (WATER_Y + 0.03 - hand.y) * f * f + 0.55 * Math.sin(f * Math.PI)
+      matrix.makeScale(show ? 1 : 0, show ? 1 : 0, show ? 1 : 0).setPosition(x, y, z)
+      pellets.setMatrixAt(k, matrix)
+    }
+    pellets.instanceMatrix.needsUpdate = true
+    // 먹이가 떨어진 자리에 번지는 물결.
+    rings.current.forEach((ring, index) => {
+      if (!ring) return
+      const phase = (t * 0.8 + index / 3) % 1
+      const size = feeding.current ? 0.3 + phase * 1.6 : 0
+      ring.scale.set(size, size, size)
+      ;(ring.material as { opacity: number }).opacity = (1 - phase) * 0.5
+    })
+  })
+  return (
+    <group>
+      <instancedMesh ref={mesh} args={[undefined, undefined, PELLETS]} frustumCulled={false}>
+        <sphereGeometry args={[0.05, 8, 6]} />
+        <meshStandardMaterial color="#b98a4e" roughness={0.8} />
+      </instancedMesh>
+      {[0, 1, 2].map((index) => (
+        <mesh
+          key={index}
+          ref={(node) => {
+            rings.current[index] = node
+          }}
+          rotation-x={-Math.PI / 2}
+          position={[KOI_TARGET[0], WATER_Y + 0.012, KOI_TARGET[1]]}
+        >
+          <ringGeometry args={[0.9, 1, 28]} />
+          <meshBasicMaterial color="#e6f3f6" transparent opacity={0} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+/* ------------------------------ 체험 ------------------------------ */
+
+type Stage = 'idle' | 'walking' | 'feeding' | 'done'
+
+/**
+ * 비단 잉어 먹이 주기: 연못 가까이 가면 버튼이 나타난다.
+ * 누르면 연못 남쪽 자리로 걸어가 먹이를 뿌리고, 잉어들이 그 자리로 몰려든다. 내 화면에서만 보이고 서버에 남기지 않는다.
+ */
+export function KoiPond({
+  visitor,
+  snack,
+  onSnack,
+  onMove,
+}: {
+  visitor: WorldPlayer | undefined
+  snack: Snack | null
+  onSnack: (snack: Snack | null) => void
+  onMove: (x: number, z: number) => void
+}) {
+  const [stage, setStage] = useState<Stage>('idle')
+  const [line, setLine] = useState(0)
+  const gather = useRef(0)
+  const feeding = useRef(false)
+  const near =
+    !!visitor &&
+    Math.hypot(visitor.x - POND_CENTER[0], visitor.z - POND_CENTER[1]) <
+      NEAR_DISTANCE
+  const mine = snack?.pose === 'feed'
+  const arrived = mine && !!snack?.arrived
+
+  useEffect(() => {
+    gather.current = stage === 'feeding' || stage === 'done' ? 1 : 0
+    feeding.current = stage === 'feeding'
+  }, [stage])
+
+  // 걸어가다 다른 체험을 고르거나 자리를 뜨면 처음으로 돌아간다.
+  useEffect(() => {
+    if (stage === 'walking' && !mine) setStage('idle')
+  }, [stage, mine])
+
+  useEffect(() => {
+    if (!arrived) return
+    setStage('feeding')
+    const timer = window.setTimeout(() => {
+      onSnack(null)
+      setLine(Math.floor(Math.random() * AFTER_LINES.length))
+      setStage('done')
+    }, FEED_SECONDS * 1000)
+    return () => window.clearTimeout(timer)
+  }, [arrived, onSnack])
+
+  useEffect(() => {
+    if (stage !== 'done') return
+    const timer = window.setTimeout(() => setStage('idle'), 4200)
+    return () => window.clearTimeout(timer)
+  }, [stage])
+
+  function feed() {
+    setStage('walking')
+    onSnack({ spot: FEED_SPOT, arrived: false, pose: 'feed' })
+    onMove(FEED_SPOT.x, FEED_SPOT.z)
+  }
+
+  const show = stage !== 'idle' || (near && !snack)
+  return (
+    <group name="koi-pond">
+      {Array.from({ length: KOI_COUNT }, (_, index) => (
+        <Koi key={index} index={index} gather={gather} />
+      ))}
+      <Pellets feeding={feeding} />
+      {show && (
+        <Html
+          position={[KOI_SPOT.x, 4.4, KOI_SPOT.z - 1]}
+          center
+          zIndexRange={[3, 0]}
+        >
+          <div className="tamago-panel">
+            {stage === 'walking' ? (
+              <p className="tamago-panel__note">연못 가장자리로 가는 중…</p>
+            ) : stage === 'feeding' ? (
+              <p className="tamago-panel__note">잉어에게 먹이를 뿌리는 중…</p>
+            ) : stage === 'done' ? (
+              <p className="tamago-panel__note">{AFTER_LINES[line]}</p>
+            ) : (
+              <button type="button" className="zone-label" onClick={feed}>
+                <strong>잉어 먹이 주기</strong>
+                <span>비단 잉어에게 먹이를 뿌려요</span>
+              </button>
+            )}
+          </div>
+        </Html>
+      )}
+    </group>
+  )
+}

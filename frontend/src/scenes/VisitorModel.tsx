@@ -803,6 +803,10 @@ export type VisitorPose =
   | 'ring'
   | 'drink'
   | 'draw'
+  | 'feed'
+
+/** 잉어에게 먹이를 던지는 동작 길이(초). */
+export const FEED_SECONDS = 4.6
 
 /** 대나무 국자로 샘물을 떠 마시는 동작 길이(초). */
 export const DRINK_SECONDS = 3.6
@@ -965,6 +969,7 @@ export function VisitorModel({
   const ringTime = useRef(0)
   const drinkTime = useRef(0)
   const drawTime = useRef(0)
+  const feedTime = useRef(0)
   const lastPose = useRef(pose)
   const hishaku = useRef<Group>(null)
   const omikuji = useRef<Group>(null)
@@ -996,6 +1001,7 @@ export function VisitorModel({
     ringTime.current = pose === 'ring' ? ringTime.current + delta : 0
     drinkTime.current = pose === 'drink' ? drinkTime.current + delta : 0
     drawTime.current = pose === 'draw' ? drawTime.current + delta : 0
+    feedTime.current = pose === 'feed' ? feedTime.current + delta : 0
     const ring = ringMotion(ringTime.current)
     const drink = drinkMotion(drinkTime.current)
     const draw = drawMotion(drawTime.current)
@@ -1032,6 +1038,12 @@ export function VisitorModel({
         limb.rotation.x = draw.arms
         return
       }
+      if (pose === 'feed') {
+        // 오른팔을 앞으로 뻗어 먹이를 한 줌씩 뿌린다. 왼팔은 가볍게 든다.
+        limb.rotation.x =
+          index === 1 ? -0.95 + Math.sin(feedTime.current * 5) * 0.4 : 0.3
+        return
+      }
       if (pose === 'hang') {
         limb.rotation.x = index === 1 ? hangAngle(hangTime.current) : 0.15
         return
@@ -1052,7 +1064,13 @@ export function VisitorModel({
     if (root.current) {
       root.current.position.y = -model.hip * sit * VISITOR_SCALE
       root.current.rotation.x =
-        pose === 'ring' ? -ring.lean : pose === 'drink' ? -drink.lean : 0
+        pose === 'ring'
+          ? -ring.lean
+          : pose === 'drink'
+            ? -drink.lean
+            : pose === 'feed'
+              ? -0.12
+              : 0
     }
   })
 

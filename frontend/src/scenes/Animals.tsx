@@ -1,20 +1,9 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
-import {
-  BoxGeometry,
-  Color,
-  ConeGeometry,
-  CylinderGeometry,
-  Euler,
-  Float32BufferAttribute,
-  Matrix4,
-  Quaternion,
-  SphereGeometry,
-  TorusGeometry,
-  Vector3,
-} from 'three'
-import type { BufferGeometry, Group } from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { TorusGeometry } from 'three'
+import type { Group } from 'three'
+import { BOX, CONE, CYLINDER, SPHERE, bake, once } from './bakedParts'
+import type { Vec3 } from './bakedParts'
 import { MAIN_ROUTE, makeRoute, stepAlongRoute, unit } from './AmbientCrowd'
 import type { Route, WalkState } from './AmbientCrowd'
 import { COURT_BENCHES, COURT_BENCH_SCALE } from './plazaGardenLayout'
@@ -24,60 +13,6 @@ import { COURT_BENCHES, COURT_BENCH_SCALE } from './plazaGardenLayout'
  * 서버와 무관한 장식이다. 한 마리를 꼭짓점 색으로 칠한 한 덩어리로 굽고 다리·날개만 따로 움직인다.
  * 앞(얼굴)은 방문자와 같이 -Z 방향이다.
  */
-type Vec3 = [number, number, number]
-interface Part {
-  geometry: BufferGeometry
-  color: string
-  position?: Vec3
-  scale?: Vec3
-  rotation?: Vec3
-}
-
-const SPHERE = new SphereGeometry(1, 10, 8)
-const CONE = new ConeGeometry(1, 1, 7, 1)
-const CYLINDER = new CylinderGeometry(1, 1, 1, 8, 1)
-const BOX = new BoxGeometry(1, 1, 1)
-
-function bake(parts: Part[]) {
-  const matrix = new Matrix4()
-  const quaternion = new Quaternion()
-  const euler = new Euler()
-  const baked = parts.map(
-    ({
-      geometry,
-      color,
-      position = [0, 0, 0],
-      scale = [1, 1, 1],
-      rotation = [0, 0, 0],
-    }) => {
-      const copy = geometry.clone()
-      matrix.compose(
-        new Vector3(...position),
-        quaternion.setFromEuler(euler.set(...rotation)),
-        new Vector3(...scale),
-      )
-      copy.applyMatrix4(matrix)
-      const tint = new Color(color)
-      const colors = new Float32Array(copy.attributes.position.count * 3)
-      for (let index = 0; index < colors.length; index += 3) {
-        colors[index] = tint.r
-        colors[index + 1] = tint.g
-        colors[index + 2] = tint.b
-      }
-      copy.setAttribute('color', new Float32BufferAttribute(colors, 3))
-      return copy
-    },
-  )
-  const merged = mergeGeometries(baked)
-  baked.forEach((geometry) => geometry.dispose())
-  return merged
-}
-
-const once = <T,>(make: () => T) => {
-  let value: T | undefined
-  return () => (value ??= make())
-}
-
 /* ------------------------------ 시바견 ------------------------------ */
 
 const FUR = '#d9964b'
