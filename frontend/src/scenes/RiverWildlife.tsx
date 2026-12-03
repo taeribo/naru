@@ -13,7 +13,7 @@ import { WATER_Y } from './waterGardenLayout'
 import { elevation } from './terrain'
 
 /**
- * 계곡 설원과 물가의 야생 동물: 수달과 거북이. 물가에 앉아 쉬다가 물로 들어가 헤엄치고 다시 올라온다.
+ * 계곡 설원과 광장 쪽 물가의 야생 동물: 수달과 거북이. 물가에 앉아 쉬다가 물로 들어가 헤엄치고 다시 올라온다.
  * 서버와 무관한 장식이며 누를 수 없다. 걸어 다니는 동선은 강 둑 안쪽 몇 미터뿐이다.
  */
 type Kind = 'otter' | 'turtle'
@@ -37,9 +37,11 @@ const unit = (index: number, salt: number) => {
 /** 물가에서 1~2m 떨어진 땅 위 자리와, 거기서 가장 가까운 물 위 자리를 찾는다. */
 function findSpots(): Spot[] {
   const found: Spot[] = []
-  for (let x = -12; x <= 118; x += 2.5) {
-    for (let z = -104; z <= -34; z += 2.5) {
+  // 광장에서 잘 보이도록 광장 쪽(남쪽) 물가만 쓴다. 징검다리 입구 앞 공터는 비운다.
+  for (let x = -12; x <= 60; x += 2.5) {
+    for (let z = -47; z <= -34; z += 1.25) {
       if (insideOutline(x, z)) continue
+      if (x > 3 && x < 15.5) continue
       const d = distanceToOutline(x, z)
       if (d < 0.9 || d > 1.9) continue
       let best: [number, number] | null = null
@@ -58,7 +60,7 @@ function findSpots(): Spot[] {
           }
         }
       }
-      if (best) found.push({ kind: 'otter', land: [x, z], water: best })
+      if (best && best[1] < z) found.push({ kind: 'otter', land: [x, z], water: best })
     }
   }
   const picks: Spot[] = []
