@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { startAmbience, stopAmbience } from '../features/ambience'
 import {
   playFootstep,
+  playKoiPlop,
+  playLadleDip,
   playShake,
   playStickDraw,
   setLoop,
@@ -18,10 +20,20 @@ function walk(surface: FootSurface) {
     window.setTimeout(() => playFootstep(surface, 0.9), index * 350)
 }
 
+function feedKoi() {
+  for (let index = 0; index < 14; index += 1)
+    window.setTimeout(
+      () => playKoiPlop(Math.random() < 0.18),
+      index * 280 + Math.random() * 120,
+    )
+}
+
 const SHOTS: { label: string; play: () => void }[] = [
   { label: '발소리 · 눈 (스윽)', play: () => walk('snow') },
   { label: '발소리 · 돌길 (외부)', play: () => walk('stone') },
   { label: '발소리 · 마루 (내부)', play: () => walk('wood') },
+  { label: '잉어 먹이 주기', play: feedKoi },
+  { label: '온천 달걀 · 국자 넣기', play: playLadleDip },
   {
     label: '운세통 흔들고 막대 뽑기',
     play: () => {
@@ -32,6 +44,7 @@ const SHOTS: { label: string; play: () => void }[] = [
 ]
 
 const LOOPS: { name: LoopName; label: string; seconds: number }[] = [
+  { name: 'boil', label: '온천 달걀 · 보글보글 삶기', seconds: 5 },
   { name: 'slide', label: '썰매 타기', seconds: 4 },
 ]
 
