@@ -394,56 +394,6 @@ function Floaters() {
   )
 }
 
-/** 대나무를 엮은 사방 울타리(요쓰메가키) 한 구간. */
-function BambooFence({
-  from,
-  to,
-}: {
-  from: [number, number]
-  to: [number, number]
-}) {
-  const dx = to[0] - from[0]
-  const dz = to[1] - from[1]
-  const length = Math.hypot(dx, dz)
-  const yaw = Math.atan2(-dz, dx)
-  const count = Math.max(2, Math.round(length / 0.5))
-  return (
-    <group position={[from[0], 0, from[1]]} rotation-y={yaw}>
-      <instancedMesh
-        args={[undefined, undefined, count + 1]}
-        castShadow
-        frustumCulled={false}
-        onUpdate={(mesh) => {
-          const matrix = new Matrix4()
-          for (let index = 0; index <= count; index++) {
-            matrix.makeTranslation((index / count) * length, 1.15, 0)
-            mesh.setMatrixAt(index, matrix)
-          }
-          mesh.instanceMatrix.needsUpdate = true
-        }}
-      >
-        <cylinderGeometry args={[0.06, 0.068, 2.3, 7]} />
-        <meshStandardMaterial color="#a8b36f" roughness={0.6} />
-      </instancedMesh>
-      {[0.45, 1.2, 1.9].map((y) => (
-        <mesh
-          key={y}
-          position={[length / 2, y, 0.08]}
-          rotation-z={Math.PI / 2}
-          castShadow
-        >
-          <cylinderGeometry args={[0.045, 0.045, length + 0.1, 6]} />
-          <meshStandardMaterial color="#8f9a58" roughness={0.65} />
-        </mesh>
-      ))}
-      <mesh position={[length / 2, 2.35, 0]}>
-        <boxGeometry args={[length + 0.2, 0.07, 0.14]} />
-        <meshStandardMaterial color="#e8ecf2" roughness={1} />
-      </mesh>
-    </group>
-  )
-}
-
 /** 시시오도시: 물이 차면 기울어 대나무 소리를 내는 장치. */
 function ShishiOdoshi() {
   const arm = useRef<Group>(null)
@@ -529,9 +479,6 @@ export function OnsenBath() {
       <EntrySteps />
       <Floaters />
 
-      {/* 대나무 울타리: 남쪽과 동쪽 */}
-      <BambooFence from={[-9.5, 8.2]} to={[12.8, 8.2]} />
-      <BambooFence from={[12.8, 8.2]} to={[12.8, -6.8]} />
       <group position={[9.4, 0, 6.6]} rotation-y={-0.4}>
         <ShishiOdoshi />
       </group>

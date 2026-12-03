@@ -7,6 +7,7 @@ import {
   OUTER_STAIRS,
 } from './castleLayout'
 import { insideKaresansui } from './karesansuiLayout'
+import { OLD_TAMAGO, insideTamago } from './OnsenTamago'
 import { onsenOpen } from './onsenEntry'
 import { insideBench } from './benchLayout'
 import { insideLaneShop } from './laneLayout'
@@ -183,7 +184,8 @@ export function loadWalkableMap() {
           insideLaneShop(center.x, center.z) ||
           insideBench(center.x, center.z) ||
           insidePagoda(center.x, center.z) ||
-          insideKaresansui(center.x, center.z)
+          insideKaresansui(center.x, center.z) ||
+          insideTamago(center.x, center.z)
         )
           solid[row * COLUMNS + column] = 1
       }
@@ -193,6 +195,9 @@ export function loadWalkableMap() {
     for (let index = 0; index < grown.length; index += 1) {
       const { x, z } = centerOf(index)
       if (onsenOpen(x, z)) grown[index] = 0
+      // 달걀 우물이 온천 테라스로 옮겨 가 예전 자리의 막힌 칸을 연다.
+      if (Math.hypot(x - OLD_TAMAGO.x, z - OLD_TAMAGO.z) < OLD_TAMAGO.radius)
+        grown[index] = 0
     }
     blocked = grown
   }
