@@ -137,7 +137,7 @@ export const COURT_LANTERNS = [
  * 둘레를 돌이 두르고 안쪽은 걸을 수 없다(navigation.ts가 걷기 지도에 더한다).
  */
 export const POND_CENTER: Point = [-26, 35]
-const POND_HALF = { x: 8.6, z: 3.7 }
+const POND_HALF = { x: 13, z: 3.9 }
 export const POND_CONTROLS: Point[] = Array.from({ length: 12 }, (_, index) => {
   const angle = (index / 12) * Math.PI * 2
   const wobble = 1 + 0.07 * Math.sin(angle * 3 + 1)
@@ -146,6 +146,33 @@ export const POND_CONTROLS: Point[] = Array.from({ length: 12 }, (_, index) => {
     POND_CENTER[1] + Math.sin(angle) * POND_HALF.z * wobble,
   ] as Point
 })
+
+/**
+ * 연못을 촘촘히 두르는 조경: 둘레 바깥으로 소나무를 겹겹이 심고(안쪽 줄은 낮은 크기) 사이사이 관목을 채운다.
+ * 먹이 주는 자리가 있는 남쪽 한가운데는 비워 둔다.
+ */
+const feedGap = Math.PI / 2
+function pondRing(count: number, grow: number, scaleBase: number, phase: number): PineSpot[] {
+  const spots: PineSpot[] = []
+  for (let index = 0; index < count; index += 1) {
+    const angle = ((index + phase) / count) * Math.PI * 2
+    const toFeed = Math.atan2(Math.sin(angle - feedGap), Math.cos(angle - feedGap))
+    if (Math.abs(toFeed) < 0.42) continue
+    const wobble = 1 + 0.35 * Math.sin(index * 2.3 + phase)
+    spots.push([
+      POND_CENTER[0] + Math.cos(angle) * (POND_HALF.x + grow * wobble),
+      POND_CENTER[1] + Math.sin(angle) * (POND_HALF.z + grow * wobble * 0.9),
+      scaleBase * (0.85 + 0.3 * Math.abs(Math.sin(index * 1.7 + phase))),
+    ])
+  }
+  return spots
+}
+export const POND_PINES: PineSpot[] = [
+  ...pondRing(26, 4.6, 1.05, 0),
+  ...pondRing(30, 2.7, 0.62, 0.5),
+]
+/** 소나무 사이를 메우는 낮은 관목 무리(소나무 없이 관목과 돌만 둔다). */
+export const POND_FILL: PineSpot[] = pondRing(44, 1.5, 0.75, 0.25)
 
 /** 먹이 주는 자리: 연못 남쪽 가장자리 바깥에서 북쪽(연못)을 본다. 이 앞은 돌을 비워 둔다. */
 export const KOI_SPOT = { x: POND_CENTER[0], z: 40.3, yaw: 0 } as const

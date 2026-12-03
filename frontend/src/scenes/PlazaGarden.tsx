@@ -31,6 +31,8 @@ import {
   KOI_SPOT,
   POND_CENTER,
   POND_CONTROLS,
+  POND_FILL,
+  POND_PINES,
 } from './plazaGardenLayout'
 import type { PineSpot } from './plazaGardenLayout'
 
@@ -352,7 +354,7 @@ function PlazaPond() {
     }
     const random = createRandom(61)
     const stones: Plant[] = []
-    curve.getSpacedPoints(44).forEach((point, index) => {
+    curve.getSpacedPoints(76).forEach((point, index) => {
       // 먹이 주는 자리 앞은 비워 둔다.
       if (Math.hypot(point.x - KOI_SPOT.x, point.z - KOI_SPOT.z) < 3.4) return
       const dx = point.x - POND_CENTER[0]
@@ -415,6 +417,9 @@ export function PlazaGarden() {
       ))}
       <CourtBenches />
       <PlazaPond />
+      <GardenPines placements={POND_PINES.map(pinePlacement)} />
+      <Undergrowth spots={POND_PINES} />
+      <Undergrowth spots={POND_FILL} />
       <PathLights />
     </group>
   )

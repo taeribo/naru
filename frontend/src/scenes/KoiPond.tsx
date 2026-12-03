@@ -1,7 +1,7 @@
 import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Matrix4, Vector3 } from 'three'
+import { DoubleSide, Matrix4, Vector3 } from 'three'
 import type { Group, InstancedMesh, Mesh } from 'three'
 import type { WorldPlayer } from '../services/world'
 import { SPHERE, CONE, bake } from './bakedParts'
@@ -15,14 +15,14 @@ import {
 import { FEED_SECONDS } from './VisitorModel'
 
 /** 연못 가까이 가면 먹이 주기 버튼이 나타나는 거리(연못 중심 기준, 연못이 길어 넉넉히). */
-const NEAR_DISTANCE = 13
+const NEAR_DISTANCE = 18
 const FEED_SPOT: Seat = { x: KOI_SPOT.x, z: KOI_SPOT.z, y: 0, yaw: KOI_SPOT.yaw }
 /** 잉어의 크기 배율(캐릭터가 커져 몸길이 약 0.8m로 맞춘다). */
-const KOI_SCALE = 1.6
-const KOI_COUNT = 9
+const KOI_SCALE = 1.3
+const KOI_COUNT = 20
 const WATER_Y = 0.12
 /** 헤엄 범위(연못 반지름 8.6 × 3.7에서 가장자리 돌을 뺀 값). */
-const SWIM = { x: 6.4, z: 2.3 }
+const SWIM = { x: 10.8, z: 2.5 }
 const PELLETS = 16
 /** 던지는 손의 위치(자리 기준): 캐릭터 앞(북쪽)으로 뻗은 오른손. */
 const HAND = { x: 0.55, y: 1.45, z: -0.9 }
@@ -35,48 +35,134 @@ const AFTER_LINES = [
 
 /* ------------------------------ 비단 잉어 ------------------------------ */
 
-type Variant = 'kohaku' | 'orange' | 'gold' | 'sanke' | 'shiro'
-const VARIANTS: Variant[] = ['kohaku', 'orange', 'gold', 'sanke', 'kohaku', 'shiro', 'orange', 'sanke', 'gold']
+type Variant =
+  | 'kohaku'
+  | 'tancho'
+  | 'sanke'
+  | 'ogon'
+  | 'orange'
+  | 'shiro'
+  | 'asagi'
+const VARIANTS: Variant[] = [
+  'kohaku', 'tancho', 'sanke', 'ogon', 'kohaku', 'asagi', 'orange', 'shiro',
+  'sanke', 'tancho', 'ogon', 'kohaku', 'asagi', 'orange', 'sanke', 'kohaku',
+  'shiro', 'ogon', 'kohaku', 'sanke',
+]
 
-const WHITE = '#f1ece2'
-const RED = '#d8452c'
-const FIN = '#f5efe6'
+const WHITE = '#f3eee4'
+const RED = '#d9442a'
+const SUMI = '#25242a'
+const EYE = '#16161a'
 
-function koiParts(variant: Variant): Part[] {
-  const base =
-    variant === 'orange' ? '#e8742c' : variant === 'gold' ? '#e0b13a' : WHITE
+const BASE: Record<Variant, string> = {
+  kohaku: WHITE,
+  tancho: WHITE,
+  sanke: WHITE,
+  shiro: WHITE,
+  ogon: '#e3b43a',
+  orange: '#e8742c',
+  asagi: '#6f8ea3',
+}
+const FIN_TINT: Record<Variant, string> = {
+  kohaku: '#f7f1e7',
+  tancho: '#f7f1e7',
+  sanke: '#f4efe6',
+  shiro: '#f7f1e7',
+  ogon: '#f0cf6a',
+  orange: '#f2a063',
+  asagi: '#e9a070',
+}
+
+/** 몸통(머리가 -z, 꼬리 쪽이 +z). 꼬리지느러미는 따로 구워 꼬리만 흔들 수 있게 한다. */
+function koiBody(variant: Variant): Part[] {
+  const base = BASE[variant]
+  const fin = FIN_TINT[variant]
   const parts: Part[] = [
-    { geometry: SPHERE, color: base, position: [0, 0, 0], scale: [0.075, 0.06, 0.26] },
-    { geometry: SPHERE, color: base, position: [0, 0.005, -0.2], scale: [0.06, 0.05, 0.1] },
-    // 꼬리지느러미: 납작한 부채꼴
-    { geometry: CONE, color: FIN, position: [0, 0, 0.34], scale: [0.11, 0.02, 0.2], rotation: [Math.PI / 2, 0, 0] },
-    // 등지느러미와 가슴지느러미
-    { geometry: CONE, color: FIN, position: [0, 0.07, 0.02], scale: [0.012, 0.07, 0.12], rotation: [0.25, 0, 0] },
-    { geometry: SPHERE, color: FIN, position: [0.07, -0.015, -0.1], scale: [0.07, 0.008, 0.045], rotation: [0, -0.5, 0.3] },
-    { geometry: SPHERE, color: FIN, position: [-0.07, -0.015, -0.1], scale: [0.07, 0.008, 0.045], rotation: [0, 0.5, -0.3] },
+    // 머리, 주둥이, 몸통 세 마디, 꼬리자루.
+    { geometry: SPHERE, color: base, position: [0, 0.002, -0.27], scale: [0.058, 0.05, 0.085] },
+    { geometry: SPHERE, color: base, position: [0, -0.008, -0.345], scale: [0.036, 0.026, 0.05] },
+    { geometry: SPHERE, color: base, position: [0, 0.004, -0.12], scale: [0.085, 0.072, 0.15] },
+    { geometry: SPHERE, color: base, position: [0, 0.004, 0.05], scale: [0.078, 0.066, 0.15] },
+    { geometry: SPHERE, color: base, position: [0, 0.002, 0.2], scale: [0.05, 0.046, 0.12] },
+    { geometry: SPHERE, color: base, position: [0, 0, 0.29], scale: [0.026, 0.03, 0.07] },
+    // 눈과 입수염.
+    { geometry: SPHERE, color: EYE, position: [0.046, 0.022, -0.3], scale: [0.013, 0.013, 0.013] },
+    { geometry: SPHERE, color: EYE, position: [-0.046, 0.022, -0.3], scale: [0.013, 0.013, 0.013] },
+    { geometry: CONE, color: fin, position: [0.02, -0.012, -0.39], scale: [0.004, 0.05, 0.004], rotation: [-1.2, 0, -0.5] },
+    { geometry: CONE, color: fin, position: [-0.02, -0.012, -0.39], scale: [0.004, 0.05, 0.004], rotation: [-1.2, 0, 0.5] },
+    // 아가미 뚜껑.
+    { geometry: SPHERE, color: base, position: [0.062, 0, -0.2], scale: [0.016, 0.05, 0.04] },
+    { geometry: SPHERE, color: base, position: [-0.062, 0, -0.2], scale: [0.016, 0.05, 0.04] },
+    // 가슴지느러미, 배지느러미, 뒷지느러미, 등지느러미.
+    { geometry: SPHERE, color: fin, position: [0.105, -0.03, -0.14], scale: [0.075, 0.007, 0.042], rotation: [0, -0.55, 0.35] },
+    { geometry: SPHERE, color: fin, position: [-0.105, -0.03, -0.14], scale: [0.075, 0.007, 0.042], rotation: [0, 0.55, -0.35] },
+    { geometry: SPHERE, color: fin, position: [0.06, -0.055, 0.04], scale: [0.045, 0.006, 0.03], rotation: [0, -0.4, 0.3] },
+    { geometry: SPHERE, color: fin, position: [-0.06, -0.055, 0.04], scale: [0.045, 0.006, 0.03], rotation: [0, 0.4, -0.3] },
+    { geometry: SPHERE, color: fin, position: [0, -0.05, 0.17], scale: [0.006, 0.035, 0.05] },
+    { geometry: SPHERE, color: fin, position: [0, 0.082, 0.0], scale: [0.007, 0.065, 0.14], rotation: [0.18, 0, 0] },
+    { geometry: SPHERE, color: fin, position: [0, 0.055, 0.12], scale: [0.006, 0.04, 0.05], rotation: [0.3, 0, 0] },
   ]
-  if (variant === 'kohaku') {
+  const patch = (x: number, y: number, z: number, w: number, l: number, color: string): Part => ({
+    geometry: SPHERE, color, position: [x, y, z], scale: [w, 0.034, l],
+  })
+  if (variant === 'kohaku' || variant === 'sanke') {
     parts.push(
-      { geometry: SPHERE, color: RED, position: [0, 0.024, -0.14], scale: [0.058, 0.04, 0.085] },
-      { geometry: SPHERE, color: RED, position: [0.005, 0.028, 0.1], scale: [0.06, 0.04, 0.11] },
+      patch(0, 0.028, -0.26, 0.05, 0.07, RED),
+      patch(0.005, 0.048, -0.1, 0.07, 0.1, RED),
+      patch(-0.01, 0.044, 0.07, 0.062, 0.085, RED),
+      patch(0.004, 0.034, 0.21, 0.04, 0.05, RED),
     )
-  } else if (variant === 'sanke') {
+  }
+  if (variant === 'sanke') {
     parts.push(
-      { geometry: SPHERE, color: RED, position: [0, 0.025, -0.1], scale: [0.058, 0.04, 0.1] },
-      { geometry: SPHERE, color: '#26252b', position: [0.025, 0.03, 0.08], scale: [0.03, 0.025, 0.05] },
-      { geometry: SPHERE, color: '#26252b', position: [-0.02, 0.03, 0.16], scale: [0.025, 0.022, 0.04] },
+      patch(0.03, 0.054, -0.02, 0.026, 0.04, SUMI),
+      patch(-0.03, 0.05, 0.14, 0.022, 0.035, SUMI),
+      patch(0.012, 0.036, 0.26, 0.018, 0.03, SUMI),
     )
-  } else if (variant === 'shiro') {
-    parts.push({ geometry: SPHERE, color: '#d9532f', position: [0, 0.03, -0.2], scale: [0.04, 0.025, 0.05] })
+  }
+  if (variant === 'tancho') {
+    parts.push(patch(0, 0.04, -0.265, 0.03, 0.036, RED))
+  }
+  if (variant === 'asagi') {
+    parts.push(
+      patch(0.05, -0.012, -0.2, 0.03, 0.06, '#e07b43'),
+      patch(-0.05, -0.012, -0.2, 0.03, 0.06, '#e07b43'),
+      patch(0, -0.04, 0.0, 0.05, 0.2, '#e8803f'),
+      patch(0, 0.05, -0.04, 0.03, 0.18, '#42586b'),
+    )
+  }
+  if (variant === 'shiro') {
+    parts.push(patch(0, 0.012, -0.335, 0.02, 0.025, '#e6a58f'))
+  }
+  // 황금 잉어: 등줄을 따라 비늘 무늬를 얹는다.
+  if (variant === 'ogon') {
+    for (let k = 0; k < 7; k += 1) {
+      parts.push(patch(0, 0.066 - k * 0.003, -0.2 + k * 0.07, 0.03, 0.022, '#f1cf6c'))
+    }
   }
   return parts
 }
 
-const koiGeometries = new Map<Variant, ReturnType<typeof bake>>()
+function koiTail(variant: Variant): Part[] {
+  const fin = FIN_TINT[variant]
+  const base = BASE[variant]
+  return [
+    { geometry: SPHERE, color: base, position: [0, 0, 0.03], scale: [0.022, 0.026, 0.06] },
+    // 위아래로 갈라진 꼬리지느러미 두 갈래와 가운데 살.
+    { geometry: SPHERE, color: fin, position: [0, 0.05, 0.14], scale: [0.007, 0.065, 0.13], rotation: [0.45, 0, 0] },
+    { geometry: SPHERE, color: fin, position: [0, -0.05, 0.14], scale: [0.007, 0.065, 0.13], rotation: [-0.45, 0, 0] },
+    { geometry: SPHERE, color: fin, position: [0, 0, 0.13], scale: [0.006, 0.04, 0.11] },
+  ]
+}
+
+const koiGeometries = new Map<
+  Variant,
+  { body: ReturnType<typeof bake>; tail: ReturnType<typeof bake> }
+>()
 const koiGeometry = (variant: Variant) => {
   let geometry = koiGeometries.get(variant)
   if (!geometry) {
-    geometry = bake(koiParts(variant))
+    geometry = { body: bake(koiBody(variant)), tail: bake(koiTail(variant)) }
     koiGeometries.set(variant, geometry)
   }
   return geometry
@@ -96,6 +182,7 @@ function Koi({
   gather: { current: number }
 }) {
   const group = useRef<Group>(null)
+  const tail = useRef<Group>(null)
   const geometry = useMemo(() => koiGeometry(VARIANTS[index % VARIANTS.length]), [index])
   const previous = useRef<[number, number] | null>(null)
   const weight = useRef(0)
@@ -135,14 +222,20 @@ function Koi({
     // 꼬리를 흔들듯 몸을 좌우로 살짝 비튼다. 먹이 앞에서는 더 활발하다.
     const wiggle = Math.sin(t * (5 + 4 * w) + index) * (0.1 + 0.08 * w)
     fish.position.set(x, WATER_Y - 0.01 + Math.sin(t * 1.3 + index) * 0.01, z)
-    fish.rotation.y = yaw.current + wiggle
+    fish.rotation.y = yaw.current + wiggle * 0.5
+    if (tail.current) tail.current.rotation.y = -wiggle * 3.2
   })
 
   return (
     <group ref={group} scale={KOI_SCALE} userData={{ keepOpaque: true }}>
-      <mesh geometry={geometry}>
-        <meshStandardMaterial vertexColors roughness={0.45} />
+      <mesh geometry={geometry.body}>
+        <meshStandardMaterial vertexColors roughness={0.35} side={DoubleSide} />
       </mesh>
+      <group ref={tail} position={[0, 0, 0.32]}>
+        <mesh geometry={geometry.tail}>
+          <meshStandardMaterial vertexColors roughness={0.4} side={DoubleSide} />
+        </mesh>
+      </group>
     </group>
   )
 }
@@ -244,19 +337,23 @@ export function KoiPond({
 
   // 걸어가다 다른 체험을 고르거나 자리를 뜨면 처음으로 돌아간다.
   useEffect(() => {
-    if (stage === 'walking' && !mine) setStage('idle')
+    if ((stage === 'walking' || stage === 'feeding') && !mine) setStage('idle')
   }, [stage, mine])
 
   useEffect(() => {
-    if (!arrived) return
-    setStage('feeding')
+    if (stage === 'walking' && arrived) setStage('feeding')
+  }, [stage, arrived])
+
+  // 먹이 주기는 정해진 시간 뒤 반드시 끝난다(도착 상태가 바뀌어도 타이머가 취소되지 않게 단계에만 묶는다).
+  useEffect(() => {
+    if (stage !== 'feeding') return
     const timer = window.setTimeout(() => {
       onSnack(null)
       setLine(Math.floor(Math.random() * AFTER_LINES.length))
       setStage('done')
     }, FEED_SECONDS * 1000)
     return () => window.clearTimeout(timer)
-  }, [arrived, onSnack])
+  }, [stage, onSnack])
 
   useEffect(() => {
     if (stage !== 'done') return
