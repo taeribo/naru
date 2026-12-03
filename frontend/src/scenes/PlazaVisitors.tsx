@@ -39,6 +39,7 @@ import type { Snack } from './OnsenTamago'
 import { nicknamesFor } from './nickname'
 import { useVisitorProfile } from '../features/visitorProfile'
 import { insideBath, isBathing, onsenGround } from './onsenEntry'
+import { useOwnSounds } from './ownSounds'
 
 /** 탕 안에서 이만큼(초) 가만히 있으면 물속에 앉아 몸을 담근다. */
 const SOAK_AFTER = 0.8
@@ -86,6 +87,7 @@ function Visitor({
   const [soaking, setSoaking] = useState(false)
   // 탕 안(테두리를 넘는 디딤판부터)에서는 목욕 차림으로 갈아입는다.
   const bathing = isBathing(player.x, player.z)
+  useOwnSounds(own, group, motion, sledding, !!snack?.arrived)
 
   useFrame(({ camera }, delta) => {
     if (!group.current) return

@@ -16,7 +16,8 @@ const TREE_COURT_RADIUS = 13.2
 /** 순환길 판석 안쪽 가장자리까지의 거리(길 중심선에서). 이보다 안쪽만 눈밭이다. */
 const PATH_EDGE = YOKOCHO_WIDTH / 2 + LOOP_INWARD_EXTENSION + 0.4
 
-function distanceToLoop(x: number, z: number) {
+/** 순환길 중심선까지의 거리(m). */
+export function distanceToLoop(x: number, z: number) {
   let best = Infinity
   for (let i = 0; i < LOOP_PATH.length; i += 1) {
     const [ax, az] = LOOP_PATH[i]
