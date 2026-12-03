@@ -1,8 +1,8 @@
-import { ambienceOutput } from './ambience'
+import { ambienceOutput, setMusicDuck } from './ambience'
 
 /**
  * 성 1층 노 무대의 하야시(악사) 소리: 고츠즈미·오츠즈미·태고의 타격과 노칸(피리) 한 소절.
- * 음원 파일 없이 Web Audio로 만든다. 자연 소리가 켜져 있을 때만 들리고, 무대와 가까울수록 크다.
+ * 음원 파일 없이 Web Audio로 만든다. 소리가 켜져 있을 때만 들리고, 무대와 가까울수록 크다.
  * 사람 목소리(지우타이·가케고에)는 합성이 어색해 넣지 않았다.
  */
 const LEVEL = 0.7
@@ -40,6 +40,8 @@ function tick() {
     nextStart = 0
   }
   bus.gain.setTargetAtTime(proximity * LEVEL, context.currentTime, 0.4)
+  // 무대에 가까울수록 새해 배경 음악을 줄여 두 음악이 겹치지 않게 한다.
+  setMusicDuck(1 - proximity * 0.85)
   if (proximity === 0) {
     window.clearInterval(timer)
     timer = 0

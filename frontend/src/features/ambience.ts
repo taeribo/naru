@@ -1,134 +1,66 @@
 /**
- * 광장 자연 소리: 겨울 밤바람을 바탕에 깔고 풍경과 아주 작은 화톳불 소리를 섞는다.
- * 음원 파일 없이 Web Audio로 직접 만들어 낸다.
+ * 광장 소리: 새해 배경 음악(public/audio/newyear.mp3)을 끊김 없이 되풀이한다.
+ * 노 공연 소리 등 다른 소리도 이 출력(마스터)에 섞인다.
  */
 type Stop = () => void
 
-/**
- * 층별 크기와 전체 크기. 종소리(최고 약 0.36)보다 작되 노트북·휴대폰 스피커에서도 들리도록,
- * 바람은 평균 약 0.06, 풍경·불티는 최고 0.1~0.15 안팎이 되게 맞췄다(OfflineAudioContext로 측정).
- */
-const MIX = { wind: 0.9, furin: 0.8, fire: 0.5 }
+/** 층별 크기와 전체 크기. 음악은 종소리(최고 약 0.36)보다 작게 깔린다. */
+const MIX = { music: 0.3 }
 const VOLUME = 0.8
 
-function noiseSource(context: AudioContext, seconds: number) {
-  const buffer = context.createBuffer(
-    1,
-    Math.floor(context.sampleRate * seconds),
-    context.sampleRate,
-  )
-  const data = buffer.getChannelData(0)
-  for (let index = 0; index < data.length; index += 1) {
-    data[index] = Math.random() * 2 - 1
-  }
-  const source = context.createBufferSource()
-  source.buffer = buffer
-  source.loop = true
-  return source
-}
+const MUSIC_URL = `${import.meta.env.BASE_URL}audio/newyear.mp3`
+/** 곡 끝의 페이드아웃이 끝나는 곳(초). 여기서 곧바로 처음으로 돌아가 빈틈 없이 되풀이한다. */
+const MUSIC_LOOP_END = 152.45
+
+let musicBuffer: Promise<AudioBuffer> | undefined
+/** 노 공연 소리가 들릴 때 음악을 줄이는 배율(1 = 그대로). */
+let musicDuck = 1
+let musicGain: GainNode | undefined
 
 /**
- * 숲 위를 천천히 지나가는 바람. 세기와 결이 2초마다 조금씩 바뀐다.
- * 작은 스피커는 낮은 소리를 거의 못 내므로 쉬익 하는 중음역(약 400~1100Hz)에 둔다.
+ * 새해 배경 음악. 파일은 처음 켤 때 한 번만 받아 풀어 두고, 다시 켤 때는 그대로 쓴다.
+ * <audio loop>는 되감을 때 틈이 생겨 AudioBufferSourceNode의 loop로 돌린다.
  */
-function wind(context: AudioContext, out: AudioNode): Stop {
-  const source = noiseSource(context, 6)
-  const soften = context.createBiquadFilter()
-  const filter = context.createBiquadFilter()
+function music(context: AudioContext, out: AudioNode): Stop {
+  let stopped = false
+  let source: AudioBufferSourceNode | undefined
   const gain = context.createGain()
-  soften.type = 'lowpass'
-  soften.frequency.value = 1200
-  filter.type = 'bandpass'
-  filter.frequency.value = 650
-  filter.Q.value = 0.5
-  gain.gain.value = 0.55
-  source.connect(soften).connect(filter).connect(gain).connect(out)
-  source.start()
-  const timer = window.setInterval(() => {
-    const now = context.currentTime
-    filter.frequency.setTargetAtTime(400 + Math.random() * 700, now, 1.6)
-    gain.gain.setTargetAtTime(0.35 + Math.random() * 0.45, now, 1.8)
-  }, 2200)
+  gain.gain.value = 0
+  gain.connect(out)
+  musicGain = gain
+  musicBuffer ??= fetch(MUSIC_URL)
+    .then((response) => response.arrayBuffer())
+    .then((data) => context.decodeAudioData(data))
+  musicBuffer
+    .then((buffer) => {
+      if (stopped) return
+      source = context.createBufferSource()
+      source.buffer = buffer
+      source.loop = true
+      source.loopEnd = Math.min(MUSIC_LOOP_END, buffer.duration)
+      source.connect(gain)
+      gain.gain.setTargetAtTime(musicDuck, context.currentTime, 0.8)
+      source.start()
+    })
+    .catch(() => {
+      // 음악을 받지 못하면 조용히 넘어가고, 다음에 켤 때 다시 받는다.
+      musicBuffer = undefined
+    })
   return () => {
-    window.clearInterval(timer)
-    source.stop()
+    stopped = true
+    source?.stop()
+    if (musicGain === gain) musicGain = undefined
   }
 }
 
-/** 처마 끝 유리 풍경이 가끔 맑게 울린다. */
-function furin(context: AudioContext, out: AudioNode): Stop {
-  const ring = () => {
-    const now = context.currentTime
-    const base = [1568, 1760, 2093, 2349][Math.floor(Math.random() * 4)]
-    for (const [ratio, level] of [
-      [1, 0.22],
-      [2.76, 0.08],
-      [5.4, 0.035],
-    ]) {
-      const tone = context.createOscillator()
-      const gain = context.createGain()
-      tone.frequency.value = base * ratio
-      gain.gain.setValueAtTime(0, now)
-      gain.gain.linearRampToValueAtTime(level, now + 0.005)
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6 / ratio + 0.4)
-      tone.connect(gain).connect(out)
-      tone.start(now)
-      tone.stop(now + 3.2)
-    }
-  }
-  let timer = 0
-  const next = () => {
-    ring()
-    if (Math.random() < 0.4) window.setTimeout(ring, 180 + Math.random() * 260)
-    timer = window.setTimeout(next, 2200 + Math.random() * 4800)
-  }
-  timer = window.setTimeout(next, 600)
-  return () => window.clearTimeout(timer)
+/** 노 공연처럼 다른 음악이 가까이서 들릴 때 배경 음악을 줄인다. level은 0~1(1 = 그대로). */
+export function setMusicDuck(level: number) {
+  musicDuck = level
+  if (context && musicGain)
+    musicGain.gain.setTargetAtTime(level, context.currentTime, 0.5)
 }
 
-/** 낮게 웅웅거리다 가끔 타닥 튀는 화톳불. */
-function fire(context: AudioContext, out: AudioNode): Stop {
-  const source = noiseSource(context, 5)
-  const filter = context.createBiquadFilter()
-  const gain = context.createGain()
-  filter.type = 'lowpass'
-  filter.frequency.value = 500
-  gain.gain.value = 0.27
-  source.connect(filter).connect(gain).connect(out)
-  source.start()
-  const crack = () => {
-    const now = context.currentTime
-    const burst = noiseSource(context, 0.05)
-    const high = context.createBiquadFilter()
-    const level = context.createGain()
-    high.type = 'highpass'
-    high.frequency.value = 1800 + Math.random() * 2500
-    level.gain.setValueAtTime(0.12 + Math.random() * 0.25, now)
-    level.gain.exponentialRampToValueAtTime(
-      0.0001,
-      now + 0.01 + Math.random() * 0.03,
-    )
-    burst.connect(high).connect(level).connect(out)
-    burst.start(now)
-    burst.stop(now + 0.05)
-  }
-  let timer = 0
-  const next = () => {
-    crack()
-    if (Math.random() < 0.3) window.setTimeout(crack, 30)
-    timer = window.setTimeout(
-      next,
-      40 + Math.random() * (Math.random() < 0.8 ? 260 : 1200),
-    )
-  }
-  next()
-  return () => {
-    window.clearTimeout(timer)
-    source.stop()
-  }
-}
-
-const LAYERS = { wind, furin, fire }
+const LAYERS = { music }
 
 let context: AudioContext | undefined
 let master: GainNode | undefined
@@ -151,7 +83,7 @@ export function startAmbience() {
   })
 }
 
-/** 자연 소리가 켜져 있을 때만 다른 소리가 같은 출력(마스터)에 섞일 수 있게 한다. */
+/** 소리가 켜져 있을 때만 다른 소리가 같은 출력(마스터)에 섞일 수 있게 한다. */
 export function ambienceOutput() {
   return context && master && stops.length ? { context, master } : undefined
 }
