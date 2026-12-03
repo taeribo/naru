@@ -32,6 +32,26 @@ export const FORTUNE_HALL = {
 export const FORTUNE_BOX_Z = FORTUNE_HALL.z - FORTUNE_HALL.halfD + 1.3
 export const FORTUNE_STAND_Z = FORTUNE_BOX_Z + 1.25
 
+/**
+ * 운세 수여소 마루 위 걸을 수 있는 곳(운세통 앞부터 앞 디딤돌까지, 옆벽·앞기둥 제외).
+ * 수여소를 키우면(구역 배율 1.8) 마루가 0.5m를 넘어 걷기 지도 촬영에서 통째로 막힌 칸이 되므로
+ * 길찾기에서 이 자리만 다시 연다.
+ */
+export function insideFortuneFloor(x: number, z: number) {
+  const [cx, cz] = ZONES.fortune
+  const dx = (x - cx) / FORTUNE_SCALE
+  const dz = (z - cz) / FORTUNE_SCALE
+  const localX = dx * Math.cos(FORTUNE_YAW) - dz * Math.sin(FORTUNE_YAW)
+  const localZ = dx * Math.sin(FORTUNE_YAW) + dz * Math.cos(FORTUNE_YAW)
+  const front = FORTUNE_HALL.z + FORTUNE_HALL.halfD
+  if (Math.abs(localX) > FORTUNE_HALL.halfW - 0.6) return false
+  if (localZ < FORTUNE_BOX_Z + 0.9 || localZ > front + 1.1) return false
+  // 앞 기둥 둘레는 막아 둔다.
+  return ![-1.5, 1.5].some(
+    (columnX) => Math.hypot(localX - columnX, localZ - front) < 0.5,
+  )
+}
+
 /** 데미즈야(손 씻고 물 마시는 돌 수반) 돌 바닥. 자리는 plazaGardenLayout의 DEMIZUYA. */
 export const DEMIZUYA_PAD = { halfX: 1.7, halfZ: 1.3, top: 0.16 }
 

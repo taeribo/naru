@@ -66,7 +66,13 @@ export function PlazaBenches({
                 if (active) {
                   onSnack(null)
                 } else {
-                  onSnack({ spot: seat, arrived: false, pose: 'sit' })
+                  // 걸어가 돌아앉지 않고 그 자리에서 바로 앉는다. 서버 위치는 뒤따라 옮긴다.
+                  onSnack({
+                    spot: seat,
+                    arrived: true,
+                    pose: 'sit',
+                    settling: true,
+                  })
                   onMove(x, z)
                 }
               }}
