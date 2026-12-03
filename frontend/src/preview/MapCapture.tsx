@@ -77,6 +77,7 @@ const VIEWS: Record<
   hokoraWest: { from: [-33, 3.5, 16], at: [-41, 1.8, 22] },
   screen: { from: [0, 3.4, 33], at: [-6, 4, 8] },
   pond: { from: [26, 4.2, -2], at: [26, 0.4, -18] },
+  forecourt: { from: [-44, 7.2, -44], at: [-59.6, 5.4, -50] },
   balcony: {
     from: [CASTLE_TOWER[0], CASTLE_UPPER_Y + 1.7, INNER_2F.z1 + DECK_OUT - 0.4],
     at: [-4, 0, 4],
