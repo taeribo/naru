@@ -14,7 +14,7 @@ import { SnowCap } from './SnowCap'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 
 /**
- * 눈 덮인 삼층탑. 세 층의 흰 벽과 깊은 처마, 맨 위의 상륜(청동 첨탑)으로 이루어진다.
+ * 눈 덮인 오층탑. 다섯 층의 흰 벽과 깊은 처마, 맨 위의 상륜(청동 첨탑)으로 이루어진다.
  * 멀리서 실루엣이 먼저 읽히도록 층마다 폭을 줄이고, 창과 처마 끝 등롱만 따뜻하게 밝힌다.
  * 벽·띠·창·등롱은 인스턴스 메시로 묶어 그린다.
  */
@@ -23,7 +23,7 @@ const GROUND_Y = elevation(PAGODA.x, PAGODA.z)
 const FOUNDATION_DEPTH = 1.2
 const EAVE_RISE = 0.12
 const ROOF_HEIGHT = 1.15
-const TIERS = 3
+const TIERS = 5
 
 interface Tier {
   w: number
