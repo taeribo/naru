@@ -56,6 +56,7 @@ import { OnsenTamago } from './OnsenTamago'
 import { WishHang } from './WishHang'
 import { BellRing } from './BellRing'
 import type { Snack } from './OnsenTamago'
+import { StallSeating } from './StallSeating'
 import { StreetStalls } from './StreetStalls'
 import { CHERRY_POSITION, ENTRY_SPAWN_Z } from './terrain'
 import { preloadSurfaces } from './surfaces'
@@ -576,6 +577,7 @@ const StaticPlaza = memo(function StaticPlaza() {
       <GardenTerrain />
       <EntranceArchitecture />
       <StreetStalls />
+      <StallSeating />
       <OnsenApproach />
       <Forecourt />
       <FestivalRim />

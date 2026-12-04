@@ -12,6 +12,7 @@ import { onsenOpen } from './onsenEntry'
 import { insideFortuneFloor } from './hallLayout'
 import { insideBench } from './benchLayout'
 import { insideLaneShop } from './laneLayout'
+import { insideSeating } from './seatingLayout'
 import { insidePagoda } from './pagodaLayout'
 import {
   OLD_POND,
@@ -199,6 +200,7 @@ export function loadWalkableMap() {
           insidePond(center.x, center.z) ||
           insideBambooWall(center.x, center.z) ||
           insideLaneShop(center.x, center.z) ||
+          insideSeating(center.x, center.z) ||
           insideBench(center.x, center.z) ||
           insidePagoda(center.x, center.z) ||
           insideKaresansui(center.x, center.z) ||
