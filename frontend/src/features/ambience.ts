@@ -3,11 +3,15 @@
  * 마스터 아래에 배경 음악 버스(새해 음악·노 공연)와 효과음 버스(발소리·물소리·체험 소리)를 두고,
  * 소리 설정 패널에서 버스마다 켜고 끄거나 음량을 바꾼다.
  */
+import { dropZoneLoopsOn, setZoneLoop } from './sounds'
+
 type Stop = () => void
 
 /** 음악 층 크기. 버스 음량(기본 60%)과 곱해져 종소리(최고 약 0.36)보다 작게 깔린다. */
 const MIX = { music: 1 }
 const VOLUME = 0.8
+/** 새해 음악 아래에 깔리는 잔잔한 소리(ambient-bed.mp3)의 크기. 음악 버스를 지난다. */
+const BED_LEVEL = 0.35
 
 export type SoundCategory = 'music' | 'sfx'
 export interface CategoryMix {
@@ -125,6 +129,7 @@ export function startAmbience() {
     gain.connect(created.music)
     return LAYERS[name as keyof typeof LAYERS](context!, gain)
   })
+  setZoneLoop('bed', BED_LEVEL, 'music')
 }
 
 /**
@@ -142,10 +147,12 @@ export function stopAmbience() {
   if (!context || !master || !stops.length) return
   const fading = master
   const layers = stops
+  const oldBuses = buses ? [buses.music, buses.sfx] : []
   stops = []
   fading.gain.setTargetAtTime(0, context.currentTime, 0.25)
   window.setTimeout(() => {
     layers.forEach((stop) => stop())
+    dropZoneLoopsOn(oldBuses)
     fading.disconnect()
   }, 900)
 }

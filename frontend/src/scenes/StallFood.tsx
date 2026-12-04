@@ -11,6 +11,7 @@ import {
 } from './seatingLayout'
 import type { PicnicSeat } from './seatingLayout'
 import { ALL_STALLS, standSpot } from './stallLayout'
+import { playClip } from '../features/sounds'
 
 /**
  * 노점 음식과 피크닉 테이블.
@@ -151,6 +152,10 @@ export function StallFood({
 
   const eating =
     snack?.pose === 'eat' && !!snack.food && isPicnicSeat(snack) && snack.food
+
+  // 먹는 동안 먹는 소리. 도중에 일어나면 멈춘다.
+  const isEating = !!eating
+  useEffect(() => (isEating ? playClip('eat') : undefined), [isEating])
   const carrying =
     !!snack?.food && (snack.pose === 'stand' || snack.pose === 'receive')
   const seatedAfter = ate && isPicnicSeat(snack) && snack?.pose === 'sit'
