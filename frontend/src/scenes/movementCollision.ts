@@ -28,6 +28,7 @@ export function registerMovementGeometry(group: Group) {
   }
 }
 
+/** 지형·벚나무처럼 삼각형이 많은 메시는 높이 판정이나 차단 구역이 이미 막으므로 벽 검사에서 뺀다(userData.movementIgnore). */
 function solid(material: Material) {
   return material.visible && !material.transparent
 }
@@ -96,7 +97,7 @@ export function movementHitsScene(from: Position, to: Position) {
   for (const root of roots) {
     root.traverseVisible((object) => {
       const mesh = object as Mesh
-      if (!mesh.isMesh || !mesh.geometry) return
+      if (!mesh.isMesh || !mesh.geometry || mesh.userData.movementIgnore) return
       const materials = Array.isArray(mesh.material)
         ? mesh.material
         : [mesh.material]

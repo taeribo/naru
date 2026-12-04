@@ -177,7 +177,7 @@ export function CherryTree({
   return (
     <group>
       <group position-y={0.44} scale={TREE_SCALE}>
-        <mesh geometry={tree.bark}>
+        <mesh geometry={tree.bark} userData={{ movementIgnore: true }}>
           <meshStandardMaterial
             map={barkTexture}
             onBeforeCompile={barkSnow}

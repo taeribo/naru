@@ -358,7 +358,7 @@ export function GardenTerrain() {
 
   return (
     <group name="landscape-beyond-the-courtyard">
-      <mesh geometry={geometry}>
+      <mesh geometry={geometry} userData={{ movementIgnore: true }}>
         <meshStandardMaterial
           map={soil}
           vertexColors
