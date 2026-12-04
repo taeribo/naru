@@ -9,7 +9,7 @@ import { useSyncExternalStore } from 'react'
 /** 게이지가 가득 차는 데 걸리는 시간(초). */
 export const CHARGE_SECONDS = 1.5
 /** 금빛 구간의 반폭(게이지 0~1 기준). */
-export const SWEET_HALF = 0.035
+export const SWEET_HALF = 0.05
 /** 아주 짧게 눌러도 이 세기 밑으로는 내려가지 않는다. */
 const MIN_POWER = 0.08
 
