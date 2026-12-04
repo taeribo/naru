@@ -26,7 +26,7 @@ const KOI_SCALE = 1.3
 const KOI_COUNT = 24
 const WATER_Y = POND_WATER_Y
 /** 헤엄 범위(연못 반지름 8.6 × 3.7에서 가장자리 돌을 뺀 값). */
-const SWIM = { x: 17, z: 3.6 }
+const SWIM = { x: POND_HALF.x * 0.76, z: POND_HALF.z * 0.5 }
 const PELLETS = 16
 /** 먹이를 던지는 손: 캐릭터 앞으로 뻗은 거리와 높이. */
 const HAND_REACH = 0.9
@@ -518,7 +518,13 @@ function feedStateFor(x: number, z: number): FeedState {
     POND_CENTER[0] - POND_HALF.x + 4,
     Math.min(POND_CENTER[0] + POND_HALF.x - 4, x),
   )
-  const targetZ = POND_CENTER[1] + side * (POND_HALF.z - 1)
+  const shoreZ = POND_SHORE.slice(1).reduce((edge, [bx, bz], index) => {
+    const [ax, az] = POND_SHORE[index]
+    if (ax > targetX === bx > targetX) return edge
+    const cross = az + ((targetX - ax) / (bx - ax)) * (bz - az)
+    return side > 0 ? Math.max(edge, cross) : Math.min(edge, cross)
+  }, POND_CENTER[1])
+  const targetZ = shoreZ - side
   return {
     x,
     z,

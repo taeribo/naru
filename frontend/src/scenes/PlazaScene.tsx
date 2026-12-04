@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import type { Group, Mesh } from 'three'
 import { Castle } from './Castle'
 import {
@@ -14,6 +14,7 @@ import {
 } from './castleLayout'
 import { CherryPetals } from './CherryPetals'
 import { CameraFade } from './CameraFade'
+import { registerMovementGeometry } from './movementCollision'
 import { castleView } from './castleView'
 import { teaView } from './teaView'
 import { isPointBlocked } from './navigation'
@@ -81,6 +82,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -664,6 +666,14 @@ const StaticPlaza = memo(function StaticPlaza() {
   )
 })
 
+function MovementGeometry({ children }: { children: ReactNode }) {
+  const group = useRef<Group>(null)
+  useLayoutEffect(() => {
+    if (group.current) return registerMovementGeometry(group.current)
+  }, [])
+  return <group ref={group}>{children}</group>
+}
+
 export function PlazaScene({
   onOpenZone,
   onCameraBearing,
@@ -734,7 +744,11 @@ export function PlazaScene({
       <ThrottledShadows />
       {import.meta.env.DEV && <DevStats />}
       <Suspense fallback={null}>
-        <StaticPlaza />
+        <MovementGeometry>
+          <StaticPlaza />
+          <Zones onSelect={onOpenZone} visitor={visitor} />
+          <Castle visitor={visitor} />
+        </MovementGeometry>
         <AfterFirstFrame />
         <ShareMaterials />
         {!drawing && <ShaderWarmUp onReady={startDrawing} />}
@@ -767,31 +781,35 @@ export function PlazaScene({
           onMove={world.arrive ?? world.move}
         />
         <KoiPond visitor={visitor} snack={snack} onSnack={setSnack} />
-        <OnsenTamago
-          visitor={visitor}
-          onMove={world.arrive ?? world.move}
-          snack={snack}
-          onSnack={setSnack}
-        />
-        <Zones onSelect={onOpenZone} visitor={visitor} />
-        <Castle visitor={visitor} />
-        <RearGarden
-          visitor={visitor}
-          snack={snack}
-          onSnack={setSnack}
-          onMove={world.arrive ?? world.move}
-        />
+        <MovementGeometry>
+          <OnsenTamago
+            visitor={visitor}
+            onMove={world.arrive ?? world.move}
+            snack={snack}
+            onSnack={setSnack}
+          />
+        </MovementGeometry>
+        <MovementGeometry>
+          <RearGarden
+            visitor={visitor}
+            snack={snack}
+            onSnack={setSnack}
+            onMove={world.arrive ?? world.move}
+          />
+        </MovementGeometry>
         <PlazaBenches
           visitor={visitor}
           snack={snack}
           onSnack={setSnack}
           onMove={world.arrive ?? world.move}
         />
-        <SledShelter
-          visitor={visitor}
-          state={sled}
-          onRide={() => onRideSled?.()}
-        />
+        <MovementGeometry>
+          <SledShelter
+            visitor={visitor}
+            state={sled}
+            onRide={() => onRideSled?.()}
+          />
+        </MovementGeometry>
         <SledTrail active={sled === 'riding'} pose={ownPose} />
         <PlazaVisitors
           players={world.players}
