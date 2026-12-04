@@ -44,9 +44,27 @@ export function insideTamago(x: number, z: number) {
   const dx = x - TAMAGO_POSITION[0]
   const dz = z - TAMAGO_POSITION[2]
   return (
-    (Math.abs(dx) <= 2.4 && dz >= -3.4 && dz <= 1.05) || insideEggBench(x, z)
+    (Math.abs(dx) <= 2.4 && dz >= -3.4 && dz <= 1.05) ||
+    // 찻집 양옆 벽과 앞뒤 기둥, 우물 둘레 바위: 그려진 것과 같은 자리를 막아야 길찾기가 돌아간다.
+    (Math.abs(dx) >= 4.5 && Math.abs(dx) <= 5.2 && dz >= -3 && dz <= 2.45) ||
+    TEAHOUSE_PILLARS.some(([px, pz]) => Math.hypot(dx - px, dz - pz) < 0.3) ||
+    TAMAGO_ROCKS.some(([rx, rz]) => Math.hypot(dx - rx, dz - rz) < 0.85) ||
+    insideEggBench(x, z)
   )
 }
+
+/** 찻집 앞뒤 기둥(우물 기준 m). 가운데 칸 둘레 기둥만 열린 통로를 만든다. */
+const TEAHOUSE_PILLARS = [-2.6, 2.6].flatMap((px) => [
+  [px, 2.25],
+  [px, -2.8],
+])
+/** 우물 둘레에 놓은 바위(TamagoWell의 rocks를 SCALE 배 한 자리). */
+const TAMAGO_ROCKS = [
+  [-2.8, 1.7],
+  [2.8, 1.25],
+  [2.25, -1.9],
+  [-2.9, -1.6],
+]
 
 /** 우물 앞에서 버튼이 나타나는 거리. */
 const NEAR_DISTANCE = 6.5
