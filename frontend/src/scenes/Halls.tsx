@@ -2,6 +2,7 @@ import { propSnow, roofSnow, snowProgramKey } from './snow'
 import { useSurface } from './surfaces'
 import { useMemo } from 'react'
 import {
+  CylinderGeometry,
   DoubleSide,
   Euler,
   LatheGeometry,
@@ -11,6 +12,7 @@ import {
   Vector3,
 } from 'three'
 import { bellParts } from './BellRing'
+import { BELL_TOWER } from './hallLayout'
 import { roofGeometry } from './shapes'
 import { getEmaTexture, getSignTexture } from './textures'
 
@@ -208,7 +210,7 @@ export function EmaRack({ roof: withRoof = true }: { roof?: boolean }) {
   )
 }
 
-/** 종 울리기: 종루(ExperienceHalls의 BellTower) 보에 매달린 범종과 당목(치는 통나무). */
+/** 종 울리기: 종루(ExperienceHalls의 BellTower) 2층 보에 매달린 범종과 당목, 아래로 늘어진 당줄. */
 export function BellHall() {
   const timber = useSurface('wood')
   const bell = useMemo(
@@ -226,28 +228,38 @@ export function BellHall() {
       ),
     [],
   )
+  const { pivotY, cordZ, cordTop, cordBottom } = BELL_TOWER
+  // 윗끝이 y 0, 아래로 길이 1인 원통: scale.y로 길이를 바꾼다.
+  const cordGeometry = useMemo(
+    () => new CylinderGeometry(0.03, 0.03, 1, 6).translate(0, -0.5, 0),
+    [],
+  )
   return (
     <group>
-      {/* 범종을 거는 보: 종루 양옆 기둥 사이에 걸친다. */}
-      <mesh position-y={3.35}>
-        <boxGeometry args={[5.75, 0.33, 0.42]} />
+      {/* 범종을 거는 보: 2층 양옆 기둥 사이에 걸친다. */}
+      <mesh position-y={pivotY + 0.55}>
+        <boxGeometry args={[8.2, 0.36, 0.5]} />
         <meshStandardMaterial {...timber} color="#3a2419" roughness={0.9} />
       </mesh>
-      <mesh position-y={3.1}>
-        <cylinderGeometry args={[0.04, 0.04, 0.5, 6]} />
+      <mesh position-y={pivotY + 0.1}>
+        <cylinderGeometry args={[0.06, 0.06, 1.1, 6]} />
         <meshStandardMaterial color="#3a2a1a" />
       </mesh>
-      {/* 범종은 윗고리를 축으로 흔들릴 수 있게 꼭대기(3.0m)에 매단다. */}
+      {/* 범종은 윗고리를 축으로 흔들릴 수 있게 꼭대기에 매단다. 제야의 종처럼 크게(높이 약 2.1). */}
       <group
-        position-y={3.0}
+        position-y={pivotY}
         ref={(node) => {
           bellParts.bell = node
         }}
       >
-        {/* 제야의 종처럼 크게: 높이 약 1.55, 아래 지름 약 1.55(구역 배율 전). */}
-        <mesh geometry={bell} position-y={-1.85} scale={1.55}>
+        <mesh geometry={bell} position-y={-2.5} scale={2.1}>
           <meshStandardMaterial
+            ref={(node) => {
+              bellParts.bellMaterial = node
+            }}
             color="#615038"
+            emissive="#ffb55a"
+            emissiveIntensity={0}
             metalness={0.68}
             roughness={0.57}
             side={DoubleSide}
@@ -256,26 +268,48 @@ export function BellHall() {
       </group>
       {/* 당목(종 치는 통나무)과 매단 밧줄: 밧줄 위쪽을 축으로 앞뒤로 흔들린다. */}
       <group
-        position={[0, 3.0, 1.65]}
+        position={[0, pivotY, 2.01]}
         ref={(node) => {
           bellParts.striker = node
         }}
       >
-        {[-0.35, 0.35].map((x) => (
-          <mesh key={x} position={[x, -0.7, 0]}>
-            <cylinderGeometry args={[0.012, 0.012, 1.4, 4]} />
+        {[-0.45, 0.45].map((x) => (
+          <mesh key={x} position={[x, -1.15, 0]}>
+            <cylinderGeometry args={[0.014, 0.014, 2.3, 4]} />
             <meshStandardMaterial color="#d9c28a" />
           </mesh>
         ))}
-        <mesh position-y={-1.45} rotation-x={Math.PI / 2}>
-          <cylinderGeometry args={[0.13, 0.13, 1.7, 10]} />
+        <mesh position-y={-2.3} rotation-x={Math.PI / 2}>
+          <cylinderGeometry args={[0.16, 0.16, 1.5, 10]} />
           <meshStandardMaterial {...timber} color="#8a5a2a" roughness={1} />
         </mesh>
-        {/* 당목 뒤끝에 늘어진 당김 줄: 방문자가 이 줄을 잡아 당겼다 놓는다. */}
-        <mesh position={[0, -1.83, 0.8]}>
-          <cylinderGeometry args={[0.022, 0.022, 0.65, 6]} />
+      </group>
+      {/* 당줄: 2층 앞 걸이에서 아래로 늘어져 방문자 손에 닿는다. 당기면 길어진다. */}
+      <group position={[0, cordTop, cordZ]}>
+        <mesh
+          geometry={cordGeometry}
+          scale-y={cordTop - cordBottom}
+          ref={(node) => {
+            bellParts.cord = node
+          }}
+        >
           <meshStandardMaterial color="#c9483a" roughness={1} />
         </mesh>
+        <group
+          position-y={-(cordTop - cordBottom)}
+          ref={(node) => {
+            bellParts.knob = node
+          }}
+        >
+          <mesh position-y={-0.1}>
+            <sphereGeometry args={[0.1, 10, 8]} />
+            <meshStandardMaterial color="#c9483a" roughness={1} />
+          </mesh>
+          <mesh position-y={-0.34} scale={[1, 2.4, 1]}>
+            <sphereGeometry args={[0.07, 8, 6]} />
+            <meshStandardMaterial color="#f2e2c0" roughness={1} />
+          </mesh>
+        </group>
       </group>
     </group>
   )

@@ -1,0 +1,77 @@
+/* 종 치기 게이지: 화면 아래 가운데 */
+.bell-gauge {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.5rem);
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  width: min(88vw, 26rem);
+}
+
+.bell-gauge__hint {
+  margin: 0;
+  color: #fff1de;
+  font-weight: 650;
+  text-shadow: 0 1px 5px #120e1d;
+}
+
+.bell-gauge__track {
+  position: relative;
+  width: 100%;
+  height: 3rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #c99a6c;
+  border-radius: 999px;
+  background: #241e2adb;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.bell-gauge__track:focus-visible {
+  outline: 2px solid #ffe3b0;
+  outline-offset: 3px;
+}
+
+.bell-gauge__track:disabled {
+  cursor: default;
+}
+
+.bell-gauge__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a5522f, #e8a24a);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.bell-gauge__sweet {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  border-inline: 2px solid #fff3c4;
+  background: #ffe9a8aa;
+  box-shadow: 0 0 12px #ffdc7a;
+}
+
+.bell-gauge__sweet[data-perfect='true'] {
+  background: #fff7d6;
+  box-shadow: 0 0 22px 6px #ffdc7a;
+}
+
+.bell-gauge__cancel {
+  min-height: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bell-gauge__sweet[data-perfect='true'] {
+    box-shadow: 0 0 12px #ffdc7a;
+  }
+}

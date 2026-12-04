@@ -13,6 +13,25 @@ export const PODIUM_TOP = 0.205
 /** 종루 정면은 섬 남쪽 다리를 향한다. */
 export const BELL_YAW = 0
 export const BELL_SCALE = 1.4
+/**
+ * 종루(2층형) 높이 기준(구역 안쪽 좌표, BELL_SCALE 배 전). 1층은 기둥만 선 개방 통로이고
+ * 범종·당목은 2층 마루 위 보에 걸린다. 방문자는 올라가지 않고 앞쪽 당줄을 당긴다.
+ */
+export const BELL_TOWER = {
+  /** 2층 마루 윗면. */
+  deckTop: 6.2,
+  /** 범종·당목을 거는 높이(보 아래 매듭). */
+  pivotY: 9,
+  /** 2층 마루 반폭(x)과 반깊이(z). */
+  deckHalfW: 4.7,
+  deckHalfD: 2.8,
+  /** 당줄이 늘어진 자리(앞쪽 z), 윗끝 높이, 손이 닿는 아랫끝 높이. */
+  cordZ: 3,
+  cordTop: 7,
+  cordBottom: 1.15,
+  /** 방문자가 당줄 앞에 서는 자리(z). */
+  standZ: 2.9,
+}
 /** 에마당: 벚나무 마당 서쪽에 서서 앞이 운세 곁길에서 오는 북동쪽을 본다. */
 export const WISH_YAW = Math.PI / 2
 export const WISH_SCALE = 1.9

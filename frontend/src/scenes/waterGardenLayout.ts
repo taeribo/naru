@@ -168,8 +168,8 @@ export const STEPPING_TOP = 0.13
 export const ISLAND_BELL = {
   x: 4.5,
   z: -62.2,
-  halfWidth: 4.85,
-  halfDepth: 3.6,
+  halfWidth: 7.28,
+  halfDepth: 4.3,
   podium: 0.42,
 }
 export const ISLAND_BELL_STEPS = { halfWidth: 1.8, depth: 1.2, count: 2 }
@@ -211,7 +211,7 @@ const STEPPING_AREA: Rect = [
   -57.2,
   PLAZA_NORTH_Z,
 ]
-export const ISLAND_YARD: Rect = [-6.5, 9.5, -66.5, -57]
+export const ISLAND_YARD: Rect = [-6.5, 12, -66.5, -57]
 export const ISLAND_NECK: Rect = [-3, 5, -57.2, -53.8]
 
 /** 서버(WorldRooms.java)의 AREAS와 같아야 한다. */
