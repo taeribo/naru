@@ -451,7 +451,71 @@ function makeupLines(kind: Makeup): Piece[] {
   return pieces
 }
 
-function face(blush: boolean, makeup?: Makeup): Piece[] {
+export type VisitorEmote = 'smile' | 'cry' | 'angry' | 'wave'
+type Expression = Exclude<VisitorEmote, 'wave'>
+
+function emoteFace(expression: Expression, makeup?: Makeup): Piece[] {
+  const pieces: Piece[] = []
+  if (makeup)
+    pieces.push({
+      geometry: MAKEUP_PATCH.clone(),
+      color: MAKEUP_BASE[makeup],
+      position: [0, HEAD_Y, 0],
+    })
+  const ink = '#281820'
+  for (const side of [-1, 1]) {
+    if (expression === 'smile') {
+      pieces.push({
+        geometry: new TorusGeometry(0.032, 0.008, 5, 10, Math.PI),
+        color: ink,
+        position: [side * 0.085, HEAD_Y - 0.012, -0.244],
+      })
+    } else {
+      pieces.push(
+        {
+          geometry: sphere(0.025, 10, 8),
+          color: ink,
+          position: [side * 0.085, HEAD_Y - 0.012, -0.246],
+          scale: [1, 1.15, 0.45],
+        },
+        {
+          geometry: box(0.071, 0.014, 0.009),
+          color: ink,
+          position: [side * 0.085, HEAD_Y + 0.041, -0.248],
+          rotation: [0, 0, (expression === 'angry' ? 1 : -1) * side * 0.42],
+        },
+      )
+    }
+    if (expression === 'cry')
+      pieces.push({
+        geometry: sphere(0.022, 9, 7),
+        color: '#56b7f2',
+        position: [side * 0.112, HEAD_Y - 0.061, -0.226],
+        scale: [0.75, 1.85, 0.5],
+      })
+    if (expression === 'angry')
+      pieces.push({
+        geometry: sphere(0.035, 9, 7),
+        color: '#e66f72',
+        position: [side * 0.139, HEAD_Y - 0.065, -0.202],
+        scale: [1, 0.7, 0.3],
+      })
+  }
+  pieces.push({
+    geometry: new TorusGeometry(0.036, 0.009, 6, 12, Math.PI),
+    color: '#862f46',
+    position: [0, HEAD_Y - 0.094, -0.241],
+    rotation: [0, 0, expression === 'smile' ? Math.PI : 0],
+  })
+  return pieces
+}
+
+function face(
+  blush: boolean,
+  makeup?: Makeup,
+  expression?: Expression,
+): Piece[] {
+  if (expression) return emoteFace(expression, makeup)
   const pieces: Piece[] = [-1, 1].map((side) => ({
     geometry: sphere(0.03, 8, 6),
     color: '#1b1418',
@@ -621,7 +685,10 @@ function kimonoCloth(
   return geometry
 }
 
-function kimonoParts(look: Extract<VisitorLook, { outfit: 'kimono' }>): Parts {
+function kimonoParts(
+  look: Extract<VisitorLook, { outfit: 'kimono' }>,
+  expression?: Expression,
+): Parts {
   const body: Piece[] = [
     {
       geometry: kimonoCloth(0.15, 0.1783, 0.27, 0.35 / 0.62, 1),
@@ -669,7 +736,7 @@ function kimonoParts(look: Extract<VisitorLook, { outfit: 'kimono' }>): Parts {
       position: [0.02, HEAD_Y + 0.28, 0.06],
       rotation: [0, 0, -1.05],
     },
-    ...face(true, look.makeup),
+    ...face(true, look.makeup, expression),
   ]
   for (const [x, y, z] of [
     [-0.09, HEAD_Y + 0.27, -0.03],
@@ -710,7 +777,10 @@ function kimonoParts(look: Extract<VisitorLook, { outfit: 'kimono' }>): Parts {
   }
 }
 
-function hakamaParts(look: Extract<VisitorLook, { outfit: 'hakama' }>): Parts {
+function hakamaParts(
+  look: Extract<VisitorLook, { outfit: 'hakama' }>,
+  expression?: Expression,
+): Parts {
   const body: Piece[] = [
     {
       geometry: cylinder(0.17, 0.2, 0.14, 18),
@@ -745,7 +815,7 @@ function hakamaParts(look: Extract<VisitorLook, { outfit: 'hakama' }>): Parts {
       position: [0, 0.6, -0.185],
     },
     ...head(look.hair, false),
-    ...face(false, look.makeup),
+    ...face(false, look.makeup, expression),
   ]
   const hip = 0.5
   return {
@@ -811,6 +881,7 @@ function bareLeg(drop: number): Piece[] {
 /** 온천 차림(여): 어깨를 드러낸 전신 수건 가운, 맨발, 머리 물수건. */
 function kimonoBathParts(
   look: Extract<VisitorLook, { outfit: 'kimono' }>,
+  expression?: Expression,
 ): Parts {
   const body: Piece[] = [
     {
@@ -846,7 +917,7 @@ function kimonoBathParts(
       color: look.hair,
       position: [0, HEAD_Y + 0.2, 0.12],
     },
-    ...face(true),
+    ...face(true, undefined, expression),
     ...headTowel(),
   ]
   const hip = 0.2
@@ -863,6 +934,7 @@ function kimonoBathParts(
 /** 온천 차림(남): 맨 상체에 허리 수건만 두르고 맨발, 머리 물수건. */
 function hakamaBathParts(
   look: Extract<VisitorLook, { outfit: 'hakama' }>,
+  expression?: Expression,
 ): Parts {
   const body: Piece[] = [
     {
@@ -888,7 +960,7 @@ function hakamaBathParts(
       rotation: [0, 0, 0.08],
     },
     ...head(look.hair, false),
-    ...face(false),
+    ...face(false, undefined, expression),
     ...headTowel(),
   ]
   const hip = 0.5
@@ -916,18 +988,23 @@ type Baked = {
 const bakedLooks = new Map<string, Baked>()
 
 /** 같은 차림끼리는 구운 도형과 재질을 함께 쓴다. */
-function bakedLook(look: VisitorLook, bathing = false): Baked {
-  const key = JSON.stringify(look) + (bathing ? ':bath' : '')
+function bakedLook(
+  look: VisitorLook,
+  bathing = false,
+  expression?: Expression,
+): Baked {
+  const key =
+    JSON.stringify(look) + (bathing ? ':bath' : '') + (expression ?? '')
   const existing = bakedLooks.get(key)
   if (existing) return existing
   const parts =
     look.outfit === 'kimono'
       ? bathing
-        ? kimonoBathParts(look)
-        : kimonoParts(look)
+        ? kimonoBathParts(look, expression)
+        : kimonoParts(look, expression)
       : bathing
-        ? hakamaBathParts(look)
-        : hakamaParts(look)
+        ? hakamaBathParts(look, expression)
+        : hakamaParts(look, expression)
   const result: Baked = {
     material: new MeshStandardMaterial({
       map: clothTexture(look),
@@ -1245,6 +1322,7 @@ export function VisitorModel({
   look,
   motion,
   pose = 'stand',
+  emote = null,
   bathing = false,
   playAngle = 1.2,
   tap = 0.25,
@@ -1253,6 +1331,7 @@ export function VisitorModel({
   look: VisitorLook
   motion?: RefObject<number>
   pose?: VisitorPose
+  emote?: VisitorEmote | null
   /** 노점에서 받은 음식. 걸을 때는 앞으로 들고, 먹을 때는 입으로 가져간다. */
   food?: ShopKind | null
   /** 악기를 연주하는 자세(play)에서 두 팔을 앞으로 드는 각도(rad)와 오른팔이 두드리는 폭. */
@@ -1261,7 +1340,12 @@ export function VisitorModel({
   /** 온천 안: 목욕 차림(여 전신 수건 가운, 남 허리 수건)과 머리 물수건. */
   bathing?: boolean
 }) {
-  const model = bakedLook(look, bathing)
+  const reaction = pose === 'stand' ? emote : null
+  const model = bakedLook(
+    look,
+    bathing,
+    reaction === 'wave' ? 'smile' : (reaction ?? undefined),
+  )
   const legPivot = model.skirt ? KIMONO_ANKLE_PIVOT : model.hip
   const skirt = useRef<Mesh>(null)
   const legs = useRef<(Group | null)[]>([])
@@ -1269,6 +1353,7 @@ export function VisitorModel({
   const body = useRef<Group>(null)
   const root = useRef<Group>(null)
   const phase = useRef(0)
+  const waveTime = useRef(0)
   const settle = useRef(0)
   const bite = useRef(0)
   const ladleTime = useRef(0)
@@ -1306,6 +1391,8 @@ export function VisitorModel({
       pourTime.current = 0
       drawTime.current = 0
     }
+    const wasWaving = waveTime.current > 0
+    waveTime.current = reaction === 'wave' ? waveTime.current + delta : 0
     const speed = pose === 'stand' ? Math.min(1, motion?.current ?? 0) : 0
     const seated =
       pose === 'sit' ||
@@ -1327,6 +1414,8 @@ export function VisitorModel({
       sit === 0 &&
       previousSit === 0 &&
       pose === 'stand' &&
+      !reaction &&
+      !wasWaving &&
       !food &&
       !twisted.current
     )
@@ -1396,6 +1485,13 @@ export function VisitorModel({
         const arm = index === 1 ? photo.right : photo.left
         limb.rotation.x = arm.x
         limb.rotation.z = (index === 0 ? 1 : -1) * arm.z
+        return
+      }
+      if (reaction === 'wave' && index === 1) {
+        const progress = Math.min(1, waveTime.current / 0.27)
+        limb.rotation.x = 2.36 * progress
+        limb.rotation.z =
+          progress * (0.55 + Math.sin(waveTime.current * 11) * 0.3)
         return
       }
       if (pray) {

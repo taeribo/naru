@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { BellGauge } from '../features/BellGauge'
 import { PhotoButton, PhotoMode } from '../features/PhotoMode'
 import { usePhotoMode } from '../features/photoState'
+import { EmotePicker } from '../features/EmotePicker'
+import type { VisitorEmote } from '../scenes/VisitorModel'
 import { BellPanel } from '../features/BellPanel'
 import { FortunePanel } from '../features/FortunePanel'
 import { useWorld } from '../services/world'
@@ -54,6 +56,8 @@ export function App() {
   const sceneReady = useSceneReady()
   const entered = profile !== null
   const world = useWorld(entered)
+  const [emote, setEmote] = useState<VisitorEmote | null>(null)
+  const emoteTimer = useRef<number | undefined>(undefined)
   const [wishNotice, setWishNotice] = useState(0)
   const [wishHangs, setWishHangs] = useState(0)
   const [bellRings, setBellRings] = useState(0)
@@ -70,9 +74,28 @@ export function App() {
   const route = useRef<{ x: number; z: number }[]>([])
   const heading = useRef<{ x: number; z: number } | null>(null)
 
+  function selectEmote(next: VisitorEmote) {
+    if (!ownPlayer) return
+    route.current = []
+    heading.current = null
+    world.move(ownPlayer.x, ownPlayer.z)
+    window.clearTimeout(emoteTimer.current)
+    setEmote(next)
+    emoteTimer.current = window.setTimeout(
+      () => setEmote(null),
+      next === 'wave' ? 2300 : 2700,
+    )
+  }
+
+  useEffect(() => () => window.clearTimeout(emoteTimer.current), [])
+
   function sendMove(x: number, z: number) {
     const goal = { x, z }
     if (ownPlayer && movementHitsScene(ownPlayer, goal)) return false
+    if (emote) {
+      window.clearTimeout(emoteTimer.current)
+      setEmote(null)
+    }
     heading.current = goal
     world.move(x, z)
     return true
@@ -319,6 +342,7 @@ export function App() {
     <main className={photo ? 'plaza plaza--photo' : 'plaza'}>
       <PlazaScene
         world={routedWorld}
+        emote={emote}
         wishSignal={wishHangs}
         bellSignal={bellRings}
         fortuneSignal={fortuneDraws}
@@ -366,6 +390,11 @@ export function App() {
           onMove={moveInDirection}
         />
       )}
+      {entered &&
+        world.status === 'joined' &&
+        ownPlayer &&
+        !panel &&
+        sled === 'off' && <EmotePicker onSelect={selectEmote} />}
       {world.status === 'waiting' && (
         <p className="world-help" role="status">
           입장 대기 {world.queuePosition}번째

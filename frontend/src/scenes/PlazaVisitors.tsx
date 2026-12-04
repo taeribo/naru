@@ -36,7 +36,7 @@ import {
   bridgeHeight,
 } from './waterGardenLayout'
 import { VISITOR_SCALE, VisitorModel, lookFor } from './VisitorModel'
-import type { OutfitColorId, VisitorOutfit } from './VisitorModel'
+import type { OutfitColorId, VisitorEmote, VisitorOutfit } from './VisitorModel'
 import type { Snack } from './OnsenTamago'
 import { nicknamesFor } from './nickname'
 import { useVisitorProfile } from '../features/visitorProfile'
@@ -57,6 +57,7 @@ function Visitor({
   player,
   own,
   ownPose,
+  emote,
   nickname,
   color,
   outfit,
@@ -66,6 +67,7 @@ function Visitor({
   player: WorldPlayer
   own: boolean
   ownPose: RefObject<Group | null>
+  emote: VisitorEmote | null
   nickname: string
   /** 입장 화면에서 고른 옷 색(내 캐릭터만). */
   color?: OutfitColorId | null
@@ -120,6 +122,16 @@ function Visitor({
         Math.atan2(Math.sin(turn), Math.cos(turn)) *
         (sledding ? 1 - Math.exp(-4 * delta) : blend)
     }
+    if (emote && !sledding && !soaking) {
+      // 내 카메라를 향해 표정과 인사 동작을 보여 준다.
+      const turn =
+        Math.atan2(
+          group.current.position.x - camera.position.x,
+          group.current.position.z - camera.position.z,
+        ) - group.current.rotation.y
+      group.current.rotation.y +=
+        Math.atan2(Math.sin(turn), Math.cos(turn)) * blend
+    }
     group.current.position.x += dx * follow
     group.current.position.z += dz * follow
     const pace = Math.min(1, (Math.hypot(dx, dz) * follow) / delta / 2.2)
@@ -159,6 +171,7 @@ function Visitor({
       <VisitorModel
         look={look}
         motion={motion}
+        emote={emote}
         pose={
           sledding
             ? 'sled'
@@ -275,6 +288,7 @@ const CLICKABLE_SLOPES = [
 export function PlazaVisitors({
   players,
   ownId,
+  emote,
   ownPose,
   onMove,
   snack,
@@ -282,6 +296,7 @@ export function PlazaVisitors({
 }: {
   players: WorldPlayer[]
   ownId: string | null
+  emote: VisitorEmote | null
   ownPose: RefObject<Group | null>
   onMove: (x: number, z: number) => void
   snack?: Snack | null
@@ -337,6 +352,7 @@ export function PlazaVisitors({
           key={player.id}
           player={player}
           own={player.id === ownId}
+          emote={player.id === ownId ? emote : null}
           ownPose={ownPose}
           nickname={nicknames.get(player.id) ?? ''}
           color={player.id === ownId ? profile?.color : null}

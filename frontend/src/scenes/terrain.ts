@@ -39,6 +39,7 @@ import {
   WATER_GARDEN_AREAS,
   gardenHeight,
   insideWaterGardenTrunk,
+  onIslandFloor,
   onSouthShore,
 } from './waterGardenLayout'
 
@@ -147,7 +148,9 @@ export function isWalkable(
     return inRect(x, z, OUTER_STAIRS.rect) || inRect(x, z, APRON)
   return (
     !insideWaterGardenTrunk(x, z) &&
-    (onSouthShore(x, z) || WALKABLE_AREAS.some((area) => inRect(x, z, area)))
+    (onSouthShore(x, z) ||
+      onIslandFloor(x, z) ||
+      WALKABLE_AREAS.some((area) => inRect(x, z, area)))
   )
 }
 

@@ -346,14 +346,27 @@ textarea:focus-visible {
   background: #563653;
 }
 
+.plaza {
+  --joystick-size: clamp(124px, 11.5vw, 152px);
+}
+
+@media (max-width: 679px), (pointer: coarse) and (max-height: 679px) {
+  .plaza {
+    --joystick-size: calc(clamp(124px, 11.5vw, 152px) * 0.9);
+  }
+
+  .plaza-joystick .plaza-joystick-tick {
+    font-size: 0.855rem;
+  }
+}
+
 .plaza-joystick {
-  --size: clamp(124px, 11.5vw, 152px);
   position: absolute;
   z-index: 3;
   right: max(clamp(1.25rem, 3vw, 3rem), env(safe-area-inset-right));
   bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 3rem);
-  width: var(--size);
-  height: var(--size);
+  width: var(--joystick-size);
+  height: var(--joystick-size);
   /* 풍경을 가리지 않게 투명한 유리판처럼: 옅은 테두리와 아주 약한 그늘만 남긴다. */
   border: 1.5px solid #ffffff73;
   border-radius: 50%;
@@ -1142,4 +1155,42 @@ textarea:focus-visible {
     width: auto;
     max-height: calc(100dvh - 44px - 2.75rem);
   }
+}
+
+.emote-picker {
+  position: absolute;
+  z-index: 3;
+  right: max(clamp(1.25rem, 3vw, 3rem), env(safe-area-inset-right));
+  bottom: calc(
+    max(0.75rem, env(safe-area-inset-bottom)) + 3.75rem + var(--joystick-size)
+  );
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+}
+
+.plaza:has(.bell-gauge) .emote-picker {
+  visibility: hidden;
+}
+
+.emote-toggle {
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.emote-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border: 1px solid #ffffff43;
+  border-radius: 0.85rem;
+  background: #241e2aee;
+}
+
+.emote-option {
+  min-height: 2.75rem;
+  white-space: nowrap;
 }

@@ -24,7 +24,15 @@ import {
   templeRoof,
 } from './hallKit'
 import type { RoofOptions } from './hallKit'
-import { BELL_SCALE, BELL_TOWER, FORTUNE_HALL, PODIUM_TOP } from './hallLayout'
+import {
+  BELL_COL_MID_Z,
+  BELL_COL_X,
+  BELL_COL_Z,
+  BELL_SCALE,
+  BELL_TOWER,
+  FORTUNE_HALL,
+  PODIUM_TOP,
+} from './hallLayout'
 import { ISLAND_BELL, ISLAND_BELL_STEPS } from './waterGardenLayout'
 import { PooledLight } from './lightPool'
 import type { Part } from './waterGardenKit'
@@ -585,11 +593,6 @@ const BELL_HALF_D = ISLAND_BELL.halfDepth / BELL_SCALE
 /** 기둥 높이: 2층 높이를 한 번에 올린 굵은 통기둥. */
 const COL_H = 11.2
 const COL_R = 0.78
-/** 기둥 줄: 좌우(x)와 앞뒤(z) 위치. 기둥은 양옆에만 선다. */
-const BELL_COL_X = 11.5
-const BELL_COL_Z = 5.2
-/** 옆줄 가운데 기둥은 뒤로 물려, 당목과 방문자가 드나드는 z 0 근처를 비운다. */
-const BELL_COL_MID_Z = -BELL_COL_Z / 2
 /** 기둥을 꿰는 아래쪽 옆 도리(貫) 높이. */
 const BELL_TIE_Y = 4.6
 /** 기둥 꼭대기와 그 위의 도리 높이. */
