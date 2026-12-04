@@ -25,7 +25,7 @@ const VARIANTS = [
 ]
 
 /** 가지 하나에 달리는 잎뭉치 수. 휴대폰은 줄여 소나무 한 그루의 삼각형을 40% 덜어낸다. */
-const TUFTS = IS_PHONE ? 9 : 15
+const TUFTS = IS_PHONE ? 6 : 15
 
 function makePine(index: number) {
   const { lean, height, width, tiers } = VARIANTS[index]

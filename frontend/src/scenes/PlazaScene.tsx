@@ -14,6 +14,8 @@ import {
 } from './castleLayout'
 import { CherryPetals } from './CherryPetals'
 import { CameraFade } from './CameraFade'
+import { PhoneFarCull } from './PhoneFarCull'
+import { IS_PHONE } from './device'
 import { registerMovementGeometry } from './movementCollision'
 import { castleView } from './castleView'
 import { teaView } from './teaView'
@@ -896,6 +898,7 @@ export function PlazaScene({
           snack={snack}
           onSnack={setSnack}
           onMove={world.arrive ?? world.move}
+          ownPose={ownPose}
         />
         <MovementGeometry>
           <SledShelter
@@ -925,6 +928,7 @@ export function PlazaScene({
         onBearing={onCameraBearing}
       />
       <CameraFade visitor={visitor} />
+      {IS_PHONE && <PhoneFarCull />}
     </Canvas>
   )
 }

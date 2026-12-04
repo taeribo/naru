@@ -107,6 +107,11 @@ export function BellRing({
     // 게이지가 열려 있다가(idle이 아니던 상태에서) 닫힌 경우만 '그만두기'로 본다.
     if (ringing && lastPhase.current !== 'idle' && game.phase === 'idle')
       onSnack(null)
+    // '다시 치기'로 새 판이 열리면 울림·마무리 표시를 처음으로 되돌린다.
+    if (game.phase === 'ready') {
+      rang.current = false
+      ended.current = false
+    }
     lastPhase.current = game.phase
   }, [ringing, game.phase, onSnack])
 
@@ -149,7 +154,8 @@ export function BellRing({
       }
       if (time >= settleSeconds(current.power) && !ended.current) {
         ended.current = true
-        onSnack(null)
+        // 자리를 뜨지 않고 당줄 앞에 선 채로 '다시 치기'를 기다린다.
+        bellGame.finish()
       }
     } else if (striker && striker.rotation.x !== 0) {
       striker.rotation.x *= 0.9

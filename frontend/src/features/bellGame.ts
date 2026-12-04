@@ -13,7 +13,8 @@ export const SWEET_HALF = 0.05
 /** 아주 짧게 눌러도 이 세기 밑으로는 내려가지 않는다. */
 const MIN_POWER = 0.08
 
-export type BellPhase = 'idle' | 'ready' | 'charging' | 'struck'
+/** done: 울림이 끝나고 당줄 앞에 그대로 서서 '다시 치기'를 기다린다. */
+export type BellPhase = 'idle' | 'ready' | 'charging' | 'struck' | 'done'
 export type BellResult = 'perfect' | 'strong' | 'medium' | 'soft'
 
 export interface BellGameState {
@@ -99,6 +100,10 @@ export const bellGame = {
       strikeAt: performance.now(),
     })
   },
+  /** 울림과 동작이 끝났다: 자리를 뜨지 않고 다시 칠 수 있게 기다린다. */
+  finish() {
+    if (state.phase === 'struck') set({ phase: 'done' })
+  },
   /** 그만두거나 자리를 떠났다. */
   cancel() {
     if (state.phase !== 'idle') set({ phase: 'idle' })
@@ -138,6 +143,8 @@ export function bellArmMotion(arrived: number) {
       smooth(t / dash) *
       (1 - smooth((t - dash - 0.05) / (0.3 + 0.3 * state.power)))
     release = smooth((t - settleSeconds(state.power) + 0.7) / 0.7)
+  } else if (state.phase === 'done') {
+    release = 1
   }
   const arms =
     (0.15 + 1.85 * reach + 0.25 * thrust - 0.25 * pull) * (1 - release) +

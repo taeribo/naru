@@ -6,6 +6,7 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three'
+import { IS_PHONE } from './device'
 
 /**
  * 멀리 보이는 후지산(안쪽 좌표: 원점이 산 밑 중심, +y가 위).
@@ -30,8 +31,9 @@ const CRATER_RADIUS = BASE_RADIUS * 0.05
 const CRATER_DEPTH = 1.1
 /** 위가 가파르고 아래가 완만한 정도(클수록 오목). */
 const PROFILE_POWER = 1.85
-const SEGMENTS = 448
-const RINGS = 190
+// 휴대폰은 멀리 있는 산 한 덩어리에 17만 삼각형을 쓰지 않도록 격자를 줄인다(약 3만).
+const SEGMENTS = IS_PHONE ? 200 : 448
+const RINGS = IS_PHONE ? 80 : 190
 
 /** 산이 놓이는 자리와 크기. 광장에서 북동쪽 멀리. */
 const POSITION: [number, number, number] = [173, -2, -430]

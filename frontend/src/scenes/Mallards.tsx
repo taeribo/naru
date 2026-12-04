@@ -6,13 +6,14 @@ import { SPHERE, CONE, bake } from './bakedParts'
 import type { Part } from './bakedParts'
 import { WATER_Y as RIVER_WATER_Y } from './waterGardenLayout'
 import { distanceToOutline, waterDepth } from './riverLayout'
+import { IS_PHONE } from './device'
 
 /**
  * 청둥오리: 성 북쪽 계곡에 가끔 날아와 앉아 떠다니다가 다시 날아간다.
  * 서버와 무관한 장식이며 누를 수 없다. 오리마다 머무는 시간과 날아드는 방향이 달라 한꺼번에 오가지 않는다.
  */
 const DUCK_SCALE = 1.5
-const RIVER_DUCKS = 8
+const RIVER_DUCKS = IS_PHONE ? 4 : 8
 /** 날아와 앉는 데 걸리는 시간(초)과 날아가는 데 걸리는 시간. */
 const LAND_SECONDS = 11
 const TAKEOFF_SECONDS = 9

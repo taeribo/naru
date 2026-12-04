@@ -35,6 +35,7 @@ import {
   POND_FILL,
 } from './plazaGardenLayout'
 import type { PineSpot } from './plazaGardenLayout'
+import { IS_PHONE } from './device'
 
 /** 소나무 아래 관목과 돌: 군식마다 둘레에 몇 개씩 둔다. */
 interface Plant {
@@ -261,7 +262,7 @@ function Undergrowth({ spots }: { spots: PineSpot[] }) {
         args={[undefined, undefined, rocks.length]}
         ref={(mesh) => setup(mesh, rocks)}
       >
-        <icosahedronGeometry args={[1, 1]} />
+        <icosahedronGeometry args={[1, IS_PHONE ? 0 : 1]} />
         <meshStandardMaterial
           roughness={0.96}
           onBeforeCompile={propSnow}
@@ -379,7 +380,7 @@ function PlazaPond() {
         ref={(mesh) => setup(mesh, rocks)}
         castShadow
       >
-        <icosahedronGeometry args={[1, 1]} />
+        <icosahedronGeometry args={[1, IS_PHONE ? 0 : 1]} />
         <meshStandardMaterial
           roughness={0.96}
           onBeforeCompile={propSnow}

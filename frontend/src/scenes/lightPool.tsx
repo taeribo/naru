@@ -9,7 +9,7 @@ import { IS_PHONE } from './device'
  * 그래서 점광원을 장면에 흩어 두는 대신 고정된 개수의 광원 풀만 올리고,
  * 카메라에 가까운 광원 자리로 옮겨 쓴다. 광원 개수가 변하지 않아 셰이더 재컴파일도 없다.
  */
-const SLOTS = IS_PHONE ? 6 : 8
+const SLOTS = IS_PHONE ? 4 : 8
 
 type LightProps = {
   position: [number, number, number]
