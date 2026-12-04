@@ -11,7 +11,7 @@ import { playBell } from '../features/bellSound'
 import type { WorldPlayer } from '../services/world'
 import type { Seat, Snack } from './OnsenTamago'
 import { ZONES } from './terrain'
-import { BELL_SCALE, BELL_TOWER, BELL_YAW } from './hallLayout'
+import { BELL_SCALE, BELL_TOWER, BELL_YAW, bellCord } from './hallLayout'
 import { ISLAND_BELL, ISLAND_TOP } from './waterGardenLayout'
 
 /**
@@ -39,18 +39,16 @@ const HALL_SCALE = BELL_SCALE
 /** 종루 기단 윗면 높이(섬 지면 + 기단 높이). 발이 묻히지 않게 이 위에 선다. */
 const PAD_TOP = ISLAND_TOP + ISLAND_BELL.podium
 
+/** 종 오른쪽(구역 +x)에 서서 왼쪽(종)을 바라본다. */
 const RING_SPOT: Seat = {
-  x: ZONES.bell[0] + Math.sin(HALL_YAW) * BELL_TOWER.standZ * HALL_SCALE,
-  z: ZONES.bell[1] + Math.cos(HALL_YAW) * BELL_TOWER.standZ * HALL_SCALE,
+  x: ZONES.bell[0] + Math.cos(HALL_YAW) * BELL_TOWER.standX * HALL_SCALE,
+  z: ZONES.bell[1] - Math.sin(HALL_YAW) * BELL_TOWER.standX * HALL_SCALE,
   y: PAD_TOP,
-  yaw: HALL_YAW,
+  yaw: HALL_YAW + Math.PI / 2,
 }
 
-/** 당줄 길이(당기지 않았을 때). */
-const CORD_LENGTH = BELL_TOWER.cordTop - BELL_TOWER.cordBottom
-/** 가득 당겼을 때 당줄이 더 늘어나는 길이와 당목이 뒤로 젖혀지는 각도. */
-const CORD_PULL = 0.9
-const PULLED_BACK = -0.34
+/** 가득 당겼을 때 당목이 뒤로 젖혀지는 각도. */
+const PULLED_BACK = -0.25
 /** 당목이 종에 닿는 각도. */
 const HIT_ANGLE = 0.1
 
@@ -145,7 +143,7 @@ export function BellRing({
         rang.current = true
         hitAt.current = now
         void playBell({
-          power: current.power,
+          power: current.force,
           perfect: current.result === 'perfect',
         }).catch(() => {})
       }
@@ -157,13 +155,21 @@ export function BellRing({
       striker.rotation.x *= 0.9
       if (Math.abs(striker.rotation.x) < 0.001) striker.rotation.x = 0
     }
-    // 줄을 당기면 당줄이 아래로 늘어난다.
-    if (cord) cord.scale.y = CORD_LENGTH + CORD_PULL * pulled
-    if (knob) knob.position.y = -(CORD_LENGTH + CORD_PULL * pulled)
+    // 당줄은 당목 뒤끝에 묶여 있어, 당목이 젖혀지면 윗끝이 따라가고 줄을 당기면 길어진다.
+    const { ax, ay, kx, ky } = bellCord(
+      striker ? striker.rotation.x : 0,
+      pulled,
+    )
+    if (cord) {
+      cord.position.set(ax, ay, 0)
+      cord.rotation.z = Math.atan2(kx - ax, ay - ky)
+      cord.scale.y = Math.hypot(kx - ax, ay - ky)
+    }
+    if (knob) knob.position.set(kx, ky, 0)
     // 맞은 범종은 세기만큼 흔들리다 멈추고, 맑게 울리면 은은히 빛난다.
     if (bell && hitAt.current >= 0) {
       const after = now - hitAt.current
-      const power = current.power
+      const power = current.force
       const decay = 1.1 - 0.6 * power
       bell.rotation.x =
         (0.015 + 0.075 * power) *

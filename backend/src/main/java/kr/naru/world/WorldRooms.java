@@ -67,7 +67,7 @@ public class WorldRooms {
             // Water garden by the castle (waterGardenLayout.ts): bridge, shore path, stepping stones, island.
             {-1.7, 1.7, -53.9, -38},
             {8.4, 10, -57.2, -38},
-            {-6.5, 12, -66.5, -57},
+            {-16.7, 19.7, -77.6, -57},
             {-3, 5, -57.2, -53.8},
     };
 
@@ -82,10 +82,12 @@ public class WorldRooms {
 
     // {x, z, scale}; matches the rendered pine and maple trunks in waterGardenLayout.ts.
     private static final double[][] WATER_GARDEN_TRUNKS = {
-            {-2.8, -68.6, 1.05}, {3.2, -69.8, 1.2}, {12.2, -61, 0.85},
-            {-5.8, -66.4, 0.9}, {-19.8, -39.8, 0.85}, {24.6, -39.3, 0.95},
-            {33, -39.6, 1}, {-5.2, -64.2, 1.1}, {10.2, -64.8, 0.95},
-            {-18.8, -40.2, 1.1}, {27.6, -39.7, 1.15},
+            {-12, -80, 1.1}, {-7, -82, 1.25}, {-2, -81, 1.05},
+            {4, -82, 1.2}, {9, -81, 1}, {14, -79.5, 0.9},
+            {-9, -79.5, 0.85}, {-15, -78, 0.95}, {-19.8, -39.8, 0.85},
+            {24.6, -39.3, 0.95}, {33, -39.6, 1}, {-5, -80, 1.1},
+            {1, -80.5, 0.95}, {12, -80.5, 1.05}, {-18.8, -40.2, 1.1},
+            {27.6, -39.7, 1.15},
     };
 
     private final Map<Integer, Room> rooms = new LinkedHashMap<>();
@@ -310,7 +312,7 @@ public class WorldRooms {
     }
 
     private static boolean insideWaterGardenTrunk(double x, double z) {
-        if (z > -38.7 || z < -71 || x < -21 || x > 34) return false;
+        if (z > -38.7 || z < -90 || x < -21 || x > 34) return false;
         for (double[] trunk : WATER_GARDEN_TRUNKS) {
             if (Math.hypot(x - trunk[0], z - trunk[1]) < 0.27 * trunk[2] + 0.28) return true;
         }

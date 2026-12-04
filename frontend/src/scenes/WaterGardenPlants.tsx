@@ -321,10 +321,10 @@ function bambooGrove(seed: number) {
 }
 
 const GROVES: [number, number, number][] = [
-  [8.8, -66.6, 1],
-  [6.2, -68.6, 1.1],
-  [11.2, -63.6, 0.9],
-  [-0.6, -69.2, 1.05],
+  [-4, -83, 1],
+  [7, -83, 1.1],
+  [15, -78.5, 0.9],
+  [-11, -81, 1.05],
 ]
 
 function onGround([x, z, scale]: [number, number, number], index = 0) {

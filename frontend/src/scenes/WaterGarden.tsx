@@ -380,7 +380,7 @@ export function WaterGarden() {
   const patches = useMemo(snowPatches, [])
   const stepping = useMemo(steppingStones, [])
   const stoneGeometry = useMemo(() => new CylinderGeometry(1, 1.12, 0.3, 9), [])
-  const pagodaAt: [number, number, number] = [11.4, ISLAND_TOP, -60]
+  const pagodaAt: [number, number, number] = [18, ISLAND_TOP, -77]
 
   return (
     <group name="castle-water-garden">

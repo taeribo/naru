@@ -360,7 +360,7 @@ class WorldRoomsTest {
         }
 
         // The water beside the bridge, the strait and the open lake are not walkable.
-        for (double[] water : new double[][] {{-6, -46}, {5, -46}, {20, -50}, {12.5, -42}, {18, -42}, {30, -43.1}, {38, -42}, {-15, -60}, {4.5, -75}}) {
+        for (double[] water : new double[][] {{-6, -46}, {5, -46}, {20, -50}, {12.5, -42}, {18, -42}, {30, -43.1}, {38, -42}, {-22, -50}, {4.5, -90}}) {
             world.move("visitor", water[0], water[1]);
             assertThat(world.tick(now + tick++ * 100L)).isEmpty();
         }

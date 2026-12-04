@@ -28,38 +28,48 @@ export interface RoofOptions {
   thickness?: number
   /** 경사면이 오목하게 휘는 정도. 1이면 평면. */
   curve?: number
+  /** 격자 분할 수. 큰 지붕일수록 늘린다. */
+  segments?: number
+}
+
+/** 지붕 윗면 높이(처마 높이 기준). u, v는 -1~1로 정규화한 x, z 위치. */
+export function roofSurface(
+  { halfX, ridgeHalf, height, lift, curve = 1.6 }: RoofOptions,
+  u: number,
+  v: number,
+) {
+  const ridgeU = Math.min(0.999, ridgeHalf / halfX)
+  const gable = ridgeHalf >= halfX
+  const across = Math.abs(v)
+  const along = gable ? 0 : Math.max(0, (Math.abs(u) - ridgeU) / (1 - ridgeU))
+  const edge = Math.min(1, Math.max(across, along))
+  const corner = gable
+    ? Math.abs(u) ** 4 * across
+    : Math.min(across, Math.abs(u)) ** 3
+  return height * Math.pow(1 - edge, curve) + lift * corner
+}
+
+/** 월드 좌표(x, z) 위치의 지붕 윗면 높이. */
+export function roofHeightAt(options: RoofOptions, x: number, z: number) {
+  return roofSurface(
+    options,
+    Math.max(-1, Math.min(1, x / options.halfX)),
+    Math.max(-1, Math.min(1, z / options.halfZ)),
+  )
 }
 
 /**
  * 처마가 휘어 오른 기와지붕. 윗면·밑면·처마 끝 띠를 한 지오메트리로 만든다.
  * 원점은 처마 높이의 중앙이다. 윗면만 위를 향하므로 SnowCap이 윗면에만 눈을 얹는다.
  */
-export function templeRoof({
-  halfX,
-  halfZ,
-  ridgeHalf,
-  height,
-  lift,
-  thickness = 0.24,
-  curve = 1.6,
-}: RoofOptions) {
-  const segments = 18
-  const ridgeU = Math.min(0.999, ridgeHalf / halfX)
-  const gable = ridgeHalf >= halfX
+export function templeRoof(options: RoofOptions) {
+  const { halfX, halfZ, thickness = 0.24, segments = 18 } = options
   const positions: number[] = []
   const uvs: number[] = []
   const upperIndices: number[] = []
   const undersideIndices: number[] = []
 
-  function surfaceY(u: number, v: number) {
-    const across = Math.abs(v)
-    const along = gable ? 0 : Math.max(0, (Math.abs(u) - ridgeU) / (1 - ridgeU))
-    const edge = Math.min(1, Math.max(across, along))
-    const corner = gable
-      ? Math.abs(u) ** 4 * across
-      : Math.min(across, Math.abs(u)) ** 3
-    return height * Math.pow(1 - edge, curve) + lift * corner
-  }
+  const surfaceY = (u: number, v: number) => roofSurface(options, u, v)
 
   const row = segments + 1
   // 0: 윗면, 1: 밑면
