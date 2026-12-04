@@ -109,7 +109,7 @@ const PLACES: Place[] = [
     photo: 'koiWide',
     x: POND_CENTER[0],
     z: POND_CENTER[1],
-    walkTo: { x: POND_CENTER[0], z: POND_CENTER[1] - 8.5 },
+    walkTo: { x: POND_CENTER[0], z: POND_CENTER[1] - 7.5 },
   },
   {
     name: '썰매타기',

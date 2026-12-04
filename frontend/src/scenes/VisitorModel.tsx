@@ -21,6 +21,8 @@ import {
 } from 'three'
 import type { Group } from 'three'
 import { bellArmMotion } from '../features/bellGame'
+import { FoodProp } from './FoodProp'
+import type { ShopKind } from './shopStyles'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 /** 얼굴 분장: 게이샤의 흰 화장, 가부키의 구마도리, 노의 가면. 없으면 맨얼굴이다. */
@@ -936,6 +938,8 @@ export type VisitorPose =
   | 'draw'
   | 'feed'
   | 'sled'
+  /** 노점 앞에서 음식을 건네받는다(오른손을 앞으로 내밀었다가 거둔다). */
+  | 'receive'
 
 /** 잉어에게 먹이를 던지는 동작 길이(초). */
 export const FEED_SECONDS = 4.6
@@ -1120,10 +1124,13 @@ export function VisitorModel({
   bathing = false,
   playAngle = 1.2,
   tap = 0.25,
+  food = null,
 }: {
   look: VisitorLook
   motion?: RefObject<number>
   pose?: VisitorPose
+  /** 노점에서 받은 음식. 걸을 때는 앞으로 들고, 먹을 때는 입으로 가져간다. */
+  food?: ShopKind | null
   /** 악기를 연주하는 자세(play)에서 두 팔을 앞으로 드는 각도(rad)와 오른팔이 두드리는 폭. */
   playAngle?: number
   tap?: number
@@ -1142,6 +1149,7 @@ export function VisitorModel({
   const hangTime = useRef(0)
   const ringTime = useRef(0)
   const drinkTime = useRef(0)
+  const receiveTime = useRef(0)
   const pourTime = useRef(0)
   const pot = useRef<Group>(null)
   const playTime = useRef(0)
@@ -1162,6 +1170,7 @@ export function VisitorModel({
       hangTime.current = 0
       ringTime.current = 0
       drinkTime.current = 0
+      receiveTime.current = 0
       pourTime.current = 0
       drawTime.current = 0
     }
@@ -1179,13 +1188,20 @@ export function VisitorModel({
     settle.current += (seated - settle.current) * ease
     if (Math.abs(seated - settle.current) < 0.001) settle.current = seated
     const sit = settle.current
-    if (speed === 0 && phase.current === 0 && sit === 0 && pose === 'stand')
+    if (
+      speed === 0 &&
+      phase.current === 0 &&
+      sit === 0 &&
+      pose === 'stand' &&
+      !food
+    )
       return
     phase.current = speed === 0 ? 0 : phase.current + delta * 9 * speed
     bite.current = pose === 'eat' ? bite.current + delta : 0
     ladleTime.current = pose === 'ladle' ? ladleTime.current + delta : 0
     hangTime.current = pose === 'hang' ? hangTime.current + delta : 0
     ringTime.current = pose === 'ring' ? ringTime.current + delta : 0
+    receiveTime.current = pose === 'receive' ? receiveTime.current + delta : 0
     drinkTime.current =
       pose === 'drink' || pose === 'tea' ? drinkTime.current + delta : 0
     pourTime.current = pose === 'pour' ? pourTime.current + delta : 0
@@ -1215,13 +1231,28 @@ export function VisitorModel({
     legs.current.forEach((limb, index) => {
       if (limb)
         limb.rotation.x =
-          swing * 0.55 * (index === 0 ? 1 : -1) * (1 - sit) + 1.3 * sit
+          swing * 0.55 * (index === 0 ? 1 : -1) * (1 - sit) +
+          // 썰매에서는 다리를 판자 위로 쭉 편다(아래로 기울면 발이 판자를 뚫는다).
+          (pose === 'sled' ? 1.52 : 1.3) * sit
     })
     // 먹을 때는 한쪽 팔을 입가로 올렸다 내렸다 한다.
     const chew = pose === 'eat' ? 2.35 + Math.sin(bite.current * 3) * 0.18 : 0
     arms.current.forEach((limb, index) => {
       if (!limb) return
       const walking = swing * 0.5 * (index === 0 ? -1 : 1) * (1 - sit)
+      if (pose === 'receive') {
+        // 오른손을 앞으로 내밀어 받고, 받은 뒤 가슴 앞으로 거둔다.
+        const reach = Math.min(1, receiveTime.current / 0.4)
+        const back = Math.min(1, Math.max(0, (receiveTime.current - 1.1) / 0.5))
+        limb.rotation.x =
+          index === 1 ? 0.15 + 1.15 * reach - 0.45 * back : 0.15 + 0.3 * reach
+        return
+      }
+      // 음식을 들고 걸을 때 오른손은 가슴 앞에 든다.
+      if (food && pose === 'stand' && index === 1) {
+        limb.rotation.x = 0.8
+        return
+      }
       if (pose === 'ring') {
         limb.rotation.x = ring.arms
         return
@@ -1418,13 +1449,18 @@ export function VisitorModel({
                 position={[0, -0.43, -0.04]}
               />
             )}
-            {index === 1 && pose === 'eat' && (
+            {index === 1 && pose === 'eat' && !food && (
               <mesh
                 geometry={EGG_GEOMETRY}
                 material={EGG_MATERIAL}
                 position={[0, -0.41, -0.04]}
               />
             )}
+            {index === 1 &&
+              food &&
+              (pose === 'stand' || pose === 'eat' || pose === 'receive') && (
+                <FoodProp kind={food} />
+              )}
           </group>
         ))}
       </group>

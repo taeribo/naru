@@ -347,7 +347,8 @@ class WorldRoomsTest {
         long tick = 1;
         WorldRooms.Player last = null;
 
-        double[][] route = {{0, -30}, {0, -45}, {0, -56}, {4.5, -60}, {9.2, -56}, {9.2, -46}, {9.2, -39}, {9.2, -36}, {-10, -36}, {-10, -39.2}};
+        double[][] route = {{0, -30}, {0, -45}, {0, -56}, {4.5, -60}, {9.2, -56}, {9.2, -46}, {9.2, -39}, {9.2, -36}, {-10, -36}, {-10, -39.2}, {-19, -39.2}, {0.5, -39.2}, {18, -39.2},
+                {25, -40.4}, {30, -42.1}, {34, -39.2}, {38, -38.5}, {42, -38.4}};
         for (double[] stop : route) {
             world.move("visitor", stop[0], stop[1]);
             for (int step = 0; step < 700; step++, tick++) {
@@ -359,9 +360,33 @@ class WorldRoomsTest {
         }
 
         // The water beside the bridge, the strait and the open lake are not walkable.
-        for (double[] water : new double[][] {{-6, -46}, {5, -46}, {20, -50}, {-15, -60}, {4.5, -75}}) {
+        for (double[] water : new double[][] {{-6, -46}, {5, -46}, {20, -50}, {12.5, -42}, {18, -42}, {30, -43.1}, {38, -42}, {-22, -50}, {4.5, -90}}) {
             world.move("visitor", water[0], water[1]);
             assertThat(world.tick(now + tick++ * 100L)).isEmpty();
+        }
+    }
+
+    @Test
+    void stopsAtAStreamsidePineAndWalksAroundIt() {
+        world.join("visitor", null);
+        long now = System.currentTimeMillis();
+        var visitor = joined(world.tick(now), "visitor");
+        long tick = 1;
+        WorldRooms.Player last = null;
+        double[][] route = {{0, -30}, {24.6, -37}, {24.6, -40.1},
+                {23.5, -38.5}, {23.5, -40}, {24.6, -40.1}};
+        for (int leg = 0; leg < route.length; leg++) {
+            double[] target = route[leg];
+            world.move("visitor", target[0], target[1]);
+            for (int step = 0; step < 300; step++, tick++) {
+                var update = world.tick(now + tick * 100L);
+                if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
+            }
+            if (leg == 2) {
+                assertThat(last.z()).isBetween(-38.76, -38.1);
+            } else {
+                assertThat(Math.hypot(last.x() - target[0], last.z() - target[1])).isLessThan(0.001);
+            }
         }
     }
 
@@ -382,6 +407,37 @@ class WorldRoomsTest {
         rooms.move("visitor", 0, 0);
         var after = player(rooms.tick(now + 200), "visitor", visitor.id());
         return Math.hypot(after.x() - before.x(), after.z() - before.z());
+    }
+
+    @Test
+    void publishesSledRidingToTheRoomAndClearsItWhenTheVisitorLeaves() {
+        world.join("rider", null);
+        world.join("peer", null);
+        long now = System.currentTimeMillis();
+        var initial = world.tick(now);
+        var rider = joined(initial, "rider");
+        assertThat(player(initial, "peer", rider.id()).sled()).isFalse();
+
+        world.sled("rider", true);
+        assertThat(player(world.tick(now + 200), "peer", rider.id()).sled()).isTrue();
+        // Repeating the same state does not resend a snapshot.
+        world.sled("rider", true);
+        assertThat(world.tick(now + 300)).isEmpty();
+
+        world.sled("rider", false);
+        assertThat(player(world.tick(now + 400), "peer", rider.id()).sled()).isFalse();
+
+        world.sled("rider", true);
+        world.tick(now + 500);
+        world.leave("rider");
+        world.join("rider-again", rider.token());
+        assertThat(player(world.tick(now + 600), "peer", rider.id()).sled()).isFalse();
+    }
+
+    @Test
+    void ignoresSledFromUnknownConnections() {
+        world.sled("nobody", true);
+        assertThat(world.tick(System.currentTimeMillis())).isEmpty();
     }
 
     private static WorldRooms.Joined joined(List<WorldRooms.Delivery> messages, String connection) {

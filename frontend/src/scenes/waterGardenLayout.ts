@@ -146,6 +146,40 @@ export function islandHeight(x: number, z: number) {
   return WATER_Y + 0.02 - 0.4 * smoothstep(1, 1.25, r)
 }
 
+export const WATER_GARDEN_PINES: [number, number, number][] = [
+  // 섬 남쪽: 종루 뒤쪽에 둔다.
+  [-12, -80, 1.1],
+  [-7, -82, 1.25],
+  [-2, -81, 1.05],
+  [4, -82, 1.2],
+  [9, -81, 1],
+  [14, -79.5, 0.9],
+  [-9, -79.5, 0.85],
+  [-15, -78, 0.95],
+  // 물가 땅
+  [-19.8, -39.8, 0.85],
+  [24.6, -39.3, 0.95],
+  [33, -39.6, 1],
+]
+export const WATER_GARDEN_MAPLES: [number, number, number][] = [
+  [-5, -80, 1.1],
+  [1, -80.5, 0.95],
+  [12, -80.5, 1.05],
+  [-18.8, -40.2, 1.1],
+  [27.6, -39.7, 1.15],
+]
+// 줄기 반경과 캐릭터 몸 여유. 서버의 WATER_GARDEN_TRUNKS와 동기화한다.
+const TRUNKS = [...WATER_GARDEN_PINES, ...WATER_GARDEN_MAPLES].map(
+  ([x, z, scale]) => ({ x, z, radius: 0.27 * scale + 0.28 }),
+)
+
+export function insideWaterGardenTrunk(x: number, z: number) {
+  if (z > -38.7 || z < -90 || x < -21 || x > 34) return false
+  return TRUNKS.some(
+    (trunk) => Math.hypot(x - trunk.x, z - trunk.z) < trunk.radius,
+  )
+}
+
 // ── 다리: 광장 중앙축(x 0)에서 물을 건너 섬으로 ──
 export const BRIDGE = { x: 0, halfWidth: 1.7, z0: -38, z1: -53.9, arch: 0.8 }
 
@@ -197,14 +231,41 @@ const BRIDGE_AREA: Rect = [
   BRIDGE.z1,
   BRIDGE.z0,
 ]
-const SHORE_PATH: Rect = [-17, -3.8, -40.3, BRIDGE.z0]
-/** 징검다리 입구 앞 물가 공터: 광장 쪽에서 어느 각도로든 접근할 수 있게 넓게 연다. */
-const STEPPING_APRON: Rect = [
-  STEPPING.x - 5,
-  STEPPING.x + 5,
-  -41.5,
-  PLAZA_NORTH_Z,
+// 렌더링된 남쪽 호안의 표본. 서버의 SOUTH_SHORE와 같은 값을 쓴다.
+const SOUTH_SHORE: Point[] = [
+  [-21.5, -40.8],
+  [-18.056, -41.206],
+  [-14, -41.9],
+  [-10.469, -41.438],
+  [-7, -41],
+  [-3.5, -41.656],
+  [0, -42.3],
+  [3.563, -41.831],
+  [7, -41.3],
+  [9.938, -41.744],
+  [13, -42.1],
+  [16.813, -41.113],
+  [21, -40.4],
+  [25.438, -42.006],
+  [30, -43.4],
+  [34.563, -41.969],
+  [39, -40],
+  [43.563, -39.138],
+  [47, -38.7],
 ]
+
+export function onSouthShore(x: number, z: number) {
+  if (z > PLAZA_NORTH_Z || x < SOUTH_SHORE[0][0]) return false
+  for (let index = 1; index < SOUTH_SHORE.length; index += 1) {
+    const [rightX, rightZ] = SOUTH_SHORE[index]
+    if (x > rightX) continue
+    const [leftX, leftZ] = SOUTH_SHORE[index - 1]
+    const t = (x - leftX) / (rightX - leftX)
+    return z >= leftZ + (rightZ - leftZ) * t + 0.85
+  }
+  return false
+}
+
 const STEPPING_AREA: Rect = [
   STEPPING.x - STEPPING.halfWidth,
   STEPPING.x + STEPPING.halfWidth,
@@ -217,9 +278,7 @@ export const ISLAND_NECK: Rect = [-3, 5, -57.2, -53.8]
 /** 서버(WorldRooms.java)의 AREAS와 같아야 한다. */
 export const WATER_GARDEN_AREAS: Rect[] = [
   BRIDGE_AREA,
-  SHORE_PATH,
   STEPPING_AREA,
-  STEPPING_APRON,
   ISLAND_YARD,
   ISLAND_NECK,
 ]
@@ -249,8 +308,7 @@ export function gardenHeight(x: number, z: number, baseY: number) {
     if (z >= STEPPING.shoreZ) return baseY + shoreBerm(x, z)
     return Math.max(STEPPING_TOP, islandHeight(x, z) ?? STEPPING_TOP)
   }
-  if (inside(x, z, STEPPING_APRON)) return baseY + shoreBerm(x, z)
-  if (inside(x, z, SHORE_PATH)) return baseY + shoreBerm(x, z)
+  if (onSouthShore(x, z)) return baseY + shoreBerm(x, z)
   return undefined
 }
 

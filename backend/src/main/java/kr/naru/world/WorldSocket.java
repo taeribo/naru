@@ -48,6 +48,9 @@ public class WorldSocket extends TextWebSocketHandler {
                     rooms.move(session.getId(), input.path("x").asDouble(), input.path("z").asDouble());
                 }
             }
+            case "sled" -> {
+                if (input.path("on").isBoolean()) rooms.sled(session.getId(), input.path("on").asBoolean());
+            }
             default -> { }
         }
     }

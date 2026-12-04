@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import type { Group, Mesh } from 'three'
 import { Castle } from './Castle'
 import {
@@ -14,10 +14,19 @@ import {
 } from './castleLayout'
 import { CherryPetals } from './CherryPetals'
 import { CameraFade } from './CameraFade'
+import { registerMovementGeometry } from './movementCollision'
 import { castleView } from './castleView'
 import { teaView } from './teaView'
 import { isPointBlocked } from './navigation'
-import { isWalkable } from './terrain'
+import { isWalkable, ZONES } from './terrain'
+import {
+  FORTUNE_HALL,
+  FORTUNE_SCALE,
+  FORTUNE_STAND_Z,
+  FORTUNE_YAW,
+  insideFortuneFloor,
+  zoneToWorld,
+} from './hallLayout'
 import { CherryFence } from './CherryFence'
 import { CherryTree } from './CherryTree'
 import { EntranceArchitecture } from './EntranceArchitecture'
@@ -56,6 +65,8 @@ import { OnsenTamago } from './OnsenTamago'
 import { WishHang } from './WishHang'
 import { BellRing } from './BellRing'
 import type { Snack } from './OnsenTamago'
+import { PicnicSeating, StallFood } from './StallFood'
+import { StallSeating } from './StallSeating'
 import { StreetStalls } from './StreetStalls'
 import { CHERRY_POSITION, ENTRY_SPAWN_Z } from './terrain'
 import { preloadSurfaces } from './surfaces'
@@ -72,6 +83,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -159,6 +171,21 @@ const CAMERA_TARGET: [number, number, number] = [
   ENTRY_POSITION[2],
 ]
 
+const FORTUNE_CAMERA_POSITION = zoneToWorld(
+  ZONES.fortune,
+  FORTUNE_YAW,
+  FORTUNE_SCALE,
+  0,
+  FORTUNE_HALL.z + FORTUNE_HALL.halfD + 3.1,
+)
+const FORTUNE_CAMERA_TARGET = zoneToWorld(
+  ZONES.fortune,
+  FORTUNE_YAW,
+  FORTUNE_SCALE,
+  0,
+  FORTUNE_STAND_Z,
+)
+
 function VisitorCamera({
   ownPose,
   onBearing,
@@ -171,6 +198,22 @@ function VisitorCamera({
   const controls = useRef<OrbitControlsImpl>(null)
   const followed = useRef<{ x: number; y: number; z: number } | null>(null)
   const lowered = useRef(0)
+  const fortuneBlend = useRef(0)
+  const fortuneCamera = useMemo(() => {
+    const camera = viewCamera.clone()
+    const floor = FORTUNE_HALL.floor * FORTUNE_SCALE
+    camera.position.set(
+      FORTUNE_CAMERA_POSITION.x,
+      floor + 1.85,
+      FORTUNE_CAMERA_POSITION.z,
+    )
+    camera.lookAt(
+      FORTUNE_CAMERA_TARGET.x,
+      floor + 2.55,
+      FORTUNE_CAMERA_TARGET.z,
+    )
+    return camera
+  }, [viewCamera])
   const wallClip = useMemo(
     () => ({
       bounds: GROUND_CAMERA_BOUNDS.clone(),
@@ -266,6 +309,21 @@ function VisitorCamera({
     } else {
       castleView.firstPerson = false
     }
+
+    // 수여소에 오르면 처마 아래에서 현판과 운세통을 정면으로 본다.
+    const fortune = mode === 0 && !tea && insideFortuneFloor(pose.x, pose.z)
+    if (orbit.enabled === fortune) {
+      orbit.enabled = !fortune
+      onBearing(fortune ? FORTUNE_YAW : orbit.getAzimuthalAngle())
+    }
+    fortuneBlend.current += ((fortune ? 1 : 0) - fortuneBlend.current) * blend
+    if (fortuneBlend.current > 0.001) {
+      viewCamera.position.lerp(fortuneCamera.position, fortuneBlend.current)
+      viewCamera.quaternion.slerp(
+        fortuneCamera.quaternion,
+        fortuneBlend.current,
+      )
+    }
   })
 
   return (
@@ -274,7 +332,7 @@ function VisitorCamera({
       camera={orbitCamera}
       target={CAMERA_TARGET}
       onChange={(event) => {
-        if (event) onBearing(event.target.getAzimuthalAngle())
+        if (event?.target.enabled) onBearing(event.target.getAzimuthalAngle())
       }}
       enableDamping
       enablePan={false}
@@ -576,6 +634,7 @@ const StaticPlaza = memo(function StaticPlaza() {
       <GardenTerrain />
       <EntranceArchitecture />
       <StreetStalls />
+      <StallSeating />
       <OnsenApproach />
       <Forecourt />
       <FestivalRim />
@@ -607,6 +666,14 @@ const StaticPlaza = memo(function StaticPlaza() {
     </>
   )
 })
+
+function MovementGeometry({ children }: { children: ReactNode }) {
+  const group = useRef<Group>(null)
+  useLayoutEffect(() => {
+    if (group.current) return registerMovementGeometry(group.current)
+  }, [])
+  return <group ref={group}>{children}</group>
+}
 
 export function PlazaScene({
   onOpenZone,
@@ -678,7 +745,11 @@ export function PlazaScene({
       <ThrottledShadows />
       {import.meta.env.DEV && <DevStats />}
       <Suspense fallback={null}>
-        <StaticPlaza />
+        <MovementGeometry>
+          <StaticPlaza />
+          <Zones onSelect={onOpenZone} visitor={visitor} />
+          <Castle visitor={visitor} />
+        </MovementGeometry>
         <AfterFirstFrame />
         <ShareMaterials />
         {!drawing && <ShaderWarmUp onReady={startDrawing} />}
@@ -711,31 +782,47 @@ export function PlazaScene({
           onMove={world.arrive ?? world.move}
         />
         <KoiPond visitor={visitor} snack={snack} onSnack={setSnack} />
-        <OnsenTamago
-          visitor={visitor}
-          onMove={world.arrive ?? world.move}
-          snack={snack}
-          onSnack={setSnack}
-        />
-        <Zones onSelect={onOpenZone} visitor={visitor} />
-        <Castle visitor={visitor} />
-        <RearGarden
-          visitor={visitor}
-          snack={snack}
-          onSnack={setSnack}
-          onMove={world.arrive ?? world.move}
-        />
+        <MovementGeometry>
+          <OnsenTamago
+            visitor={visitor}
+            onMove={world.arrive ?? world.move}
+            snack={snack}
+            onSnack={setSnack}
+          />
+        </MovementGeometry>
+        <MovementGeometry>
+          <RearGarden
+            visitor={visitor}
+            snack={snack}
+            onSnack={setSnack}
+            onMove={world.arrive ?? world.move}
+          />
+        </MovementGeometry>
         <PlazaBenches
           visitor={visitor}
           snack={snack}
           onSnack={setSnack}
           onMove={world.arrive ?? world.move}
         />
-        <SledShelter
+        <PicnicSeating
           visitor={visitor}
-          state={sled}
-          onRide={() => onRideSled?.()}
+          snack={snack}
+          onSnack={setSnack}
+          onMove={world.arrive ?? world.move}
         />
+        <StallFood
+          visitor={visitor}
+          snack={snack}
+          onSnack={setSnack}
+          onMove={world.arrive ?? world.move}
+        />
+        <MovementGeometry>
+          <SledShelter
+            visitor={visitor}
+            state={sled}
+            onRide={() => onRideSled?.()}
+          />
+        </MovementGeometry>
         <SledTrail active={sled === 'riding'} pose={ownPose} />
         <PlazaVisitors
           players={world.players}

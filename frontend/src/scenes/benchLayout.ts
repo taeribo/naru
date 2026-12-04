@@ -9,7 +9,7 @@ export const SEAT_HEIGHT = 0.47
 // 참배로와 순환길에서 한 걸음 비켜난 곳에 놓고, 좌석은 광장 안쪽을 향한다.
 export const BENCHES: Seat[] = [
   { x: -13, z: 26.5, y: SEAT_HEIGHT * BENCH_SCALE[1], yaw: 0 },
-  { x: 19, z: 25.5, y: SEAT_HEIGHT * BENCH_SCALE[1], yaw: -0.15 },
+  { x: 19, z: 25.5, y: SEAT_HEIGHT * BENCH_SCALE[1], yaw: 0 },
   { x: 43, z: -12, y: SEAT_HEIGHT * BENCH_SCALE[1], yaw: Math.PI / 2 },
   { x: 14, z: -27, y: SEAT_HEIGHT * BENCH_SCALE[1], yaw: Math.PI },
 ]

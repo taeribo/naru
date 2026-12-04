@@ -8,7 +8,8 @@ import { CHERRY_POSITION } from './terrain'
 
 /**
  * 눈밭 썰매(순수 데이터): 벚나무 둘레 순환길 안쪽 눈밭에서 앉은뱅이 얼음썰매를 탄다.
- * 썰매는 내 화면에서만 보이고 서버에는 보통 걷기로 전해진다(속도도 걷기와 같다).
+ * 썰매 이동은 서버에 보통 걷기로 전해지고(속도도 걷기와 같다), 타는 중이라는 상태(`sled`)만 따로 알려
+ * 같은 공간의 다른 방문자 화면에도 썰매가 보인다.
  */
 
 /** 벚나무 마당 둘레(StoneCourtyard의 treeCourt 반지름)와 여유. */
@@ -63,8 +64,13 @@ export const SLED_SHELTER = { x: 14.6, z: 11.6, yaw: Math.PI }
 /** 썰매를 내려놓고 앉는 자리(쉼터 앞 눈밭). */
 export const SLED_LAUNCH: Point = [14.6, 7.7]
 
-/** 썰매에 앉았을 때 엉덩이 높이(판자 윗면). */
+/** 썰매에 앉았을 때 엉덩이 높이(판자 윗면, 썰매 원점에서). */
 export const SLED_SEAT_HEIGHT = 0.22
+/**
+ * 썰매 원점(쇠날 바닥)을 땅에서 띄우는 높이. 광장 눈 바닥은 y 0.028, 판석 길은 0.046~0.068에 깔려 있어
+ * 그대로 두면 쇠날이 눈에 묻힌다. 길 위에서도 묻히지 않을 만큼 띄운다.
+ */
+export const SLED_SNOW_CLEARANCE = 0.06
 
 /** 썰매를 탈 때 카메라를 조금 낮춘다(PlazaScene의 VisitorCamera가 읽는다). */
 export const sledView = { riding: false }

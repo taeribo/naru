@@ -1,3 +1,4 @@
+import { WATER_GARDEN_MAPLES, WATER_GARDEN_PINES } from './waterGardenLayout'
 import { useMemo } from 'react'
 import {
   BufferAttribute,
@@ -319,28 +320,6 @@ function bambooGrove(seed: number) {
   return { stalks, foliage }
 }
 
-const PINES: [number, number, number][] = [
-  // 섬 남쪽: 종루 뒤쪽에 둔다.
-  [-12, -80, 1.1],
-  [-7, -82, 1.25],
-  [-2, -81, 1.05],
-  [4, -82, 1.2],
-  [9, -81, 1],
-  [14, -79.5, 0.9],
-  [-9, -79.5, 0.85],
-  [-15, -78, 0.95],
-  // 물가 땅
-  [-19.8, -39.8, 0.85],
-  [24.6, -39.3, 0.95],
-  [33, -39.6, 1],
-]
-const MAPLES: [number, number, number][] = [
-  [-5, -80, 1.1],
-  [1, -80.5, 0.95],
-  [12, -80.5, 1.05],
-  [-18.8, -40.2, 1.1],
-  [27.6, -39.7, 1.15],
-]
 const GROVES: [number, number, number][] = [
   [-4, -83, 1],
   [7, -83, 1.1],
@@ -372,11 +351,13 @@ export function WaterGardenPlants() {
   const groves = useMemo(() => [bambooGrove(3), bambooGrove(9)], [])
   const pines = useMemo(
     () =>
-      PINES.map(([x, z, scale]): PinePlacement => [[x, landY(x, z), z], scale]),
+      WATER_GARDEN_PINES.map(
+        ([x, z, scale]): PinePlacement => [[x, landY(x, z), z], scale],
+      ),
     [],
   )
   const mapleItems = useMemo(
-    () => MAPLES.map((item, index) => onGround(item, index)),
+    () => WATER_GARDEN_MAPLES.map((item, index) => onGround(item, index)),
     [],
   )
   const groveItems = useMemo(

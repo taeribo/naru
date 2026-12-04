@@ -16,7 +16,7 @@ import type { BufferGeometry } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { SnowCap } from './SnowCap'
 import { projectSurfaceUvs, useSurface } from './surfaces'
-import { ENTRY_STALL_WALL_SHIFT, STAIRS } from './terrain'
+import { ENTRY_SHOPS } from './laneLayout'
 
 import {
   NOREN_HEIGHT,
@@ -617,28 +617,17 @@ export function Shop({
   )
 }
 
-/** 입구 계단 앞 길 양쪽에 마주 선 가게(side −1은 왼쪽). */
-const STALLS: { side: -1 | 1; z: number; kind: ShopKind }[] = [
-  { side: -1, z: STAIRS.bottomZ + 7.6, kind: 'izakaya' },
-  { side: -1, z: STAIRS.bottomZ + 1.9, kind: 'dango' },
-  { side: -1, z: STAIRS.bottomZ - 3.8, kind: 'takoyaki' },
-  { side: 1, z: STAIRS.bottomZ + 7.2, kind: 'fruit' },
-  { side: 1, z: STAIRS.bottomZ + 1.5, kind: 'izakaya' },
-  { side: 1, z: STAIRS.bottomZ - 4.2, kind: 'okonomiyaki' },
-]
-const STALL_X = 9.4
-
 export function StreetStalls() {
   return (
     <group>
-      {STALLS.map(({ side, z, kind }, index) => (
+      {ENTRY_SHOPS.map(({ x, z, yaw, kind, glow }, index) => (
         <group
           key={index}
-          position={[side * STALL_X, 0, z + ENTRY_STALL_WALL_SHIFT]}
-          rotation-y={(-side * Math.PI) / 2}
+          position={[x, 0, z]}
+          rotation-y={yaw}
           scale={[...SHOP_SCALE_XYZ]}
         >
-          <Shop kind={kind} glow={index % 3 === 0} />
+          <Shop kind={kind} glow={glow} />
         </group>
       ))}
     </group>

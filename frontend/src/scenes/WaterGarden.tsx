@@ -3,18 +3,16 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
-  CatmullRomCurve3,
   Color,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
   SphereGeometry,
-  Vector3,
 } from 'three'
 import { ArchBridge } from './WaterGardenPavilion'
 import { WaterGardenPlants } from './WaterGardenPlants'
 import { propSnow, snowProgramKey } from './snow'
-import { projectSurfaceUvs, useSurface } from './surfaces'
+import { useSurface } from './surfaces'
 import {
   BRIDGE,
   ISLAND,
@@ -35,7 +33,6 @@ import {
   landY,
   mergeParts,
   placeInstances,
-  standY,
   wetIslandPoints,
 } from './waterGardenKit'
 import type { Part, Placement } from './waterGardenKit'
@@ -301,64 +298,6 @@ function snowLump() {
   return new SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2)
 }
 
-// ── 디딤돌: 눈 위에도 드러난 석재 길 ──
-function pathSlabs() {
-  const random = createRandom(97)
-  const paths: Point[][] = [
-    // 다리 끝에서 종각 계단으로
-    smoothPath([
-      [0, -53.7],
-      [1.9, -55.6],
-      [3.7, -57.1],
-      [4.5, -58.2],
-    ]),
-    // 징검다리가 닿는 곳에서 종각 앞으로
-    smoothPath([
-      [9.2, -53.2],
-      [8.7, -55.2],
-      [6.9, -56.9],
-      [5.5, -57.5],
-    ]),
-    // 물가 산책로
-    smoothPath([
-      [-16.4, -39.7],
-      [-12.5, -39.3],
-      [-8.5, -39.7],
-      [-5.2, -38.9],
-    ]),
-    // 징검다리로 들어서는 물가 길
-    [
-      [9.2, -38],
-      [9.2, -41.6],
-    ],
-  ]
-  const items: Placement[] = []
-  for (const path of paths) {
-    for (const sample of resample(path, 0.78)) {
-      const { x, z, tx, tz } = sample
-      const y = standY(x, z)
-      items.push({
-        position: [
-          x + (random() - 0.5) * 0.14,
-          y + 0.035,
-          z + (random() - 0.5) * 0.14,
-        ],
-        scale: [0.78 + random() * 0.2, 0.07, 0.56 + random() * 0.16],
-        yaw: Math.atan2(-tz, tx) + (random() - 0.5) * 0.5,
-        color: STONES[Math.floor(random() * STONES.length)],
-      })
-    }
-  }
-  return items
-}
-
-function smoothPath(points: Point[]): Point[] {
-  const curve = new CatmullRomCurve3(
-    points.map(([x, z]) => new Vector3(x, 0, z)),
-  )
-  return curve.getSpacedPoints(24).map((point): Point => [point.x, point.z])
-}
-
 // ── 징검다리: 섬 동쪽에서 물가까지 ──
 function steppingStones() {
   const random = createRandom(113)
@@ -433,20 +372,14 @@ function Pagoda({ position }: { position: [number, number, number] }) {
 }
 
 export function WaterGarden() {
-  const stone = useSurface('stone')
   const rockGeometry = useMemo(jaggedRock, [])
   const rocks = useMemo(bankRocks, [])
   const islandSnowGeometry = useMemo(islandSnow, [])
   const bankSnowGeometry = useMemo(bankSnow, [])
   const lump = useMemo(snowLump, [])
   const patches = useMemo(snowPatches, [])
-  const slabs = useMemo(pathSlabs, [])
   const stepping = useMemo(steppingStones, [])
   const stoneGeometry = useMemo(() => new CylinderGeometry(1, 1.12, 0.3, 9), [])
-  const slabGeometry = useMemo(
-    () => projectSurfaceUvs(new BoxGeometry(1, 1, 1)),
-    [],
-  )
   const pagodaAt: [number, number, number] = [18, ISLAND_TOP, -77]
 
   return (
@@ -473,12 +406,6 @@ export function WaterGarden() {
         receiveShadow
       >
         <meshStandardMaterial color="#dfe3e6" roughness={1} />
-      </instancedMesh>
-      <instancedMesh
-        args={[slabGeometry, undefined, slabs.length]}
-        ref={(mesh) => placeInstances(mesh, slabs)}
-      >
-        <meshStandardMaterial {...stone} color="#cfc8bf" roughness={0.95} />
       </instancedMesh>
       <instancedMesh
         args={[stoneGeometry, undefined, stepping.length]}
