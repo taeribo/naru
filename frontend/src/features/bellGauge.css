@@ -111,3 +111,23 @@
     box-shadow: 0 0 12px #ffdc7a;
   }
 }
+
+@media (max-width: 679px) {
+  .plaza:has(.bell-gauge) .plaza-joystick {
+    visibility: hidden;
+  }
+
+  .bell-gauge {
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    gap: 0.4rem;
+  }
+
+  .bell-gauge__track {
+    height: 1.25rem;
+  }
+
+  .bell-gauge__pull {
+    min-height: 3.5rem;
+    padding-block: 0.4rem;
+  }
+}

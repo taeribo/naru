@@ -68,6 +68,8 @@ export type Snack = {
   spot: Seat
   arrived: boolean
   pose: VisitorPose
+  /** 벤치에 앉는 동안 서버 위치가 머무는 벤치 앞 보행 지점. */
+  anchor?: { x: number; z: number }
   /**
    * 바로 자세를 취한 채 서버 위치가 자리까지 따라오기를 기다리는 중(벤치 앉기).
    * 그동안은 멀리 있어도 체험을 멈추지 않는다.
@@ -501,7 +503,8 @@ export function OnsenTamago({
   // 정해진 자리에 도착하면 그 자세를 취한다. 도착한 뒤 움직이면 체험을 멈춘다.
   useEffect(() => {
     if (!snack || !visitor) return
-    const away = Math.hypot(visitor.x - snack.spot.x, visitor.z - snack.spot.z)
+    const { x, z } = snack.anchor ?? snack.spot
+    const away = Math.hypot(visitor.x - x, visitor.z - z)
     const range = snack.range ?? 0.6
     if (snack.settling) {
       if (away < (snack.range ?? 0.3)) onSnack({ ...snack, settling: false })

@@ -31,7 +31,7 @@ function toWorld(localX: number, localZ: number) {
 const PAD_TOP = PODIUM_TOP * RACK_SCALE
 
 /** 소원패를 걸 때 서는 자리. 걸이를 바라본다. */
-const HANG_SPOT: Seat = {
+export const HANG_SPOT: Seat = {
   ...toWorld(0.21, STAND_LOCAL_Z),
   y: PAD_TOP,
   yaw: RACK_YAW,

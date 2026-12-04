@@ -20,6 +20,9 @@ import { teaView } from './teaView'
 import { isPointBlocked } from './navigation'
 import { isWalkable, ZONES } from './terrain'
 import {
+  BELL_SCALE,
+  BELL_TOWER,
+  BELL_YAW,
   FORTUNE_HALL,
   FORTUNE_SCALE,
   FORTUNE_STAND_Z,
@@ -64,7 +67,7 @@ import { sledView } from './sledLayout'
 import { FortuneDraw } from './FortuneDraw'
 import { OnsenApproach } from './OnsenApproach'
 import { OnsenTamago } from './OnsenTamago'
-import { WishHang } from './WishHang'
+import { HANG_SPOT, WishHang } from './WishHang'
 import { BellRing } from './BellRing'
 import type { Snack } from './OnsenTamago'
 import { PicnicSeating, StallFood } from './StallFood'
@@ -73,6 +76,7 @@ import { StreetStalls } from './StreetStalls'
 import { CHERRY_POSITION, ENTRY_SPAWN_Z } from './terrain'
 import { preloadSurfaces } from './surfaces'
 import { WaterGarden } from './WaterGarden'
+import { ISLAND_BELL, ISLAND_TOP } from './waterGardenLayout'
 import { Zones } from './Zones'
 import { loadBrushFont } from '../features/brushFont'
 import { markSceneReady } from '../features/sceneReady'
@@ -99,6 +103,7 @@ const PLAZA_TREE_SCALE = 1.9
 
 const ENTRY_POSITION: [number, number, number] = [0, 0, ENTRY_SPAWN_Z]
 const CAMERA_DISTANCE = 8.7
+const MOBILE_CAMERA_PADDING = 2.8
 const CAMERA_HEIGHT = 3.55
 const CAMERA_MAX = 16
 const CAMERA_MIN = 4.2
@@ -190,12 +195,17 @@ const FORTUNE_CAMERA_TARGET = zoneToWorld(
 
 function VisitorCamera({
   ownPose,
+  ringing,
+  hanging,
   onBearing,
 }: {
   ownPose: RefObject<Group | null>
+  ringing: boolean
+  hanging: boolean
   onBearing: (bearing: number) => void
 }) {
   const viewCamera = useThree((state) => state.camera)
+  const compact = useThree((state) => state.size.width < 680)
   const orbitCamera = useMemo(() => viewCamera.clone(), [viewCamera])
   const controls = useRef<OrbitControlsImpl>(null)
   const followed = useRef<{ x: number; y: number; z: number } | null>(null)
@@ -216,6 +226,22 @@ function VisitorCamera({
     )
     return camera
   }, [viewCamera])
+  const wishBlend = useRef(0)
+  const wishCamera = useMemo(() => {
+    const camera = viewCamera.clone()
+    const { x, y, z, yaw } = HANG_SPOT
+    const distance = compact ? 8.4 : 7.6
+    camera.position.set(
+      x + Math.sin(yaw) * distance,
+      y + 2.15,
+      z + Math.cos(yaw) * distance,
+    )
+    camera.lookAt(x, y + 2.5, z)
+    return camera
+  }, [compact, viewCamera])
+  const bellBlend = useRef(0)
+  const bellCamera = useMemo(() => viewCamera.clone(), [viewCamera])
+  const mobileOffset = useMemo(() => new Vector3(), [])
   const wallClip = useMemo(
     () => ({
       bounds: GROUND_CAMERA_BOUNDS.clone(),
@@ -274,6 +300,12 @@ function VisitorCamera({
     }
     viewCamera.position.copy(camera.position)
     viewCamera.quaternion.copy(camera.quaternion)
+    if (compact && mode === 0 && !tea) {
+      mobileOffset
+        .subVectors(camera.position, orbit.target)
+        .setLength(MOBILE_CAMERA_PADDING)
+      viewCamera.position.add(mobileOffset)
+    }
     if (mode !== 0 || tea) {
       const { bounds, ray, hit, gaze } = wallClip
       bounds.copy(
@@ -314,9 +346,19 @@ function VisitorCamera({
 
     // 수여소에 오르면 처마 아래에서 현판과 운세통을 정면으로 본다.
     const fortune = mode === 0 && !tea && insideFortuneFloor(pose.x, pose.z)
-    if (orbit.enabled === fortune) {
-      orbit.enabled = !fortune
-      onBearing(fortune ? FORTUNE_YAW : orbit.getAzimuthalAngle())
+    const bell = compact && ringing && viewCamera instanceof PerspectiveCamera
+    const fixed = fortune || bell || hanging
+    if (orbit.enabled === fixed) {
+      orbit.enabled = !fixed
+      onBearing(
+        fortune
+          ? FORTUNE_YAW
+          : hanging
+            ? HANG_SPOT.yaw
+            : bell
+              ? BELL_YAW
+              : orbit.getAzimuthalAngle(),
+      )
     }
     fortuneBlend.current += ((fortune ? 1 : 0) - fortuneBlend.current) * blend
     if (fortuneBlend.current > 0.001) {
@@ -325,6 +367,35 @@ function VisitorCamera({
         fortuneCamera.quaternion,
         fortuneBlend.current,
       )
+    }
+
+    wishBlend.current += ((hanging ? 1 : 0) - wishBlend.current) * blend
+    if (wishBlend.current > 0.001) {
+      viewCamera.position.lerp(wishCamera.position, wishBlend.current)
+      viewCamera.quaternion.slerp(wishCamera.quaternion, wishBlend.current)
+    }
+
+    bellBlend.current += ((bell ? 1 : 0) - bellBlend.current) * blend
+    if (bell) {
+      // 좁은 세로 화면에서도 범종 왼쪽 끝부터 당줄을 잡은 캐릭터까지 들어온다.
+      const center = zoneToWorld(
+        ZONES.bell,
+        BELL_YAW,
+        BELL_SCALE,
+        BELL_TOWER.standX * 0.41,
+        0,
+      )
+      const floor = ISLAND_TOP + ISLAND_BELL.podium
+      const halfWidth = BELL_TOWER.standX * BELL_SCALE * 0.82
+      const horizontalTangent =
+        Math.tan((viewCamera.fov * Math.PI) / 360) * viewCamera.aspect
+      const setback = Math.max(20, halfWidth / horizontalTangent + 2)
+      bellCamera.position.set(center.x, floor + 6.6, center.z + setback)
+      bellCamera.lookAt(center.x, floor + 6, center.z)
+    }
+    if (bellBlend.current > 0.001) {
+      viewCamera.position.lerp(bellCamera.position, bellBlend.current)
+      viewCamera.quaternion.slerp(bellCamera.quaternion, bellBlend.current)
     }
   })
 
@@ -709,6 +780,7 @@ export function PlazaScene({
     move: (x: number, z: number) => void
     /** 의자·우물 앞처럼 정해진 자리까지 들어가는 이동(없으면 move). */
     arrive?: (x: number, z: number) => void
+    stop: (x: number, z: number) => void
   }
 }) {
   const [canRender] = useState(supportsWebGl)
@@ -805,7 +877,7 @@ export function PlazaScene({
           visitor={visitor}
           snack={snack}
           onSnack={setSnack}
-          onMove={world.arrive ?? world.move}
+          onStop={world.stop}
         />
         <PicnicSeating
           visitor={visitor}
@@ -846,7 +918,12 @@ export function PlazaScene({
         <Mallards />
         <RiverWildlife />
       </Suspense>
-      <VisitorCamera ownPose={ownPose} onBearing={onCameraBearing} />
+      <VisitorCamera
+        ownPose={ownPose}
+        ringing={snack?.pose === 'ring' && snack.arrived}
+        hanging={snack?.pose === 'hang' && snack.arrived}
+        onBearing={onCameraBearing}
+      />
       <CameraFade visitor={visitor} />
     </Canvas>
   )
