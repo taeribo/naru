@@ -119,6 +119,7 @@ export function onIslandFloor(x: number, z: number) {
 export function inBellZone(x: number, z: number) {
   return (
     onIslandFloor(x, z) ||
+    inside(x, z, STEPPING_LANDING) ||
     (Math.abs(x - STEPPING.x) <= STEPPING.halfWidth + 0.4 &&
       z <= STEPPING.shoreZ + 1 &&
       z >= STEPPING.islandZ - 4) ||
@@ -291,6 +292,8 @@ const STEPPING_AREA: Rect = [
   -57.2,
   PLAZA_NORTH_Z,
 ]
+/** 징검다리 끝과 섬 눈밭 사이 물가 띠. 징검돌 폭(±0.8)만 걷게 두면 섬 가장자리 돌 앞에서 길이 끊겨, 경계석을 따라 넓게 잇는다. */
+export const STEPPING_LANDING: Rect = [4.2, 14.2, -54.5, -50.2]
 export const ISLAND_YARD: Rect = [-16.7, 19.7, -77.6, -57]
 export const ISLAND_NECK: Rect = [-3, 5, -57.2, -53.8]
 
@@ -298,6 +301,7 @@ export const ISLAND_NECK: Rect = [-3, 5, -57.2, -53.8]
 export const WATER_GARDEN_AREAS: Rect[] = [
   BRIDGE_AREA,
   STEPPING_AREA,
+  STEPPING_LANDING,
   ISLAND_YARD,
   ISLAND_NECK,
 ]
@@ -324,6 +328,8 @@ export function gardenHeight(x: number, z: number, baseY: number) {
   if (inside(x, z, PODIUM)) return ISLAND_TOP + ISLAND_BELL.podium
   if (inside(x, z, ISLAND_YARD) || inside(x, z, ISLAND_NECK)) return ISLAND_TOP
   if (onIslandFloor(x, z)) return islandHeight(x, z) ?? ISLAND_TOP
+  if (inside(x, z, STEPPING_LANDING))
+    return Math.max(STEPPING_TOP, islandHeight(x, z) ?? STEPPING_TOP)
   if (inside(x, z, STEPPING_AREA)) {
     if (z >= STEPPING.shoreZ) return baseY + shoreBerm(x, z)
     return Math.max(STEPPING_TOP, islandHeight(x, z) ?? STEPPING_TOP)

@@ -67,6 +67,7 @@ public class WorldRooms {
             // Water garden by the castle (waterGardenLayout.ts): bridge, shore path, stepping stones, island.
             {-1.7, 1.7, -53.9, -38},
             {8.4, 10, -57.2, -38},
+            {4.2, 14.2, -54.5, -50.2},
             {-16.7, 19.7, -77.6, -57},
             {-3, 5, -57.2, -53.8},
     };
