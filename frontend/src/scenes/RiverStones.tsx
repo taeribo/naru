@@ -8,7 +8,7 @@ import {
   islandRadius,
   resample,
 } from './waterGardenLayout'
-import { LITE } from './device'
+import { IS_PHONE } from './device'
 import { jaggedRock, landY, placeInstances, seatOnBed } from './waterGardenKit'
 import type { Placement } from './waterGardenKit'
 
@@ -115,7 +115,7 @@ function bedPebbles() {
   const items: Placement[] = []
   for (
     let tries = 0;
-    tries < 40000 && items.length < (LITE ? 300 : 900);
+    tries < 40000 && items.length < (IS_PHONE ? 300 : 900);
     tries += 1
   ) {
     const x = -26 + random() * 138
