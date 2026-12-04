@@ -40,6 +40,7 @@ import { RockBath } from '../scenes/RockBath'
 import { OnsenTamago } from '../scenes/OnsenTamago'
 import { PlazaGarden } from '../scenes/PlazaGarden'
 import { Sky } from '../scenes/Sky'
+import { NorthShrine } from '../scenes/NorthShrine'
 import { StallSeating } from '../scenes/StallSeating'
 import { StreetStalls } from '../scenes/StreetStalls'
 import {
@@ -72,6 +73,9 @@ const VIEWS: Record<
   // 순환길 위에서 남쪽 노점 줄을 바라보는 시점(게임 화면과 비슷하게).
   seating: { from: [37, 9, 12], at: [40, 0, 32] },
   bench: { from: [19, 4, 17], at: [19, 1, 25.5] },
+  // 광장 북쪽 물가의 작은 돌 사당: 광장에서 바라본 모습과 가까이.
+  shrine: { from: [26.7, 4.2, -29.3], at: [28.6, 1.6, -40] },
+  shrineNear: { from: [30.5, 3.2, -33.5], at: [28.6, 1.8, -40] },
   torii: { from: [0, 3.4, 40], at: [0, 4.4, TORII_Z] },
   cherry: { from: [6, 6.5, 25], at: [-7.8, 4.6, 2.5] },
   fortune: {
@@ -414,6 +418,7 @@ createRoot(document.getElementById('root')!).render(
       <EntranceArchitecture />
       <StreetStalls />
       <StallSeating />
+      <NorthShrine />
       <OnsenApproach />
       <OnsenTamago
         visitor={undefined}

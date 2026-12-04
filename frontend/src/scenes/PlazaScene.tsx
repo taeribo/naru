@@ -48,6 +48,8 @@ import { PlazaBenches } from './PlazaBenches'
 import { AmbientCrowd } from './AmbientCrowd'
 import { RearGarden } from './RearGarden'
 import { Animals } from './Animals'
+import { NorthShrine } from './NorthShrine'
+import { ShrinePrayer } from './ShrinePrayer'
 import { PlazaVisitors } from './PlazaVisitors'
 import { Sky } from './Sky'
 import { FestivalRim } from './FestivalRim'
@@ -663,6 +665,7 @@ const StaticPlaza = memo(function StaticPlaza() {
         </group>
       </group>
       <WaterGarden />
+      <NorthShrine />
     </>
   )
 })
@@ -811,6 +814,12 @@ export function PlazaScene({
           onMove={world.arrive ?? world.move}
         />
         <StallFood
+          visitor={visitor}
+          snack={snack}
+          onSnack={setSnack}
+          onMove={world.arrive ?? world.move}
+        />
+        <ShrinePrayer
           visitor={visitor}
           snack={snack}
           onSnack={setSnack}

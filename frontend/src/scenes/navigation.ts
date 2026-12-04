@@ -13,6 +13,7 @@ import { insideFortuneFloor } from './hallLayout'
 import { insideBench } from './benchLayout'
 import { insideLaneShop } from './laneLayout'
 import { insideSeating } from './seatingLayout'
+import { insideNorthShrine } from './shrineLayout'
 import { insidePagoda } from './pagodaLayout'
 import { insideBambooWall, insidePond } from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
@@ -195,6 +196,7 @@ export function loadWalkableMap() {
           insideBambooWall(center.x, center.z) ||
           insideLaneShop(center.x, center.z) ||
           insideSeating(center.x, center.z) ||
+          insideNorthShrine(center.x, center.z) ||
           insideBench(center.x, center.z) ||
           insidePagoda(center.x, center.z) ||
           insideKaresansui(center.x, center.z) ||

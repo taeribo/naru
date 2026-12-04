@@ -6,6 +6,7 @@ import {
 } from '../scenes/castleLayout'
 import { LADLE_SPOT, TAMAGO_POSITION } from '../scenes/OnsenTamago'
 import { DEMIZUYA, POND_CENTER } from '../scenes/plazaGardenLayout'
+import { SHRINE_PRAY_SPOT } from '../scenes/NorthShrine'
 import { SLED_LAUNCH, SLED_SHELTER } from '../scenes/sledLayout'
 import { ISLAND_BELL_APPROACH } from '../scenes/waterGardenLayout'
 import { useRef, useState } from 'react'
@@ -110,6 +111,26 @@ const PLACES: Place[] = [
     x: POND_CENTER[0],
     z: POND_CENTER[1],
     walkTo: { x: POND_CENTER[0], z: POND_CENTER[1] - 7.5 },
+  },
+  {
+    name: '사당 참배',
+    // 바로 오른쪽 위 온천 달걀 표식과 겹치지 않게 아래로 내린다.
+    offset: [-5, 6],
+    action: '참배하러 가기',
+    photo: 'shrine',
+    x: 28.6,
+    y: 1.5,
+    z: -40,
+    walkTo: { x: SHRINE_PRAY_SPOT.x, z: SHRINE_PRAY_SPOT.z },
+  },
+  {
+    name: '노점 먹거리',
+    action: '노점 앞으로 걸어가기',
+    photo: 'market',
+    x: 39.2,
+    z: 43,
+    // 남쪽 노점 줄 가운데 경단 노점 앞. 받기 버튼이 뜨는 자리다.
+    walkTo: { x: 39.2, z: 37.4 },
   },
   {
     name: '썰매타기',

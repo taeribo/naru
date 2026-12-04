@@ -348,7 +348,8 @@ class WorldRoomsTest {
         WorldRooms.Player last = null;
 
         double[][] route = {{0, -30}, {0, -45}, {0, -56}, {4.5, -60}, {9.2, -56}, {9.2, -46}, {9.2, -39}, {9.2, -36}, {-10, -36}, {-10, -39.2}, {-19, -39.2}, {0.5, -39.2}, {18, -39.2},
-                {25, -40.4}, {30, -42.1}, {34, -39.2}, {38, -38.5}, {42, -38.4}};
+                // The small stone shrine stands on the shore at x 26.4~30.8, so go round in front of it.
+                {25, -40.4}, {25.4, -37.2}, {31.5, -37.2}, {34, -39.2}, {38, -38.5}, {42, -38.4}};
         for (double[] stop : route) {
             world.move("visitor", stop[0], stop[1]);
             for (int step = 0; step < 700; step++, tick++) {
@@ -367,14 +368,16 @@ class WorldRoomsTest {
     }
 
     @Test
-    void stopsAtAStreamsidePineAndWalksAroundIt() {
+    void refusesToWalkIntoTheStreamsideShrineAndWalksAroundIt() {
         world.join("visitor", null);
         long now = System.currentTimeMillis();
         var visitor = joined(world.tick(now), "visitor");
         long tick = 1;
         WorldRooms.Player last = null;
-        double[][] route = {{0, -30}, {24.6, -37}, {24.6, -40.1},
-                {23.5, -38.5}, {23.5, -40}, {24.6, -40.1}};
+        // The prayer spot in front of the shrine, a target inside the shrine (refused: stays put),
+        // then round its west side onto the shore.
+        double[][] route = {{0, -30}, {28.6, -37}, {28.6, -39.5}, {25.4, -37.2}, {25.4, -40.1}};
+        double[] expected = {0, 0};
         for (int leg = 0; leg < route.length; leg++) {
             double[] target = route[leg];
             world.move("visitor", target[0], target[1]);
@@ -382,11 +385,8 @@ class WorldRoomsTest {
                 var update = world.tick(now + tick * 100L);
                 if (!update.isEmpty()) last = player(update, "visitor", visitor.id());
             }
-            if (leg == 2) {
-                assertThat(last.z()).isBetween(-38.76, -38.1);
-            } else {
-                assertThat(Math.hypot(last.x() - target[0], last.z() - target[1])).isLessThan(0.001);
-            }
+            if (leg != 2) expected = target;
+            assertThat(Math.hypot(last.x() - expected[0], last.z() - expected[1])).isLessThan(0.001);
         }
     }
 

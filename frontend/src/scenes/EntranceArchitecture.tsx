@@ -300,7 +300,6 @@ export function EntranceArchitecture() {
       <FestivalLantern position={[-11.2, 0, 17.2]} />
       <FestivalLantern position={[12.4, 0, 16.1]} />
       <FestivalLantern position={[-8.4, 0, 3.7]} />
-      <FestivalLantern position={[9.8, 0, 1.15]} />
     </group>
   )
 }

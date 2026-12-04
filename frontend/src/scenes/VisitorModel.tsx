@@ -940,6 +940,8 @@ export type VisitorPose =
   | 'sled'
   /** 노점 앞에서 음식을 건네받는다(오른손을 앞으로 내밀었다가 거둔다). */
   | 'receive'
+  /** 사당 참배: 새전을 던지고 두 번 절, 두 번 손뼉, 손 모아 기도, 한 번 절(二礼二拍手一礼). */
+  | 'pray'
 
 /** 잉어에게 먹이를 던지는 동작 길이(초). */
 export const FEED_SECONDS = 4.6
@@ -1004,6 +1006,40 @@ function drawMotion(time: number) {
 const smoothStep = (t: number) => {
   const clamped = Math.min(1, Math.max(0, t))
   return clamped * clamped * (3 - 2 * clamped)
+}
+
+/** 사당 참배 동작 길이(초)와 새전이 새전함에 닿는 순간·손뼉 치는 순간. */
+export const PRAY_SECONDS = 8
+export const PRAY_COIN_LANDS = 1.0
+export const PRAY_CLAPS = [3.5, 3.9]
+
+/**
+ * 참배 동작: 오른손으로 새전을 던지고(0~1초) → 두 번 깊이 절(1.2~2.8초) → 두 손을 앞으로 모아
+ * 두 번 손뼉(3.1~4.3초) → 손을 모은 채 고개 숙여 기도(4.3~6.2초) → 한 번 깊이 절(6.4~7.3초).
+ * right·left는 팔을 앞으로 드는 각도, inward는 두 손을 가운데로 모으는 정도, bow는 허리 숙임(rad).
+ */
+function prayMotion(time: number) {
+  const bump = (start: number, end: number) => {
+    const t = (time - start) / (end - start)
+    return t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI)
+  }
+  const toss = bump(0, 1)
+  const hands =
+    smoothStep((time - 3.0) / 0.3) * (1 - smoothStep((time - 6.1) / 0.3))
+  const clap = PRAY_CLAPS.reduce(
+    (sum, at) => sum + Math.exp(-(((time - at) / 0.06) ** 2)),
+    0,
+  )
+  const bow =
+    0.7 * (bump(1.2, 1.95) + bump(2.05, 2.8) + bump(6.4, 7.3)) +
+    0.2 * smoothStep((time - 4.3) / 0.3) * (1 - smoothStep((time - 6.1) / 0.3))
+  return {
+    right: 0.15 + 1.3 * toss + 1.15 * hands,
+    left: 0.15 + 1.15 * hands,
+    // 손뼉 순간에는 두 손이 살짝 벌어졌다가 맞닿는다.
+    inward: hands * (0.36 - 0.06 * Math.min(1, clap)) + 0.08 * clap * hands,
+    bow,
+  }
 }
 
 /** 소원패를 걸이에 거는 동작 길이(초). */
@@ -1150,6 +1186,9 @@ export function VisitorModel({
   const ringTime = useRef(0)
   const drinkTime = useRef(0)
   const receiveTime = useRef(0)
+  const prayTime = useRef(0)
+  /** 참배 중 두 손을 모으거나 허리를 숙여서 팔·몸 자세를 되돌려야 하는지. */
+  const twisted = useRef(false)
   const pourTime = useRef(0)
   const pot = useRef<Group>(null)
   const playTime = useRef(0)
@@ -1171,6 +1210,7 @@ export function VisitorModel({
       ringTime.current = 0
       drinkTime.current = 0
       receiveTime.current = 0
+      prayTime.current = 0
       pourTime.current = 0
       drawTime.current = 0
     }
@@ -1193,7 +1233,8 @@ export function VisitorModel({
       phase.current === 0 &&
       sit === 0 &&
       pose === 'stand' &&
-      !food
+      !food &&
+      !twisted.current
     )
       return
     phase.current = speed === 0 ? 0 : phase.current + delta * 9 * speed
@@ -1202,6 +1243,9 @@ export function VisitorModel({
     hangTime.current = pose === 'hang' ? hangTime.current + delta : 0
     ringTime.current = pose === 'ring' ? ringTime.current + delta : 0
     receiveTime.current = pose === 'receive' ? receiveTime.current + delta : 0
+    prayTime.current = pose === 'pray' ? prayTime.current + delta : 0
+    const pray = pose === 'pray' ? prayMotion(prayTime.current) : null
+    twisted.current = !!pray
     drinkTime.current =
       pose === 'drink' || pose === 'tea' ? drinkTime.current + delta : 0
     pourTime.current = pose === 'pour' ? pourTime.current + delta : 0
@@ -1240,6 +1284,12 @@ export function VisitorModel({
     arms.current.forEach((limb, index) => {
       if (!limb) return
       const walking = swing * 0.5 * (index === 0 ? -1 : 1) * (1 - sit)
+      // 손을 가운데로 모으는 비틀기(참배 때만). 다른 자세에서는 0으로 되돌린다.
+      limb.rotation.z = pray ? (index === 0 ? 1 : -1) * pray.inward : 0
+      if (pray) {
+        limb.rotation.x = index === 1 ? pray.right : pray.left
+        return
+      }
       if (pose === 'receive') {
         // 오른손을 앞으로 내밀어 받고, 받은 뒤 가슴 앞으로 거둔다.
         const reach = Math.min(1, receiveTime.current / 0.4)
@@ -1297,12 +1347,18 @@ export function VisitorModel({
       const seatedArm = index === 1 && pose === 'eat' ? chew : 0.45
       limb.rotation.x = walking + seatedArm * sit
     })
-    if (body.current)
+    if (body.current) {
+      // 참배 때는 엉덩이를 축으로 허리를 숙인다(몸통을 돌리고 엉덩이 자리가 그대로 있게 옮긴다).
+      const bow = pray?.bow ?? 0
+      body.current.rotation.x = -bow
+      body.current.position.z = model.hip * Math.sin(bow)
       body.current.position.y =
         Math.abs(Math.cos(phase.current)) * 0.03 * speed +
+        model.hip * (1 - Math.cos(bow)) +
         (pose === 'hang'
           ? Math.sin(Math.min(1, hangTime.current / 2.4) * Math.PI) * 0.06
           : 0)
+    }
     if (root.current) {
       root.current.position.y = -model.hip * sit * VISITOR_SCALE
       root.current.rotation.x =

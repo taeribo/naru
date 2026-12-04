@@ -156,17 +156,14 @@ export const WATER_GARDEN_PINES: [number, number, number][] = [
   [14, -79.5, 0.9],
   [-9, -79.5, 0.85],
   [-15, -78, 0.95],
-  // 물가 땅
+  // 물가 땅(동쪽 물가는 나무를 비우고 작은 돌 사당을 둔다: NorthShrine)
   [-19.8, -39.8, 0.85],
-  [24.6, -39.3, 0.95],
-  [33, -39.6, 1],
 ]
 export const WATER_GARDEN_MAPLES: [number, number, number][] = [
   [-5, -80, 1.1],
   [1, -80.5, 0.95],
   [12, -80.5, 1.05],
   [-18.8, -40.2, 1.1],
-  [27.6, -39.7, 1.15],
 ]
 // 줄기 반경과 캐릭터 몸 여유. 서버의 WATER_GARDEN_TRUNKS와 동기화한다.
 const TRUNKS = [...WATER_GARDEN_PINES, ...WATER_GARDEN_MAPLES].map(

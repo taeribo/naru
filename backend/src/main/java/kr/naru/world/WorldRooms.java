@@ -85,9 +85,8 @@ public class WorldRooms {
             {-12, -80, 1.1}, {-7, -82, 1.25}, {-2, -81, 1.05},
             {4, -82, 1.2}, {9, -81, 1}, {14, -79.5, 0.9},
             {-9, -79.5, 0.85}, {-15, -78, 0.95}, {-19.8, -39.8, 0.85},
-            {24.6, -39.3, 0.95}, {33, -39.6, 1}, {-5, -80, 1.1},
-            {1, -80.5, 0.95}, {12, -80.5, 1.05}, {-18.8, -40.2, 1.1},
-            {27.6, -39.7, 1.15},
+            {-5, -80, 1.1}, {1, -80.5, 0.95}, {12, -80.5, 1.05},
+            {-18.8, -40.2, 1.1},
     };
 
     private final Map<Integer, Room> rooms = new LinkedHashMap<>();
@@ -304,11 +303,19 @@ public class WorldRooms {
             return z <= -36 || (x >= -52 && x <= -44);
         }
         if (onCastleGround(x, z)) return true;
-        if (insideWaterGardenTrunk(x, z)) return false;
+        if (insideWaterGardenTrunk(x, z) || insideNorthShrine(x, z)) return false;
         for (double[] area : AREAS) {
             if (Floors.inside(area, x, z)) return true;
         }
         return onSouthShore(x, z);
+    }
+
+    // The small stone shrine on the north shore (NorthShrine.tsx): steps, stone base and the low fence around it.
+    // Its front step reaches z -37.75; visitors pray from just in front of it.
+    private static final double[] NORTH_SHRINE = {26.4, 30.8, -42.2, -37.7};
+
+    private static boolean insideNorthShrine(double x, double z) {
+        return Floors.inside(NORTH_SHRINE, x, z);
     }
 
     private static boolean insideWaterGardenTrunk(double x, double z) {

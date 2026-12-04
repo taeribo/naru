@@ -12,7 +12,17 @@ const POSES: { pose: VisitorPose; label: string }[] = [
   { pose: 'ladle', label: '국자로 넣기' },
   { pose: 'eat', label: '앉아서 먹기' },
   { pose: 'sit', label: '앉기' },
+  { pose: 'pray', label: '참배' },
 ]
+/** 한 번 하고 끝나는 동작은 이 간격(ms)으로 처음부터 다시 보여 준다. */
+const REPLAY: Partial<Record<VisitorPose, number>> = { ladle: 3500, pray: 8600 }
+const params = new URLSearchParams(location.search)
+/** ?pose=pray 처럼 처음 자세를 고르고, ?side 면 옆에서 본다. */
+const START_POSE = Math.max(
+  0,
+  POSES.findIndex(({ pose }) => pose === params.get('pose')),
+)
+const SIDE = params.has('side')
 
 /** 미리보기 전용: 새 캐릭터 차림 비교 화면. 게임에는 연결하지 않는다. */
 const LOOKS: { name: string; look: VisitorLook }[] = [
@@ -125,16 +135,20 @@ function Turntable({
 }
 
 function Preview() {
-  const [walking, setWalking] = useState(true)
+  const [walking, setWalking] = useState(!params.has('pose'))
   const [spin, setSpin] = useState(false)
-  const [poseIndex, setPoseIndex] = useState(0)
+  const [poseIndex, setPoseIndex] = useState(START_POSE)
   const [bathing, setBathing] = useState(false)
   const [round, setRound] = useState(0)
   const pose = POSES[poseIndex].pose
-  // 국자 동작은 한 번 하고 끝나므로 3.5초마다 처음부터 다시 보여 준다.
+  // 국자·참배 동작은 한 번 하고 끝나므로 일정 간격으로 처음부터 다시 보여 준다.
   useEffect(() => {
-    if (pose !== 'ladle') return
-    const timer = window.setInterval(() => setRound((value) => value + 1), 3500)
+    const every = REPLAY[pose]
+    if (!every) return
+    const timer = window.setInterval(
+      () => setRound((value) => value + 1),
+      every,
+    )
     return () => window.clearInterval(timer)
   }, [pose])
   const motion = useRef(1)
@@ -145,7 +159,7 @@ function Preview() {
   return (
     <main style={{ position: 'fixed', inset: 0, background: '#c9b2cf' }}>
       <Canvas
-        camera={{ position: [0, 1.35, 6.2], fov: 42 }}
+        camera={{ position: SIDE ? [5.2, 1.6, 5.2] : [0, 1.35, 6.2], fov: 42 }}
         shadows
         dpr={[1, 2]}
       >
