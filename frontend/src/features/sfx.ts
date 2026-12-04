@@ -4,7 +4,7 @@ import { ambienceOutput } from './ambience'
  * 체험·이동 효과음. 음원 파일 없이 Web Audio로 합성한다.
  * 소리가 켜져 있을 때만 효과음 버스(소리 설정의 효과음 음량)로 들리고, 내 캐릭터가 하는 일에만 소리를 낸다.
  *
- * - 한 번 울리는 소리: playFootstep, playClap, playCoin, playKoiPlop, playLadleDip, playShake, playStickDraw
+ * - 한 번 울리는 소리: playFootstep, playClap, playCoin, playKoiPlop, playLadleDip, playShake, playStickDraw, playShutter
  * - 이어지는 소리: setLoop(이름, 크기 0~1). 매 프레임(또는 상태가 바뀔 때) 크기를 넘기면 부드럽게 따라간다.
  */
 
@@ -341,6 +341,28 @@ export function playStickDraw() {
     level: 0.15,
     attack: 0.001,
     decay: 0.04,
+  })
+}
+
+/** 사진 찰칵: 셔터 막이 열리고 닫히는 짧은 딸깍 두 번. */
+export function playShutter() {
+  const out = output()
+  if (!out) return
+  const now = out.context.currentTime + 0.005
+  grain(out, now, {
+    type: 'highpass',
+    frequency: 2600,
+    q: 0.8,
+    level: 0.22,
+    attack: 0.001,
+    decay: 0.03,
+  })
+  grain(out, now + 0.075, {
+    frequency: 1500,
+    q: 1.6,
+    level: 0.16,
+    attack: 0.001,
+    decay: 0.05,
   })
 }
 
