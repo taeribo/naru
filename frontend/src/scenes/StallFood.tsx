@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from 'react'
 import { FOOD_NAMES } from './FoodProp'
 import type { Snack } from './OnsenTamago'
 import type { ShopKind } from './shopStyles'
-import { PICNIC_SEATS, SEATING_SETS, nearestPicnicSeat } from './seatingLayout'
+import {
+  PICNIC_SEAT_RANGE,
+  PICNIC_SEATS,
+  SEATING_SETS,
+  nearestPicnicSeat,
+} from './seatingLayout'
 import type { PicnicSeat } from './seatingLayout'
 import { ALL_STALLS, standSpot } from './stallLayout'
 
@@ -117,14 +122,14 @@ export function StallFood({
     const seat = seatRef.current
     if (!seat || !snack?.food || snack.pose !== 'stand' || !snack.arrived)
       return
+    // 의자 위는 물체에 막혀 걸어 들어갈 수 없으니, 서버 위치는 바깥쪽에 둔 채 바로 앉는다.
     onSnack({
       spot: seat.seat,
       arrived: true,
       pose: 'eat',
       food: snack.food,
-      settling: true,
+      range: PICNIC_SEAT_RANGE,
     })
-    moveRef.current(seat.seat.x, seat.seat.z)
   }, [snack, onSnack])
 
   // 다 먹으면 음식을 내려놓고 앉아 쉰다.
@@ -256,14 +261,15 @@ export function PicnicSeating({
                 ? candidate
                 : best,
             )
-            // 벤치처럼 그 자리에서 바로 앉고, 서버 위치는 뒤따라 옮긴다.
+            // 벤치처럼 그 자리에서 바로 앉고, 서버 위치는 의자 바깥쪽 서는 자리로 따라온다.
             onSnack({
               spot: seat.seat,
               arrived: true,
               pose: 'sit',
               settling: true,
+              range: PICNIC_SEAT_RANGE,
             })
-            onMove(seat.seat.x, seat.seat.z)
+            onMove(seat.approach.x, seat.approach.z)
           }}
         >
           {here ? '일어나기' : '앉기'}

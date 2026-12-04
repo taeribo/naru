@@ -1,8 +1,7 @@
 import { RIM_SHOPS } from './festivalLayout'
-import { LANE_SHOPS } from './laneLayout'
+import { ENTRY_SHOPS, LANE_SHOPS } from './laneLayout'
 import type { ShopKind } from './shopStyles'
 import { SHOP_SCALE_XYZ } from './shopStyles'
-import { ENTRY_STALL_WALL_SHIFT, STAIRS } from './terrain'
 
 /** 노점 한 곳(월드 좌표). yaw는 노점 정면(손님 쪽)이 향하는 방향이다. */
 export interface Stall {
@@ -12,27 +11,9 @@ export interface Stall {
   kind: ShopKind
 }
 
-/** 입구 계단 앞 길 양쪽에 마주 선 가게(side −1은 왼쪽). 정면이 가운데 길을 본다. */
-const ENTRY: { side: -1 | 1; z: number; kind: ShopKind }[] = [
-  { side: -1, z: STAIRS.bottomZ + 7.6, kind: 'izakaya' },
-  { side: -1, z: STAIRS.bottomZ + 1.9, kind: 'dango' },
-  { side: -1, z: STAIRS.bottomZ - 3.8, kind: 'takoyaki' },
-  { side: 1, z: STAIRS.bottomZ + 7.2, kind: 'fruit' },
-  { side: 1, z: STAIRS.bottomZ + 1.5, kind: 'izakaya' },
-  { side: 1, z: STAIRS.bottomZ - 4.2, kind: 'okonomiyaki' },
-]
-const ENTRY_X = 9.4
-
-export const ENTRY_STALLS: Stall[] = ENTRY.map(({ side, z, kind }) => ({
-  x: side * ENTRY_X,
-  z: z + ENTRY_STALL_WALL_SHIFT,
-  yaw: (-side * Math.PI) / 2,
-  kind,
-}))
-
 /** 음식을 건네받을 수 있는 모든 노점: 입구 길, 남쪽 노점 줄, 동쪽 노점 줄. */
 export const ALL_STALLS: Stall[] = [
-  ...ENTRY_STALLS,
+  ...ENTRY_SHOPS.map(({ x, z, yaw, kind }) => ({ x, z, yaw, kind })),
   ...LANE_SHOPS.map(({ x, z, yaw, kind }) => ({ x, z, yaw, kind })),
   ...RIM_SHOPS.map(({ x, z, yaw, kind }) => ({ x, z, yaw, kind })),
 ]

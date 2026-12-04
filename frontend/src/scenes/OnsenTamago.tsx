@@ -75,6 +75,11 @@ export type Snack = {
   settling?: boolean
   /** 노점에서 받은 음식(들고 걷다가 자리에 앉아 먹는다). */
   food?: ShopKind
+  /**
+   * 서버 위치가 자리에서 이만큼(m)까지 떨어져 있어도 자세를 유지한다(기본 0.6).
+   * 피크닉 테이블 의자처럼 몸이 물체에 막혀 자리 바로 위까지 갈 수 없는 곳에서 쓴다.
+   */
+  range?: number
 }
 
 /** 국자로 달걀을 넣을 때 서는 자리: 우물 바로 앞에서 우물을 바라본다. */
@@ -497,14 +502,15 @@ export function OnsenTamago({
   useEffect(() => {
     if (!snack || !visitor) return
     const away = Math.hypot(visitor.x - snack.spot.x, visitor.z - snack.spot.z)
+    const range = snack.range ?? 0.6
     if (snack.settling) {
-      if (away < 0.3) onSnack({ ...snack, settling: false })
+      if (away < (snack.range ?? 0.3)) onSnack({ ...snack, settling: false })
       return
     }
     if (!snack.arrived && away < 0.3) {
       onSnack({ ...snack, arrived: true })
       if (snack.pose === 'ladle') setStage('ladling')
-    } else if (snack.arrived && away > 0.6) {
+    } else if (snack.arrived && away > range) {
       onSnack(null)
       setStage((current) =>
         current === 'walking' || current === 'ladling' ? 'idle' : current,

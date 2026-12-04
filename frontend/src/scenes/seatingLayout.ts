@@ -88,6 +88,12 @@ export const PICNIC_SEATS: PicnicSeat[] = SEATING_SETS.flatMap((set, table) =>
   ),
 )
 
+/**
+ * 자리와 바깥쪽 서는 자리 사이(약 0.9m)보다 조금 넉넉히. 의자·테이블이 길을 막아 서버 위치는
+ * 바깥쪽 서는 자리에 머무르므로, 그 거리 안에서는 앉은 자세를 유지한다.
+ */
+export const PICNIC_SEAT_RANGE = 1.3
+
 /** 가장 가까운 자리. */
 export function nearestPicnicSeat(x: number, z: number) {
   return PICNIC_SEATS.reduce((best, candidate) =>

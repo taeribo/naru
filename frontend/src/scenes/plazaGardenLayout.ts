@@ -86,9 +86,9 @@ export const COURT_LANTERNS = [
  * 입구 서쪽 잉어 연못(예전 마른 정원 자리). 동서로 긴 타원에 가장자리를 조금 일렁이게 한 닫힌 곡선이다.
  * 둘레를 돌이 두르고 안쪽은 걸을 수 없다(navigation.ts가 걷기 지도에 더한다).
  */
-export const POND_CENTER: Point = [-30, 35]
-/** 서쪽 끝은 광장 담(x -54)과 3m쯤 떼어 사람이 지나갈 길만 남긴다. */
-export const POND_HALF = { x: 19, z: 5.85 }
+export const POND_CENTER: Point = [-33.2, 35]
+/** 입구 노점 뒤까지 동쪽 끝을 줄이고 서쪽 담 옆 통로를 남긴다. */
+export const POND_HALF = { x: 16.2, z: 5.85 }
 export const POND_CONTROLS: Point[] = Array.from({ length: 12 }, (_, index) => {
   const angle = (index / 12) * Math.PI * 2
   const wobble = 1 + 0.07 * Math.sin(angle * 3 + 1)

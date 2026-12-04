@@ -16,6 +16,7 @@ import type { BufferGeometry } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { SnowCap } from './SnowCap'
 import { projectSurfaceUvs, useSurface } from './surfaces'
+import { ENTRY_SHOPS } from './laneLayout'
 
 import {
   NOREN_HEIGHT,
@@ -26,7 +27,6 @@ import {
 } from './shopStyles'
 import type { ShopKind } from './shopStyles'
 import { PooledLight } from './lightPool'
-import { ENTRY_STALLS } from './stallLayout'
 
 const DEPTH = 3.2
 const POST_HEIGHT = 2.8
@@ -620,14 +620,14 @@ export function Shop({
 export function StreetStalls() {
   return (
     <group>
-      {ENTRY_STALLS.map(({ x, z, yaw, kind }, index) => (
+      {ENTRY_SHOPS.map(({ x, z, yaw, kind, glow }, index) => (
         <group
           key={index}
           position={[x, 0, z]}
           rotation-y={yaw}
           scale={[...SHOP_SCALE_XYZ]}
         >
-          <Shop kind={kind} glow={index % 3 === 0} />
+          <Shop kind={kind} glow={glow} />
         </group>
       ))}
     </group>
