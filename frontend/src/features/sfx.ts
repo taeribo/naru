@@ -126,68 +126,114 @@ function tone(
 const jitter = (base: number, spread: number) =>
   base * (1 + (Math.random() * 2 - 1) * spread)
 
-/**
- * 발걸음 한 번. 구두 굽 소리가 아닌 부드러운 발걸음이다.
- * 눈은 스윽 눌리며 쓸리는 소리, 바깥 돌길은 낮고 둔한 발소리에 작은 마찰음,
- * 실내 마루는 더 낮고 둥근 쿵.
- */
+const FOOTSTEP_DURATION = 0.32
+const FOOTSTEP_COUNT = 6
+const footstepSamples = new Map<
+  FootSurface,
+  AudioBuffer | 'loading' | 'failed'
+>()
+const lastFootstep = new Map<FootSurface, number>()
+
+/** 녹음에서 잘라낸 개별 발소리를 발 디디는 순간마다 하나씩 재생한다. */
 export function playFootstep(surface: FootSurface, strength = 1) {
+  const out = output()
+  if (!out) return
+  const sample = footstepSamples.get(surface)
+  if (sample === undefined) {
+    footstepSamples.set(surface, 'loading')
+    void fetch(`${import.meta.env.BASE_URL}audio/footsteps/${surface}.wav`)
+      .then((response) => {
+        if (!response.ok) throw new Error('Footstep recording unavailable')
+        return response.arrayBuffer()
+      })
+      .then((bytes) => out.context.decodeAudioData(bytes))
+      .then((buffer) => footstepSamples.set(surface, buffer))
+      .catch(() => footstepSamples.set(surface, 'failed'))
+    return
+  }
+  if (sample === 'loading') return
+  if (sample === 'failed') {
+    footstepFallback(surface, strength)
+    return
+  }
+
+  const previous = lastFootstep.get(surface)
+  const count = previous === undefined ? FOOTSTEP_COUNT : FOOTSTEP_COUNT - 1
+  const pick = Math.floor(Math.random() * count)
+  const index = previous !== undefined && pick >= previous ? pick + 1 : pick
+  lastFootstep.set(surface, index)
+  const source = out.context.createBufferSource()
+  source.buffer = sample
+  source.playbackRate.value = jitter(1, 0.045)
+  const gain = out.context.createGain()
+  gain.gain.value = 0.65 * strength * jitter(1, 0.1)
+  source.connect(gain).connect(out.bus)
+  source.onended = () => gain.disconnect()
+  source.start(
+    out.context.currentTime,
+    index * FOOTSTEP_DURATION,
+    FOOTSTEP_DURATION,
+  )
+}
+
+/** 녹음 파일을 받지 못할 때만 쓰는 대체 발소리. */
+function footstepFallback(surface: FootSurface, strength = 1) {
   const out = output()
   if (!out) return
   const now = out.context.currentTime + 0.005
   const level = strength * jitter(1, 0.15)
   if (surface === 'snow') {
-    // 발이 눈을 눌러 스윽: 대역 잡음의 중심이 위에서 아래로 미끄러진다.
     grain(out, now, {
-      frequency: jitter(1700, 0.15),
-      sweepTo: jitter(650, 0.15),
+      frequency: jitter(1600, 0.18),
+      sweepTo: jitter(820, 0.15),
       q: 0.9,
-      level: 0.16 * level,
-      attack: jitter(0.06, 0.2),
-      decay: jitter(0.17, 0.2),
+      level: 0.145 * level,
+      attack: jitter(0.047, 0.2),
+      decay: jitter(0.15, 0.2),
     })
-    grain(out, now, {
+    grain(out, now + 0.014, {
       type: 'lowpass',
-      frequency: 380,
-      level: 0.1 * level,
-      attack: 0.02,
-      decay: 0.12,
+      frequency: 430,
+      level: 0.035 * level,
+      attack: 0.03,
+      decay: 0.1,
     })
     return
   }
   if (surface === 'stone') {
     grain(out, now, {
-      type: 'lowpass',
-      frequency: jitter(320, 0.15),
-      level: 0.24 * level,
-      attack: 0.009,
-      decay: 0.08,
-    })
-    // 발바닥이 돌에 살짝 스치는 소리.
-    grain(out, now + 0.02, {
-      frequency: jitter(1100, 0.2),
-      sweepTo: 700,
-      q: 0.8,
-      level: 0.035 * level,
-      attack: 0.02,
+      frequency: jitter(520, 0.16),
+      sweepTo: 420,
+      q: 0.85,
+      level: 0.105 * level,
+      attack: 0.019,
       decay: 0.07,
+    })
+    grain(out, now + 0.016, {
+      frequency: jitter(1450, 0.2),
+      sweepTo: 850,
+      q: 0.9,
+      level: 0.075 * level,
+      attack: 0.027,
+      decay: jitter(0.085, 0.2),
     })
     return
   }
-  // 마루: 둥글고 낮은 쿵.
   grain(out, now, {
-    type: 'lowpass',
-    frequency: jitter(230, 0.12),
-    level: 0.24 * level,
-    attack: 0.007,
-    decay: 0.1,
+    frequency: jitter(430, 0.14),
+    sweepTo: 335,
+    q: 0.95,
+    level: 0.11 * level,
+    attack: 0.019,
+    decay: jitter(0.092, 0.15),
   })
-  tone(out, now, {
-    from: jitter(105, 0.08),
-    to: jitter(85, 0.08),
-    glide: 0.06,
-    level: 0.09 * level,
-    decay: 0.09,
+  grain(out, now + 0.018, {
+    frequency: jitter(960, 0.2),
+    sweepTo: 680,
+    q: 0.85,
+    level: 0.05 * level,
+    attack: 0.028,
+    decay: 0.075,
   })
 }
 
