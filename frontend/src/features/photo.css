@@ -1,0 +1,334 @@
+/* 사진 모드: 장면 위에 얹는 뷰파인더. 화면은 장면 조작(끌기·당기기)을 가로채지 않는다. */
+.photo-mode {
+  /* 셔터 줄 높이와 틀 위·아래 여백. 틀 안쪽만 사진으로 남는다. */
+  --photo-shutter-bottom: max(
+    1.6rem,
+    calc(env(safe-area-inset-bottom) + 0.9rem)
+  );
+  --photo-frame-top: max(4.6rem, calc(env(safe-area-inset-top) + 4rem));
+  --photo-frame-bottom: calc(var(--photo-shutter-bottom) + 74px + 1.1rem);
+  --photo-frame-side: max(1.4rem, 5vw);
+
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.photo-mode button {
+  pointer-events: auto;
+}
+
+/* 사진 모드에서는 다른 버튼·이름표·말풍선을 걷어 내 찍힐 화면만 보이게 한다. */
+.plaza--photo .plaza-header,
+.plaza--photo .world-status,
+.plaza--photo .world-help,
+.plaza--photo .bell-gauge,
+.plaza--photo .sled-off,
+.plaza--photo .plaza-canvas > div > :not(canvas) {
+  visibility: hidden;
+}
+
+.photo-mode__frame {
+  position: absolute;
+  inset: var(--photo-frame-top) var(--photo-frame-side)
+    var(--photo-frame-bottom);
+  border: 1px solid #fff5e04d;
+  border-radius: 6px;
+  /* 틀 바깥은 어둡게 덮어 찍히는 범위가 한눈에 보이게 한다. */
+  box-shadow: 0 0 0 200vmax #0a0612a6;
+}
+
+/* 네 귀퉁이 꺾쇠 */
+.photo-mode__frame::before,
+.photo-mode__frame::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 6px;
+  background:
+    linear-gradient(#ffeccbcc, #ffeccbcc) top left / 26px 2px no-repeat,
+    linear-gradient(#ffeccbcc, #ffeccbcc) top left / 2px 26px no-repeat,
+    linear-gradient(#ffeccbcc, #ffeccbcc) top right / 26px 2px no-repeat,
+    linear-gradient(#ffeccbcc, #ffeccbcc) top right / 2px 26px no-repeat;
+}
+
+.photo-mode__frame::after {
+  background:
+    linear-gradient(#ffeccbcc, #ffeccbcc) bottom left / 26px 2px no-repeat,
+    linear-gradient(#ffeccbcc, #ffeccbcc) bottom left / 2px 26px no-repeat,
+    linear-gradient(#ffeccbcc, #ffeccbcc) bottom right / 26px 2px no-repeat,
+    linear-gradient(#ffeccbcc, #ffeccbcc) bottom right / 2px 26px no-repeat;
+}
+
+/* 삼분할 안내선 */
+.photo-mode__grid {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(33.333% - 0.5px),
+      #fff5e033 0,
+      #fff5e033 calc(33.333% + 0.5px),
+      transparent 0
+    ),
+    linear-gradient(
+      90deg,
+      transparent calc(66.666% - 0.5px),
+      #fff5e033 0,
+      #fff5e033 calc(66.666% + 0.5px),
+      transparent 0
+    ),
+    linear-gradient(
+      transparent calc(33.333% - 0.5px),
+      #fff5e033 0,
+      #fff5e033 calc(33.333% + 0.5px),
+      transparent 0
+    ),
+    linear-gradient(
+      transparent calc(66.666% - 0.5px),
+      #fff5e033 0,
+      #fff5e033 calc(66.666% + 0.5px),
+      transparent 0
+    );
+}
+
+.photo-mode__hint {
+  position: absolute;
+  /* 틀 안쪽 아래: 좁은 화면에서는 두 줄로 접힌다(화면 안내라 사진에는 찍히지 않는다). */
+  bottom: calc(var(--photo-frame-bottom) + 0.7rem);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 2.5rem);
+  margin: 0;
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
+  background: #2a1646b3;
+  color: #ffe6b8;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+  transform: translateX(-50%);
+  animation: photo-hint 5s ease forwards;
+}
+
+@keyframes photo-hint {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.photo-mode__shutter {
+  position: absolute;
+  bottom: var(--photo-shutter-bottom);
+  left: 50%;
+  display: grid;
+  width: 74px;
+  height: 74px;
+  padding: 0;
+  place-items: center;
+  border: 3px solid #ffeccb;
+  border-radius: 50%;
+  background: #2a164680;
+  box-shadow: 0 6px 20px #0007;
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+.photo-mode__shutter span {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #fff6e6;
+  transition: transform 0.12s ease;
+}
+
+.photo-mode__shutter:active span {
+  transform: scale(0.88);
+}
+
+.photo-mode__shutter:focus-visible {
+  outline: 2px solid #ffe3b0;
+  outline-offset: 4px;
+}
+
+/* 셔터 왼쪽: 셀카·풍경 바꾸기 */
+.photo-mode__side {
+  position: absolute;
+  bottom: calc(var(--photo-shutter-bottom) + 9px);
+  display: grid;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  border: 1.5px solid #e6c08a99;
+  border-radius: 50%;
+  background: #2a1646cc;
+  box-shadow: 0 6px 18px #0006;
+  color: #ffe6b8;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.photo-mode__side--left {
+  left: calc(50% - 37px - 1.4rem - 56px);
+}
+
+.photo-mode__side--right {
+  left: calc(50% + 37px + 1.4rem);
+}
+
+.photo-mode__side span {
+  max-width: 50px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.photo-mode__side svg {
+  width: 22px;
+  height: 22px;
+}
+
+.photo-mode__side[aria-pressed='true'] {
+  border-color: #ffeccb;
+  background: #6a3f2fe6;
+}
+
+.photo-mode__side:focus-visible {
+  outline: 2px solid #ffe3b0;
+  outline-offset: 3px;
+}
+
+/* 포즈 고르기: 틀 안쪽 아래에 한 줄로(좁으면 줄바꿈). 사진에는 찍히지 않는다. */
+.photo-mode__poses {
+  position: absolute;
+  bottom: calc(var(--photo-frame-bottom) + 0.7rem);
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  width: max-content;
+  max-width: calc(100% - 2.5rem);
+  padding: 0.45rem;
+  border-radius: 1.2rem;
+  background: #2a1646cc;
+  box-shadow: 0 6px 18px #0006;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.photo-mode__poses button {
+  padding: 0.42rem 0.85rem;
+  border: 1px solid #e6c08a66;
+  border-radius: 999px;
+  background: #ffffff10;
+  color: #ffe6b8;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.photo-mode__poses button[aria-pressed='true'] {
+  border-color: #ffeccb;
+  background: #ffe6b8;
+  color: #3a2150;
+}
+
+.photo-mode__poses button:focus-visible {
+  outline: 2px solid #ffe3b0;
+  outline-offset: 2px;
+}
+
+.photo-mode__saved {
+  margin: 0;
+  color: #ffe6b8;
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.photo-mode__primary {
+  background: #ffe6b8;
+  color: #3a2150;
+}
+
+.photo-mode__exit {
+  position: absolute;
+  top: max(1.4rem, calc(env(safe-area-inset-top) + 0.6rem));
+  right: 1.4rem;
+}
+
+.photo-mode__flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: photo-flash 0.45s ease-out;
+}
+
+@keyframes photo-flash {
+  0% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.photo-mode__result {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 4.5rem 1.2rem 2rem;
+  background: #120a1ccc;
+  pointer-events: auto;
+  animation: photo-result 0.35s ease-out;
+}
+
+.photo-mode__result img {
+  max-width: min(92vw, 960px);
+  max-height: 68vh;
+  border: 6px solid #fbf4e6;
+  border-radius: 4px;
+  box-shadow: 0 14px 40px #000a;
+  transform: rotate(-1deg);
+}
+
+.photo-mode__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+@keyframes photo-result {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-mode__flash {
+    animation-duration: 0.2s;
+  }
+
+  .photo-mode__result,
+  .photo-mode__hint {
+    animation: none;
+  }
+}

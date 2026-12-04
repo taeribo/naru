@@ -40,6 +40,7 @@ import type { OutfitColorId, VisitorEmote, VisitorOutfit } from './VisitorModel'
 import type { Snack } from './OnsenTamago'
 import { nicknamesFor } from './nickname'
 import { useVisitorProfile } from '../features/visitorProfile'
+import { usePhotoPose } from '../features/photoState'
 import { insideBath, isBathing, onsenGround } from './onsenEntry'
 import { useOwnSounds } from './ownSounds'
 
@@ -89,6 +90,7 @@ function Visitor({
   const motion = useRef(0)
   const still = useRef(0)
   const [soaking, setSoaking] = useState(false)
+  const photoPose = usePhotoPose()
   // 탕 안(테두리를 넘는 디딤판부터)에서는 목욕 차림으로 갈아입는다.
   const bathing = isBathing(player.x, player.z)
   useOwnSounds(own, group, motion, sledding, !!snack?.arrived)
@@ -177,7 +179,9 @@ function Visitor({
               ? snack.pose
               : soaking
                 ? 'sit'
-                : 'stand'
+                : own && photoPose
+                  ? photoPose
+                  : 'stand'
         }
         bathing={bathing}
         food={snack?.food ?? null}

@@ -1043,6 +1043,68 @@ export type VisitorPose =
   | 'receive'
   /** 사당 참배: 새전을 던지고 두 번 절, 두 번 손뼉, 손 모아 기도, 한 번 절(二礼二拍手一礼). */
   | 'pray'
+  /** 사진 포즈(사진 모드에서 내 화면에만): 브이, 손 흔들기, 볼하트, 만세, 공손히 인사. */
+  | PhotoPose
+
+export type PhotoPose = 'v' | 'wave' | 'heart' | 'cheer' | 'bow'
+export const PHOTO_POSES: PhotoPose[] = ['v', 'wave', 'heart', 'cheer', 'bow']
+
+/**
+ * 사진 포즈의 팔·몸 자세. 시작하면 0.35초 동안 자세를 잡고, 그 뒤로는 살짝 숨 쉬듯 움직인다.
+ * left·right의 x는 팔을 앞·위로 드는 각도(0.15 = 차렷, 약 3 = 머리 위), z는 몸 쪽으로 모으는(+) 정도,
+ * bow는 허리 숙임, tilt는 몸 전체를 옆으로 갸웃하는 각도(rad).
+ */
+function photoMotion(pose: PhotoPose, time: number) {
+  const settle = smoothStep(time / 0.35)
+  const breathe = Math.sin(time * 2.2) * 0.04
+  const blend = (to: number) => 0.15 + (to - 0.15) * settle
+  switch (pose) {
+    case 'v':
+      // 오른손을 얼굴 바로 옆으로 들어 브이(얼굴을 가리지 않게 조금 벌린다), 몸은 살짝 갸웃.
+      return {
+        left: { x: blend(0.25), z: 0 },
+        right: { x: blend(2.6) + breathe, z: -0.12 * settle },
+        bow: 0,
+        tilt: 0.1 * settle,
+      }
+    case 'wave':
+      // 오른손을 높이 들어 좌우로 흔든다.
+      return {
+        left: { x: blend(0.2), z: 0 },
+        right: {
+          x: blend(2.75),
+          z: (-0.25 + Math.sin(time * 7.5) * 0.32) * settle,
+        },
+        bow: 0,
+        tilt: -0.05 * settle,
+      }
+    case 'heart':
+      // 볼하트: 두 팔을 얼굴 앞쪽으로 들어 손을 양 볼(눈 아래)에 댄다.
+      // 팔을 머리 위로 너무 올리거나 가운데로 모으면 손이 큰 머리 속이나 턱 밑으로 숨는다.
+      return {
+        left: { x: blend(2.25), z: 0.3 * settle },
+        right: { x: blend(2.25), z: 0.3 * settle },
+        bow: 0,
+        tilt: 0.07 * settle + breathe * 0.4,
+      }
+    case 'cheer':
+      // 두 팔을 활짝 벌려 만세, 신나서 가볍게 들썩인다.
+      return {
+        left: { x: blend(2.7) + breathe * 2, z: -0.5 * settle },
+        right: { x: blend(2.7) + breathe * 2, z: -0.5 * settle },
+        bow: -0.04 * settle,
+        tilt: 0,
+      }
+    case 'bow':
+      // 두 손을 앞에 모으고 허리를 숙여 인사.
+      return {
+        left: { x: blend(0.55), z: 0.32 * settle },
+        right: { x: blend(0.55), z: 0.32 * settle },
+        bow: 0.5 * settle,
+        tilt: 0,
+      }
+  }
+}
 
 /** 잉어에게 먹이를 던지는 동작 길이(초). */
 export const FEED_SECONDS = 4.6
@@ -1300,6 +1362,7 @@ export function VisitorModel({
   const drinkTime = useRef(0)
   const receiveTime = useRef(0)
   const prayTime = useRef(0)
+  const photoTime = useRef(0)
   /** 참배 중 두 손을 모으거나 허리를 숙여서 팔·몸 자세를 되돌려야 하는지. */
   const twisted = useRef(false)
   const pourTime = useRef(0)
@@ -1324,6 +1387,7 @@ export function VisitorModel({
       drinkTime.current = 0
       receiveTime.current = 0
       prayTime.current = 0
+      photoTime.current = 0
       pourTime.current = 0
       drawTime.current = 0
     }
@@ -1364,7 +1428,12 @@ export function VisitorModel({
     receiveTime.current = pose === 'receive' ? receiveTime.current + delta : 0
     prayTime.current = pose === 'pray' ? prayTime.current + delta : 0
     const pray = pose === 'pray' ? prayMotion(prayTime.current) : null
-    twisted.current = !!pray
+    const photoPose = PHOTO_POSES.includes(pose as PhotoPose)
+      ? (pose as PhotoPose)
+      : null
+    photoTime.current = photoPose ? photoTime.current + delta : 0
+    const photo = photoPose ? photoMotion(photoPose, photoTime.current) : null
+    twisted.current = !!pray || !!photo
     drinkTime.current =
       pose === 'drink' || pose === 'tea' ? drinkTime.current + delta : 0
     pourTime.current = pose === 'pour' ? pourTime.current + delta : 0
@@ -1412,6 +1481,12 @@ export function VisitorModel({
       const walking = swing * 0.5 * (index === 0 ? -1 : 1) * (1 - sit)
       // 손을 가운데로 모으는 비틀기(참배 때만). 다른 자세에서는 0으로 되돌린다.
       limb.rotation.z = pray ? (index === 0 ? 1 : -1) * pray.inward : 0
+      if (photo) {
+        const arm = index === 1 ? photo.right : photo.left
+        limb.rotation.x = arm.x
+        limb.rotation.z = (index === 0 ? 1 : -1) * arm.z
+        return
+      }
       if (reaction === 'wave' && index === 1) {
         const progress = Math.min(1, waveTime.current / 0.27)
         limb.rotation.x = 2.36 * progress
@@ -1482,7 +1557,7 @@ export function VisitorModel({
     })
     if (body.current) {
       // 참배 때는 엉덩이를 축으로 허리를 숙인다(몸통을 돌리고 엉덩이 자리가 그대로 있게 옮긴다).
-      const bow = pray?.bow ?? 0
+      const bow = pray?.bow ?? photo?.bow ?? 0
       body.current.rotation.x = -bow
       body.current.position.z = model.hip * Math.sin(bow)
       body.current.position.y =
@@ -1494,6 +1569,7 @@ export function VisitorModel({
     }
     if (root.current) {
       root.current.position.y = -model.hip * sit * VISITOR_SCALE
+      root.current.rotation.z = photo?.tilt ?? 0
       root.current.rotation.x =
         pose === 'ring'
           ? -ring.lean

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BellGauge } from '../features/BellGauge'
+import { PhotoButton, PhotoMode } from '../features/PhotoMode'
+import { usePhotoMode } from '../features/photoState'
 import { EmotePicker } from '../features/EmotePicker'
 import type { VisitorEmote } from '../scenes/VisitorModel'
 import { BellPanel } from '../features/BellPanel'
@@ -67,6 +69,7 @@ export function App() {
   const dialog = useRef<HTMLDialogElement>(null)
   const cameraBearing = useRef(0)
   const ownPlayer = world.players.find((player) => player.id === world.id)
+  const photo = usePhotoMode()
   // 길을 따라 걷는 중일 때 남은 경유지. 서버는 경유지 사이를 곧장 걷는다.
   const route = useRef<{ x: number; z: number }[]>([])
   const heading = useRef<{ x: number; z: number } | null>(null)
@@ -336,7 +339,7 @@ export function App() {
   }
 
   return (
-    <main className="plaza">
+    <main className={photo ? 'plaza plaza--photo' : 'plaza'}>
       <PlazaScene
         world={routedWorld}
         emote={emote}
@@ -373,11 +376,15 @@ export function App() {
             canMove={world.status === 'joined' && !!ownPlayer}
             onMove={(x, z, floor) => walkTo(x, z, false, floor)}
           />
+          <PhotoButton
+            disabled={world.status !== 'joined' || !ownPlayer}
+            onOpen={() => setPanel(null)}
+          />
           <SoundToggle />
         </div>
         <DonationDialog />
       </header>
-      {entered && (
+      {entered && !photo && (
         <PlazaMovement
           disabled={world.status !== 'joined' || !ownPlayer || panel !== null}
           onMove={moveInDirection}
@@ -411,6 +418,7 @@ export function App() {
         </button>
       )}
       <BellGauge />
+      <PhotoMode />
       <dialog
         ref={dialog}
         className={

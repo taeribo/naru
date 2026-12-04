@@ -15,6 +15,8 @@ import {
 import { CherryPetals } from './CherryPetals'
 import { CameraFade } from './CameraFade'
 import { PhoneFarCull } from './PhoneFarCull'
+import { PhotoRig } from './PhotoRig'
+import { photoMode } from '../features/photoState'
 import { IS_PHONE } from './device'
 import { registerMovementGeometry } from './movementCollision'
 import { castleView } from './castleView'
@@ -115,6 +117,18 @@ const CAMERA_INDOOR_MAX = 5.4
 const CAMERA_INDOOR_DROP = 1.7
 /** 썰매를 탈 때 카메라를 낮춰 눈밭에 가깝게, 속도감이 나게 한다. */
 const CAMERA_SLED_DROP = 0.6
+/** 사진 모드: 더 가까이(얼굴이 화면을 채울 만큼)·더 멀리 당기고, 조금 아래에서 올려다볼 수 있다. */
+const PHOTO_MIN = 2.6
+const PHOTO_MAX = 30
+const PHOTO_POLAR = Math.PI * 0.6
+const VIEW_POLAR = Math.PI * 0.53
+/** 사진 모드에서 화면을 옮길(팬) 수 있는 범위: 내 캐릭터에서 수평 거리와 높이(m). */
+const PHOTO_PAN_REACH = 12
+const PHOTO_PAN_TOP = 14
+/** 셀카: 캐릭터 앞 이만큼 떨어져 얼굴 높이에서 살짝 내려다본다(m). */
+const SELFIE_DISTANCE = 4.6
+const SELFIE_HEIGHT = 3.9
+const SELFIE_GAZE = 3.0
 const CAMERA_WALL_MARGIN = 0.25
 const GROUND_CAMERA_BOUNDS = new Box3(
   new Vector3(
@@ -244,6 +258,12 @@ function VisitorCamera({
   }, [compact, viewCamera])
   const bellBlend = useRef(0)
   const bellCamera = useMemo(() => viewCamera.clone(), [viewCamera])
+  /** 사진 모드에 들어갈 때 캐릭터 기준 시선(target) 위치. 나올 때 옮긴 화면을 여기로 되돌린다. */
+  const photoTarget = useRef<Vector3 | null>(null)
+  const photoShift = useMemo(() => new Vector3(), [])
+  const selfieWas = useRef(false)
+  /** 휴대폰에서 카메라를 조금 더 물려 두는 여유(사진 모드에서는 걷어 가까이 찍게 한다). */
+  const padding = useRef(1)
   const mobileOffset = useMemo(() => new Vector3(), [])
   const wallClip = useMemo(
     () => ({
@@ -282,6 +302,60 @@ function VisitorCamera({
     orbit.target.x += dx
     orbit.target.z += dz
     const indoor = mode === 1 || mode === 2 || tea
+    // 사진 모드: 화면 옮기기(팬)를 켜고, 나오면 옮긴 만큼 캐릭터 쪽으로 되돌린다.
+    const photo = photoMode.active
+    if (photo && !photoTarget.current) {
+      photoTarget.current = orbit.target.clone().sub(pose)
+      orbit.enablePan = true
+      orbit.screenSpacePanning = true
+    } else if (!photo && photoTarget.current) {
+      photoShift.copy(pose).add(photoTarget.current).sub(orbit.target)
+      orbit.target.add(photoShift)
+      camera.position.add(photoShift)
+      photoTarget.current = null
+      orbit.enablePan = false
+    }
+    if (photo) {
+      // 옮긴 시선이 캐릭터에서 너무 멀어지거나 땅 밑·하늘 높이 가지 않게 묶는다.
+      photoShift.set(0, 0, 0)
+      const offX = orbit.target.x - pose.x
+      const offZ = orbit.target.z - pose.z
+      const reach = Math.hypot(offX, offZ)
+      if (reach > PHOTO_PAN_REACH) {
+        const pull = (reach - PHOTO_PAN_REACH) / reach
+        photoShift.x = -offX * pull
+        photoShift.z = -offZ * pull
+      }
+      const height = orbit.target.y - pose.y
+      if (height < 0.3) photoShift.y = 0.3 - height
+      else if (height > PHOTO_PAN_TOP) photoShift.y = PHOTO_PAN_TOP - height
+      orbit.target.add(photoShift)
+      camera.position.add(photoShift)
+      // 올려다보는 구도에서도 카메라가 땅 밑으로 들어가지 않게 한다.
+      const floorY = pose.y + 0.45
+      if (camera.position.y < floorY) camera.position.y = floorY
+    }
+    orbit.maxPolarAngle = photo && !indoor ? PHOTO_POLAR : VIEW_POLAR
+    // 셀카: 카메라를 캐릭터 앞(바라보는 쪽)으로 옮겨 얼굴을 마주 보고, 끄면 다시 뒤로 돌린다.
+    const selfie = photo && photoMode.selfie
+    if (selfie !== selfieWas.current && ownPose.current) {
+      selfieWas.current = selfie
+      const yaw = ownPose.current.rotation.y
+      const side = selfie ? 1 : -1
+      const reach = selfie ? SELFIE_DISTANCE : CAMERA_DISTANCE
+      orbit.target.set(
+        pose.x,
+        pose.y + (selfie ? SELFIE_GAZE : CAMERA_TARGET[1]),
+        pose.z,
+      )
+      camera.position.set(
+        pose.x - Math.sin(yaw) * reach * side,
+        pose.y + (selfie ? SELFIE_HEIGHT : CAMERA_HEIGHT),
+        pose.z - Math.cos(yaw) * reach * side,
+      )
+      if (photoTarget.current) photoTarget.current.copy(orbit.target).sub(pose)
+      if (!selfie) photoTarget.current?.set(0, CAMERA_TARGET[1], 0)
+    }
     const wanted = indoor
       ? -CAMERA_INDOOR_DROP
       : sledView.riding
@@ -291,9 +365,10 @@ function VisitorCamera({
     lowered.current += drop
     camera.position.y += drop
     orbit.target.y += drop
-    const limit = indoor ? CAMERA_INDOOR_MAX : CAMERA_MAX
+    const limit = indoor ? CAMERA_INDOOR_MAX : photo ? PHOTO_MAX : CAMERA_MAX
     orbit.maxDistance = limit
-    orbit.minDistance = mode !== 0 || tea ? CAMERA_FIRST_PERSON : CAMERA_MIN
+    orbit.minDistance =
+      mode !== 0 || tea ? CAMERA_FIRST_PERSON : photo ? PHOTO_MIN : CAMERA_MIN
     const distance = camera.position.distanceTo(orbit.target)
     if (distance > limit + 0.05) {
       const pull = (distance - limit) * blend
@@ -303,10 +378,11 @@ function VisitorCamera({
     }
     viewCamera.position.copy(camera.position)
     viewCamera.quaternion.copy(camera.quaternion)
-    if (compact && mode === 0 && !tea) {
+    padding.current += ((photo ? 0 : 1) - padding.current) * blend
+    if (compact && mode === 0 && !tea && padding.current > 0.001) {
       mobileOffset
         .subVectors(camera.position, orbit.target)
-        .setLength(MOBILE_CAMERA_PADDING)
+        .setLength(MOBILE_CAMERA_PADDING * padding.current)
       viewCamera.position.add(mobileOffset)
     }
     if (mode !== 0 || tea) {
@@ -350,7 +426,8 @@ function VisitorCamera({
     // 수여소에 오르면 처마 아래에서 현판과 운세통을 정면으로 본다.
     const fortune = mode === 0 && !tea && insideFortuneFloor(pose.x, pose.z)
     const bell = compact && ringing && viewCamera instanceof PerspectiveCamera
-    const fixed = fortune || bell || hanging
+    // 사진 모드에서는 체험용 고정 카메라도 풀어 어디서든 구도를 잡게 한다.
+    const fixed = !photo && (fortune || bell || hanging)
     if (orbit.enabled === fixed) {
       orbit.enabled = !fixed
       onBearing(
@@ -413,7 +490,7 @@ function VisitorCamera({
       enableDamping
       enablePan={false}
       maxDistance={CAMERA_MAX}
-      maxPolarAngle={Math.PI * 0.53}
+      maxPolarAngle={VIEW_POLAR}
     />
   )
 }
@@ -933,6 +1010,7 @@ export function PlazaScene({
       />
       <CameraFade visitor={visitor} />
       {IS_PHONE && <PhoneFarCull />}
+      <PhotoRig />
     </Canvas>
   )
 }
