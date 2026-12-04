@@ -10,6 +10,7 @@ import { ROCK_BATH, ROCK_BATH_ENTRY } from './rockBathLayout'
 import { SteamPlume } from './SteamPlume'
 import { useSurface } from './surfaces'
 import { ONSEN_HEIGHT } from './terrain'
+import { IS_PHONE } from './device'
 
 /**
  * 둘째 탕: 눈 쌓인 자연 바위로 둘러싼 노천탕. 물 위에 선 나무 기둥 정자(캐노피), 큰 바위와 눈,
@@ -145,7 +146,7 @@ function Boulders() {
   return (
     <>
       <Batch items={rocks}>
-        <icosahedronGeometry args={[1, 1]} />
+        <icosahedronGeometry args={[1, IS_PHONE ? 0 : 1]} />
         <meshStandardMaterial {...stone} color="#7e7a82" roughness={1} />
       </Batch>
       <Batch items={caps} shadow={false}>
@@ -153,7 +154,7 @@ function Boulders() {
         <primitive object={SOFT_SNOW} attach="material" />
       </Batch>
       <Batch items={shrubs}>
-        <icosahedronGeometry args={[1, 1]} />
+        <icosahedronGeometry args={[1, IS_PHONE ? 0 : 1]} />
         <meshStandardMaterial color="#2f5a3a" roughness={1} />
       </Batch>
       <Batch items={shrubCaps} shadow={false}>

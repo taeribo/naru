@@ -507,6 +507,43 @@ textarea:focus-visible {
   pointer-events: none;
 }
 
+/* 참배 뒤 한마디: 머리 위에 머물다 살짝 떠오르며 흐려진다(끝나면 ShrinePrayer가 한마디를 지운다). */
+.shrine-line {
+  animation: shrine-line 4.2s ease-in forwards;
+}
+
+@keyframes shrine-line {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  8%,
+  72% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shrine-line {
+    animation-name: shrine-line-fade;
+  }
+
+  @keyframes shrine-line-fade {
+    0%,
+    72% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}
+
 .tamago-panel__track {
   display: block;
   width: 11rem;

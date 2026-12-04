@@ -138,6 +138,11 @@ export function App() {
       heading.current = null
       if (ownPlayer) world.move(ownPlayer.x, ownPlayer.z)
     }
+    // 종은 창을 거치지 않고 한 번 누르면 바로 당줄 앞으로 걸어가 게이지를 연다(PlazaScene의 BellRing).
+    if (zone === 'bell' && world.status === 'joined' && ownPlayer) {
+      setBellRings((count) => count + 1)
+      return
+    }
     // 운세는 수여소 안으로 걸어 들어가 운세통을 흔든 뒤에 한지를 연다(PlazaScene의 FortuneDraw).
     if (zone === 'fortune' && world.status === 'joined' && ownPlayer) {
       setFortuneDraws((count) => count + 1)

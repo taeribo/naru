@@ -5,8 +5,8 @@ const LEAF_COLORS = ['#5e713b', '#71854c', '#82904f', '#3d532f', '#9a9958']
 const STEM_COLOR = new Color('#635341')
 
 /** 휴대폰은 잎을 덜 만들고 그만큼 키워서 실루엣은 비슷하게 둔다(삼각형 2156 -> 약 950). */
-const LEAVES_PER_BRANCH = IS_PHONE ? 16 : 38
-const LEAF_GROWTH = IS_PHONE ? 1.4 : 1
+const LEAVES_PER_BRANCH = IS_PHONE ? 10 : 38
+const LEAF_GROWTH = IS_PHONE ? 1.7 : 1
 
 export function createShrubGeometry() {
   const vertices: number[] = []

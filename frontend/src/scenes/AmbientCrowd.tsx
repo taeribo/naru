@@ -6,20 +6,26 @@ import { LOOP_PATH } from './plazaGardenLayout'
 import type { Point } from './plazaGardenLayout'
 import { groundHeight } from './terrain'
 import { VisitorModel, lookFor } from './VisitorModel'
+import { IS_PHONE } from './device'
 
 /**
  * 광장에 분위기를 더하는 가짜 군중(서버와 무관한 장식). 참배로와 곁길을 따라 오가는 사람과
  * 길가에서 마주 서서 이야기하는 사람들이다. 이름표가 없고 누를 수 없으며, 길 폭 안에서만 움직인다.
  * 한 명당 그리기 5번이라 인원은 WALKERS_ON_MAIN·STANDING_PAIRS로 조절한다.
  */
-const WALKERS = 14
+// 휴대폰은 걷는 사람을 절반으로(한 명당 그리기 5번).
+const WALKERS = IS_PHONE ? 7 : 14
 /** 마주 서는 쌍: 길 따라 잰 거리(m)와 중심선에서 떨어진 거리. 입구 직선은 폭 5.4m, 순환길은 3.25m다. */
-const STANDING_PAIRS = [
+const ALL_STANDING_PAIRS = [
   { distance: 6, offset: 1.75 },
   { distance: 13, offset: 1.75 },
   { distance: 70, offset: 0.95 },
   { distance: 170, offset: 0.95 },
 ]
+/** 휴대폰은 서서 이야기하는 짝도 가까운 둘만. */
+const STANDING_PAIRS = IS_PHONE
+  ? ALL_STANDING_PAIRS.slice(0, 2)
+  : ALL_STANDING_PAIRS
 const WALK_OFFSET = 0.5
 
 /** 입구 앞 곧은 길(스폰 쪽)에서 시작해 순환 산책길을 한 바퀴 도는 길. */

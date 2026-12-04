@@ -12,6 +12,7 @@ import { insideOutline, riverbedHeight } from './riverLayout'
 import { elevation } from './terrain'
 import { ISLAND, createRandom, gardenHeight } from './waterGardenLayout'
 import type { Point } from './waterGardenLayout'
+import { IS_PHONE } from './device'
 
 /** 지형과 섬을 포함한 그 자리의 실제 땅(물 아래면 강바닥) 높이. */
 export function landY(x: number, z: number) {
@@ -36,7 +37,8 @@ export function wetIslandPoints(points: Point[]) {
 
 /** 모서리가 불규칙한 자연석 한 덩이(인스턴스로 크기·기울기를 달리해 쓴다). */
 export function jaggedRock() {
-  const geometry = new IcosahedronGeometry(1, 1)
+  // 휴대폰은 바위 하나를 80 대신 20 삼각형으로 만든다(수백 개라 차이가 크다).
+  const geometry = new IcosahedronGeometry(1, IS_PHONE ? 0 : 1)
   const random = createRandom(31)
   const position = geometry.attributes.position
   const seen = new Map<string, number>()

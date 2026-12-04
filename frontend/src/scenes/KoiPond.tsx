@@ -17,13 +17,14 @@ import { distanceToPolyline } from './waterGardenLayout'
 import { POND_WATER_Y } from './PondWater'
 import { FEED_SECONDS } from './VisitorModel'
 import { playKoiPlop } from '../features/sfx'
+import { IS_PHONE } from './device'
 
 const FEED_SHORE_RANGE = 2.5
 const POND_SHORE = [...POND_CONTROLS, POND_CONTROLS[0]]
 
 /** 잉어의 크기 배율(캐릭터가 커져 몸길이 약 0.8m로 맞춘다). */
 const KOI_SCALE = 1.3
-const KOI_COUNT = 24
+const KOI_COUNT = IS_PHONE ? 12 : 24
 const WATER_Y = POND_WATER_Y
 /** 헤엄 범위(연못 반지름 8.6 × 3.7에서 가장자리 돌을 뺀 값). */
 const SWIM = { x: POND_HALF.x * 0.76, z: POND_HALF.z * 0.5 }
