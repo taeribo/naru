@@ -69,6 +69,10 @@ class WorldWebSocketTest {
             assertThat(otherRoom.await(event -> is(event, "snapshot")).path("players").toString())
                     .doesNotContain(moverId);
 
+            // Sled riding is relayed to the same room so peers can draw the sled.
+            mover.send(Map.of("type", "sled", "on", true));
+            peer.await(event -> is(event, "snapshot") && isSledding(event, moverId));
+
             String token = mover.assignment.path("token").asText();
             mover.socket.abort();
             var resumed = connect(client, token);
@@ -106,6 +110,13 @@ class WorldWebSocketTest {
 
     private static boolean is(JsonNode event, String type) {
         return event.path("type").asText().equals(type);
+    }
+
+    private static boolean isSledding(JsonNode event, String id) {
+        for (var player : event.path("players")) {
+            if (player.path("id").asText().equals(id)) return player.path("sled").asBoolean(false);
+        }
+        return false;
     }
 
     private static boolean hasPosition(JsonNode event, String id, double z) {

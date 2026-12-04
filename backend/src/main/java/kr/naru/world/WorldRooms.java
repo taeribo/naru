@@ -144,11 +144,23 @@ public class WorldRooms {
         if (member == null) return;
         member.connection = null;
         member.leftAt = System.currentTimeMillis();
+        member.sledding = false;
         if (member.room != null) {
             member.targetX = member.x;
             member.targetZ = member.z;
             member.room.dirty = true;
         }
+    }
+
+    /**
+     * Snow sled riding is chosen in the browser; the server only relays the flag so other visitors draw the sled.
+     * Movement is still checked as ordinary walking. The flag clears when the visitor leaves.
+     */
+    public synchronized void sled(String connection, boolean riding) {
+        Member member = connections.get(connection);
+        if (member == null || member.room == null || member.sledding == riding) return;
+        member.sledding = riding;
+        member.room.dirty = true;
     }
 
     public synchronized void move(String connection, double x, double z) {
@@ -190,7 +202,7 @@ public class WorldRooms {
                 for (int step = 0; step < stepsPerTick; step++) {
                     if (advance(member)) room.dirty = true;
                 }
-                players.add(new Player(member.id, member.x, member.z, member.floor));
+                players.add(new Player(member.id, member.x, member.z, member.floor, member.sledding));
             }
             if (room.dirty && !recipients.isEmpty()) {
                 deliveries.add(new Delivery(recipients, new Snapshot("snapshot", players)));
@@ -355,6 +367,7 @@ public class WorldRooms {
         int floor;
         double targetX;
         double targetZ;
+        boolean sledding;
     }
 
     private static final class Room {
@@ -368,6 +381,10 @@ public class WorldRooms {
     record Delivery(List<String> connections, Object event) {}
     record Waiting(String type, String token, int position) {}
     record Joined(String type, String token, String id, int room) {}
-    record Player(String id, double x, double z, int floor) {}
+    record Player(String id, double x, double z, int floor, boolean sled) {
+        Player(String id, double x, double z, int floor) {
+            this(id, x, z, floor, false);
+        }
+    }
     record Snapshot(String type, List<Player> players) {}
 }

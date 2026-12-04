@@ -1233,7 +1233,9 @@ export function VisitorModel({
     legs.current.forEach((limb, index) => {
       if (limb)
         limb.rotation.x =
-          swing * 0.55 * (index === 0 ? 1 : -1) * (1 - sit) + 1.3 * sit
+          swing * 0.55 * (index === 0 ? 1 : -1) * (1 - sit) +
+          // 썰매에서는 다리를 판자 위로 쭉 편다(아래로 기울면 발이 판자를 뚫는다).
+          (pose === 'sled' ? 1.52 : 1.3) * sit
     })
     // 먹을 때는 한쪽 팔을 입가로 올렸다 내렸다 한다.
     const chew = pose === 'eat' ? 2.35 + Math.sin(bite.current * 3) * 0.18 : 0

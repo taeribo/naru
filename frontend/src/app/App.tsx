@@ -54,7 +54,7 @@ export function App() {
   const [wishHangs, setWishHangs] = useState(0)
   const [bellRings, setBellRings] = useState(0)
   const [fortuneDraws, setFortuneDraws] = useState(0)
-  // 눈밭 썰매: 쉼터 앞으로 걸어가는 중(boarding) → 타는 중(riding). 내 화면에서만 보인다.
+  // 눈밭 썰매: 쉼터 앞으로 걸어가는 중(boarding) → 타는 중(riding). 타는 중이면 서버로 알려 다른 방문자에게도 보인다.
   const [sled, setSled] = useState<'off' | 'boarding' | 'riding'>('off')
   const [sledNotice, setSledNotice] = useState('')
   const glide = useRef<number | undefined>(undefined)
@@ -182,9 +182,11 @@ export function App() {
       )
   }
 
+  const { sled: sendSled } = world
   useEffect(() => {
     sledView.riding = sled === 'riding'
-  }, [sled])
+    sendSled(sled === 'riding')
+  }, [sled, sendSled])
 
   // 쉼터 앞 자리에 닿으면 썰매에 앉는다. 너무 오래 걸리면(다른 곳으로 갔으면) 그만둔다.
   useEffect(() => {
