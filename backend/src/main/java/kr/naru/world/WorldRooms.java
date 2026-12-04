@@ -334,7 +334,7 @@ public class WorldRooms {
         double wobble = 1 + 0.09 * Math.sin(2 * angle + 1.3)
                 + 0.06 * Math.sin(3 * angle + 0.4)
                 + 0.035 * Math.sin(5 * angle + 2);
-        return Math.hypot(dx, dz) / wobble < 0.88;
+        return Math.hypot(dx, dz) / wobble < 0.93;
     }
 
     private static boolean onSouthShore(double x, double z) {
