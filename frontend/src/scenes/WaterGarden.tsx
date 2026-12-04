@@ -33,6 +33,7 @@ import {
   landY,
   mergeParts,
   placeInstances,
+  seatOnBed,
   wetIslandPoints,
 } from './waterGardenKit'
 import type { Part, Placement } from './waterGardenKit'
@@ -85,9 +86,15 @@ function bankRocks() {
       const reach = (random() - 0.3) * 0.5
       const px = x + nx * reach
       const pz = z + nz * reach
-      items.push({
-        position: [px, Math.max(landY(px, pz), WATER_Y) + scale[1] * 0.25, pz],
+      const [py, sy] = seatOnBed(
+        px,
+        pz,
+        Math.max(landY(px, pz), WATER_Y) + scale[1] * 0.25,
         scale,
+      )
+      items.push({
+        position: [px, py, pz],
+        scale: [scale[0], sy, scale[2]],
         yaw: random() * Math.PI,
         tilt: [(random() - 0.5) * 0.3, (random() - 0.5) * 0.3],
         color: STONES[Math.floor(random() * STONES.length)],
@@ -97,9 +104,20 @@ function bankRocks() {
         const back = 0.55 + random() * 0.35
         const ux = x - nx * back
         const uz = z - nz * back
+        const upperScale: [number, number, number] = [
+          upper * 1.1,
+          upper * 0.6,
+          upper,
+        ]
+        const [uy, usy] = seatOnBed(
+          ux,
+          uz,
+          Math.max(landY(ux, uz), WATER_Y) + upper * 0.2,
+          upperScale,
+        )
         items.push({
-          position: [ux, Math.max(landY(ux, uz), WATER_Y) + upper * 0.2, uz],
-          scale: [upper * 1.1, upper * 0.6, upper],
+          position: [ux, uy, uz],
+          scale: [upperScale[0], usy, upperScale[2]],
           yaw: random() * Math.PI,
           tilt: [(random() - 0.5) * 0.3, (random() - 0.5) * 0.3],
           color: STONES[Math.floor(random() * STONES.length)],

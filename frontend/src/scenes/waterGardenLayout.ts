@@ -106,6 +106,29 @@ export function islandRadius(x: number, z: number) {
   return Math.hypot(dx, dz) / wobble
 }
 
+/**
+ * 섬 바닥(평평한 부분) 안인지. 걸을 수 있는 섬 전체이며 서버의 onIsland와 같은 식이다.
+ * 윤곽(r=1)에서 안쪽 7%는 물에 닿는 비탈이라 남긴다(0.9 안쪽은 평지, 그 밖은 물가로 완만히 낮아진다).
+ */
+export const ISLAND_WALK_RADIUS = 0.93
+export function onIslandFloor(x: number, z: number) {
+  return islandRadius(x, z) < ISLAND_WALK_RADIUS
+}
+
+/** 종루 섬 바닥, 나무다리, 징검다리(양끝·둘레 여유 포함). 이 안에서는 보이는 물체와 상관없이 걸음을 막지 않는다. */
+export function inBellZone(x: number, z: number) {
+  return (
+    onIslandFloor(x, z) ||
+    inside(x, z, STEPPING_LANDING) ||
+    (Math.abs(x - STEPPING.x) <= STEPPING.halfWidth + 0.4 &&
+      z <= STEPPING.shoreZ + 1 &&
+      z >= STEPPING.islandZ - 4) ||
+    (Math.abs(x - BRIDGE.x) <= BRIDGE.halfWidth + 0.4 &&
+      z <= BRIDGE.z0 + 1 &&
+      z >= BRIDGE.z1 - 1)
+  )
+}
+
 /** 섬 윤곽 위 한 점: angle(rad, 0 = 동쪽, 증가하면 남쪽으로 돈다), 반지름 비율 ratio. */
 export function islandPoint(angle: number, ratio = 1): Point {
   const wobble =
@@ -269,6 +292,8 @@ const STEPPING_AREA: Rect = [
   -57.2,
   PLAZA_NORTH_Z,
 ]
+/** 징검다리 끝과 섬 눈밭 사이 물가 띠. 징검돌 폭(±0.8)만 걷게 두면 섬 가장자리 돌 앞에서 길이 끊겨, 경계석을 따라 넓게 잇는다. */
+export const STEPPING_LANDING: Rect = [4.2, 14.2, -54.5, -50.2]
 export const ISLAND_YARD: Rect = [-16.7, 19.7, -77.6, -57]
 export const ISLAND_NECK: Rect = [-3, 5, -57.2, -53.8]
 
@@ -276,6 +301,7 @@ export const ISLAND_NECK: Rect = [-3, 5, -57.2, -53.8]
 export const WATER_GARDEN_AREAS: Rect[] = [
   BRIDGE_AREA,
   STEPPING_AREA,
+  STEPPING_LANDING,
   ISLAND_YARD,
   ISLAND_NECK,
 ]
@@ -301,6 +327,9 @@ export function gardenHeight(x: number, z: number, baseY: number) {
   }
   if (inside(x, z, PODIUM)) return ISLAND_TOP + ISLAND_BELL.podium
   if (inside(x, z, ISLAND_YARD) || inside(x, z, ISLAND_NECK)) return ISLAND_TOP
+  if (onIslandFloor(x, z)) return islandHeight(x, z) ?? ISLAND_TOP
+  if (inside(x, z, STEPPING_LANDING))
+    return Math.max(STEPPING_TOP, islandHeight(x, z) ?? STEPPING_TOP)
   if (inside(x, z, STEPPING_AREA)) {
     if (z >= STEPPING.shoreZ) return baseY + shoreBerm(x, z)
     return Math.max(STEPPING_TOP, islandHeight(x, z) ?? STEPPING_TOP)

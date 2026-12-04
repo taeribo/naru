@@ -1,5 +1,6 @@
 import { DEMIZUYA, DEMIZUYA_SCALE } from './plazaGardenLayout'
 import { ZONES } from './terrain'
+import { ISLAND_BELL } from './waterGardenLayout'
 
 /**
  * 체험 건물의 놓임새(순수 데이터)와 그 위를 걸을 때의 바닥 높이.
@@ -62,6 +63,28 @@ export function bellCord(theta: number, pulled: number) {
   const ky = Math.max(0.55, ay - length)
   return { ax, ay, kx, ky }
 }
+/** 종루 기둥 줄(구역 안쪽 좌표): 좌우(x)와 앞뒤(z) 위치. 기둥은 양옆에만 선다. */
+export const BELL_COL_X = 11.5
+export const BELL_COL_Z = 5.2
+/** 옆줄 가운데 기둥은 뒤로 물려, 당목과 방문자가 드나드는 z 0 근처를 비운다. */
+export const BELL_COL_MID_Z = -BELL_COL_Z / 2
+/** 기둥을 받치는 둥근 주춧돌 반지름(구역 안쪽 좌표). */
+const BELL_FOOT_R = 1.12
+
+/** 종루 기둥 주춧돌(여유 포함) 안인지. 길찾기에서 막는다. */
+export function insideBellTower(x: number, z: number) {
+  const reach = BELL_FOOT_R * BELL_SCALE + 0.05
+  return [-BELL_COL_X, BELL_COL_X].some((cx) =>
+    [-BELL_COL_Z, BELL_COL_MID_Z, BELL_COL_Z].some(
+      (cz) =>
+        Math.hypot(
+          x - (ISLAND_BELL.x + cx * BELL_SCALE),
+          z - (ISLAND_BELL.z + cz * BELL_SCALE),
+        ) < reach,
+    ),
+  )
+}
+
 /** 에마당: 벚나무 마당 서쪽에 서서 앞이 운세 곁길에서 오는 북동쪽을 본다. */
 export const WISH_YAW = Math.PI / 2
 export const WISH_SCALE = 1.9

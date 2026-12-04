@@ -347,7 +347,9 @@ class WorldRoomsTest {
         long tick = 1;
         WorldRooms.Player last = null;
 
-        double[][] route = {{0, -30}, {0, -45}, {0, -56}, {4.5, -60}, {9.2, -56}, {9.2, -46}, {9.2, -39}, {9.2, -36}, {-10, -36}, {-10, -39.2}, {-19, -39.2}, {0.5, -39.2}, {18, -39.2},
+        double[][] route = {{0, -30}, {0, -45}, {0, -56}, {4.5, -60},
+                // The whole round island floor is walkable, not just the strip behind the bridge.
+                {-20, -68}, {24, -68}, {-8, -58}, {5, -52}, {13.5, -52}, {9.2, -56}, {9.2, -46}, {9.2, -39}, {9.2, -36}, {-10, -36}, {-10, -39.2}, {-19, -39.2}, {0.5, -39.2}, {18, -39.2},
                 // The small stone shrine stands on the shore at x 26.4~30.8, so go round in front of it.
                 {25, -40.4}, {25.4, -37.2}, {31.5, -37.2}, {34, -39.2}, {38, -38.5}, {42, -38.4}};
         for (double[] stop : route) {
