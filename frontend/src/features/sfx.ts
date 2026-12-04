@@ -4,7 +4,7 @@ import { ambienceOutput } from './ambience'
  * 체험·이동 효과음. 음원 파일 없이 Web Audio로 합성한다.
  * 소리가 켜져 있을 때만 효과음 버스(소리 설정의 효과음 음량)로 들리고, 내 캐릭터가 하는 일에만 소리를 낸다.
  *
- * - 한 번 울리는 소리: playFootstep, playKoiPlop, playLadleDip, playShake, playStickDraw
+ * - 한 번 울리는 소리: playFootstep, playClap, playCoin, playKoiPlop, playLadleDip, playShake, playStickDraw
  * - 이어지는 소리: setLoop(이름, 크기 0~1). 매 프레임(또는 상태가 바뀔 때) 크기를 넘기면 부드럽게 따라간다.
  */
 
@@ -276,6 +276,51 @@ export function playShake(seconds: number, swingsPerSecond = 7) {
       })
     }
   }
+}
+
+/** 참배 손뼉 한 번: 맑고 짧게 탁. */
+export function playClap() {
+  const out = output()
+  if (!out) return
+  const now = out.context.currentTime + 0.005
+  grain(out, now, {
+    frequency: jitter(1500, 0.08),
+    q: 0.9,
+    level: 0.32,
+    attack: 0.002,
+    decay: 0.07,
+  })
+  grain(out, now, {
+    type: 'lowpass',
+    frequency: 520,
+    level: 0.16,
+    attack: 0.002,
+    decay: 0.05,
+  })
+}
+
+/** 새전(동전)이 나무 새전함 살에 부딪치며 떨어지는 소리: 쨍그랑 몇 번 뒤 둔한 툭. */
+export function playCoin() {
+  const out = output()
+  if (!out) return
+  const now = out.context.currentTime + 0.005
+  const bounces = [0, 0.09, 0.15]
+  bounces.forEach((at, index) => {
+    for (const ratio of [1, 2.76, 5.4]) {
+      tone(out, now + at, {
+        from: 3150 * ratio * jitter(1, 0.02),
+        level: (0.07 / ratio) * (1 - index * 0.3),
+        decay: 0.18 / Math.sqrt(ratio),
+      })
+    }
+  })
+  grain(out, now + 0.22, {
+    type: 'lowpass',
+    frequency: 650,
+    level: 0.12,
+    attack: 0.003,
+    decay: 0.06,
+  })
 }
 
 /** 운세통을 기울여 막대 하나가 구멍으로 미끄러져 나오는 소리. */

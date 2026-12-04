@@ -83,9 +83,8 @@ public class WorldRooms {
     // {x, z, scale}; matches the rendered pine and maple trunks in waterGardenLayout.ts.
     private static final double[][] WATER_GARDEN_TRUNKS = {
             {-2.8, -68.6, 1.05}, {3.2, -69.8, 1.2}, {12.2, -61, 0.85},
-            {-5.8, -66.4, 0.9}, {-19.8, -39.8, 0.85}, {24.6, -39.3, 0.95},
-            {33, -39.6, 1}, {-5.2, -64.2, 1.1}, {10.2, -64.8, 0.95},
-            {-18.8, -40.2, 1.1}, {27.6, -39.7, 1.15},
+            {-5.8, -66.4, 0.9}, {-19.8, -39.8, 0.85},
+            {-5.2, -64.2, 1.1}, {10.2, -64.8, 0.95}, {-18.8, -40.2, 1.1},
     };
 
     private final Map<Integer, Room> rooms = new LinkedHashMap<>();
