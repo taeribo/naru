@@ -5,6 +5,7 @@ import {
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
+  CapsuleGeometry,
   Color,
   ConeGeometry,
   CylinderGeometry,
@@ -340,6 +341,9 @@ const sphere = (radius: number, width = 12, height = 10) =>
 const cylinder = (top: number, bottom: number, height: number, sides = 14) =>
   new CylinderGeometry(top, bottom, height, sides)
 const box = (x: number, y: number, z: number) => new BoxGeometry(x, y, z)
+/** 세로(y축)로 선 캡슐. length는 둥근 끝을 뺀 몸통 길이. */
+const capsule = (radius: number, length: number) =>
+  new CapsuleGeometry(radius, length, 4, 10)
 
 /** 얼굴 앞면을 덮는 분장 판(머리 구에서 앞쪽 조각을 떼어 낸 모양). */
 const MAKEUP_PATCH = new SphereGeometry(
@@ -624,18 +628,23 @@ function leg(drop: number, extra: Piece[]): Piece[] {
   ]
 }
 
+const ARM_LENGTH = 0.3
+const armTilt = (side: number) => side * 0.16
+/** 어깨 관절에서 팔 방향으로 distance만큼 내려간 점. */
+const alongArm = (side: number, distance: number): Vec3 => [
+  Math.sin(armTilt(side)) * distance,
+  -Math.cos(armTilt(side)) * distance,
+  0,
+]
+
 /**
  * 어깨에서 늘어진 원기둥 팔. 원점은 어깨 관절.
  * 소매는 끝으로 갈수록 살짝 넓어지고, 소맷부리에서 손목과 손이 나온다.
  */
 function arm(side: number, sleeve: string | null, flare: number): Piece[] {
-  const tilt = side * 0.16
-  const length = 0.3
-  const along = (distance: number): Vec3 => [
-    Math.sin(tilt) * distance,
-    -Math.cos(tilt) * distance,
-    0,
-  ]
+  const tilt = armTilt(side)
+  const length = ARM_LENGTH
+  const along = (distance: number) => alongArm(side, distance)
   return [
     { geometry: sphere(0.068, 12, 10), color: sleeve },
     {
@@ -656,6 +665,152 @@ function arm(side: number, sleeve: string | null, flare: number): Piece[] {
       position: along(length + 0.06),
     },
   ]
+}
+
+/*
+ * 사진 포즈(브이·볼하트)에서만 쓰는 벙어리장갑 같은 손. 평소의 둥근 손 대신 팔 끝(손목)에 붙인다.
+ * 원점은 손목, 손가락은 -y로 뻗는다. 팔을 들면 +z가 앞(카메라 쪽)을 향하므로 브이는 손바닥을 +z로 둔다.
+ * 손가락은 굵은 캡슐 두어 개로만 나눠 장갑처럼 뭉툭하게 보이게 한다.
+ */
+type HandGesture = 'rest' | 'v' | 'heart'
+const HAND_WRIST = ARM_LENGTH + 0.045
+/**
+ * 손목 꺾기(rad, 팔을 드는 방향과 같은 축). 팔을 앞으로 든 채라 손끝이 카메라를 향하므로
+ * 손목을 젖혀 손끝이 위를 보게 하고 손바닥·손 모양이 정면에서 보이게 한다.
+ */
+const WRIST_BEND: Record<HandGesture, number> = {
+  rest: 0,
+  v: 0.45,
+  heart: 1.05,
+}
+
+function mittenPieces(gesture: HandGesture, side: number): Piece[] {
+  // 몸 안쪽(얼굴 가운데) 방향의 x 부호.
+  const inward = -side
+  switch (gesture) {
+    case 'v': {
+      const finger = (dir: number): Piece => {
+        const angle = dir * 0.3
+        const base: Vec3 = [dir * 0.013, -0.068, -0.002]
+        const reach = 0.046
+        return {
+          geometry: capsule(0.0175, 0.05),
+          color: SKIN,
+          position: [
+            base[0] + Math.sin(angle) * reach,
+            base[1] - Math.cos(angle) * reach,
+            base[2],
+          ],
+          rotation: [0, 0, angle],
+        }
+      }
+      return [
+        // 주먹(손등·손바닥).
+        {
+          geometry: sphere(0.043, 14, 12),
+          color: SKIN,
+          position: [0, -0.042, 0],
+          scale: [1.05, 1.0, 0.82],
+        },
+        // 접은 약지·새끼를 하나로 뭉친 마디.
+        {
+          geometry: capsule(0.02, 0.028),
+          color: SKIN,
+          position: [-inward * 0.004, -0.066, 0.019],
+          rotation: [0, 0, Math.PI / 2],
+        },
+        // 접은 손가락을 누르는 엄지.
+        {
+          geometry: capsule(0.015, 0.026),
+          color: SKIN,
+          position: [inward * 0.006, -0.05, 0.034],
+          rotation: [0, 0, Math.PI / 2 - inward * 0.35],
+        },
+        finger(1),
+        finger(-1),
+      ]
+    }
+    case 'heart': {
+      // 볼하트: 손을 반쪽 하트(C자)로 오므려 볼에 댄다. 손끝은 위에서 얼굴 쪽으로 감기고,
+      // 엄지는 아래에서 얼굴 쪽으로 모여 두 손과 얼굴이 하트 모양이 된다.
+      // Rz(a)는 -y(손끝 방향)를 (sin a, -cos a)로 돌린다.
+      const toward = (angle: number, reach: number, from: Vec3): Vec3 => [
+        from[0] + Math.sin(angle) * reach,
+        from[1] - Math.cos(angle) * reach,
+        from[2],
+      ]
+      const rise = inward * 0.28
+      const curl = inward * 1.9
+      const thumb = inward * 2.25
+      const knuckle = toward(rise, 0.062, [0, -0.032, 0])
+      return [
+        // 손바닥.
+        {
+          geometry: sphere(0.04, 14, 12),
+          color: SKIN,
+          position: [0, -0.035, 0],
+          scale: [0.95, 1.05, 0.72],
+        },
+        // 네 손가락을 감싼 장갑: 위로 솟았다가
+        {
+          geometry: capsule(0.024, 0.03),
+          color: SKIN,
+          position: toward(rise, 0.035, [0, -0.04, 0]),
+          rotation: [0, 0, rise],
+          scale: [1, 1, 0.8],
+        },
+        // 마디를 둥글게 이어
+        {
+          geometry: sphere(0.024, 12, 10),
+          color: SKIN,
+          position: knuckle,
+          scale: [1, 1, 0.8],
+        },
+        // 얼굴 쪽 아래로 감긴다.
+        {
+          geometry: capsule(0.021, 0.02),
+          color: SKIN,
+          position: toward(curl, 0.022, knuckle),
+          rotation: [0, 0, curl],
+          scale: [1, 1, 0.8],
+        },
+        // 엄지: 손목 쪽에서 얼굴 쪽 아래로.
+        {
+          geometry: capsule(0.015, 0.024),
+          color: SKIN,
+          position: toward(thumb, 0.03, [inward * 0.022, -0.028, 0]),
+          rotation: [0, 0, thumb],
+        },
+      ]
+    }
+    case 'rest':
+      // 자연스럽게 내린 손: 장갑 몸통과 앞쪽 엄지.
+      return [
+        {
+          geometry: sphere(0.043, 14, 12),
+          color: SKIN,
+          position: [0, -0.05, 0],
+          scale: [0.76, 1.4, 1.0],
+        },
+        {
+          geometry: capsule(0.016, 0.024),
+          color: SKIN,
+          position: [inward * 0.012, -0.034, -0.034],
+          rotation: [0.55, 0, 0],
+        },
+      ]
+  }
+}
+
+const mittens = new Map<string, BufferGeometry>()
+function mittenGeometry(gesture: HandGesture, side: number) {
+  const key = `${gesture}:${side}`
+  let geometry = mittens.get(key)
+  if (!geometry) {
+    geometry = bake(mittenPieces(gesture, side))
+    mittens.set(key, geometry)
+  }
+  return geometry
 }
 
 type Parts = {
@@ -980,10 +1135,18 @@ type Baked = {
   skirt?: BufferGeometry
   leg: BufferGeometry
   arms: [BufferGeometry, BufferGeometry]
+  /** 손(팔 끝의 구)을 뺀 팔. 사진 포즈에서 장갑 손을 따로 붙일 때 쓴다. */
+  bareArms: [BufferGeometry, BufferGeometry]
   hip: number
   shoulder: [number, number]
   legSpread: number
 }
+
+/** 팔 조각의 마지막은 손 구다. bake가 도형을 바꾸므로 복제해서 쓴다. */
+const withoutHand = (pieces: Piece[]) =>
+  pieces
+    .slice(0, -1)
+    .map((piece) => ({ ...piece, geometry: piece.geometry.clone() }))
 
 const bakedLooks = new Map<string, Baked>()
 
@@ -1015,6 +1178,10 @@ function bakedLook(
     body: bake(parts.body),
     skirt: parts.skirt && bake([parts.skirt]),
     leg: bake(parts.leg),
+    bareArms: [
+      bake(withoutHand(parts.arms[0])),
+      bake(withoutHand(parts.arms[1])),
+    ],
     arms: [bake(parts.arms[0]), bake(parts.arms[1])],
     hip: parts.hip,
     shoulder: parts.shoulder,
@@ -1082,8 +1249,8 @@ function photoMotion(pose: PhotoPose, time: number) {
       // 볼하트: 두 팔을 얼굴 앞쪽으로 들어 손을 양 볼(눈 아래)에 댄다.
       // 팔을 머리 위로 너무 올리거나 가운데로 모으면 손이 큰 머리 속이나 턱 밑으로 숨는다.
       return {
-        left: { x: blend(2.25), z: 0.3 * settle },
-        right: { x: blend(2.25), z: 0.3 * settle },
+        left: { x: blend(1.95), z: 0.16 * settle },
+        right: { x: blend(1.95), z: 0.16 * settle },
         bow: 0,
         tilt: 0.07 * settle + breathe * 0.4,
       }
@@ -1347,6 +1514,9 @@ export function VisitorModel({
     reaction === 'wave' ? 'smile' : (reaction ?? undefined),
   )
   const legPivot = model.skirt ? KIMONO_ANKLE_PIVOT : model.hip
+  // 브이·볼하트 포즈에서만 장갑 손으로 바꾼다. [왼손, 오른손]
+  const hands: [HandGesture, HandGesture] | null =
+    pose === 'v' ? ['rest', 'v'] : pose === 'heart' ? ['heart', 'heart'] : null
   const skirt = useRef<Mesh>(null)
   const legs = useRef<(Group | null)[]>([])
   const arms = useRef<(Group | null)[]>([])
@@ -1616,7 +1786,22 @@ export function VisitorModel({
               arms.current[index] = node
             }}
           >
-            <mesh geometry={model.arms[index]} material={model.material} />
+            {hands ? (
+              <>
+                <mesh
+                  geometry={model.bareArms[index]}
+                  material={model.material}
+                />
+                <mesh
+                  geometry={mittenGeometry(hands[index], side)}
+                  material={model.material}
+                  position={alongArm(side, HAND_WRIST)}
+                  rotation={[WRIST_BEND[hands[index]], 0, armTilt(side)]}
+                />
+              </>
+            ) : (
+              <mesh geometry={model.arms[index]} material={model.material} />
+            )}
             {index === 1 && pose === 'ladle' && (
               <group position-y={-0.36}>
                 <mesh
