@@ -12,7 +12,7 @@ const WATER_CHECK_INTERVAL = 0.12
 function streamVolume(x: number, y: number, z: number) {
   if (y >= 1.5 || !isNearWater(x, z, WATER_RANGE)) return 0
   const distance = distanceToOutline(x, z)
-  return (1 - MathUtils.smoothstep(distance, 0.15, WATER_RANGE)) * 0.65
+  return (1 - MathUtils.smoothstep(distance, 0.15, WATER_RANGE)) * 0.455
 }
 
 /** VisitorModel의 걷기 위상 속도(phase += delta * 9 * 걷기 세기)와 같다. 위상 π마다 한 걸음. */

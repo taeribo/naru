@@ -74,6 +74,7 @@ import { OnsenApproach } from './OnsenApproach'
 import { OnsenTamago } from './OnsenTamago'
 import { HANG_SPOT, WishHang } from './WishHang'
 import { BellRing } from './BellRing'
+import { AmbientZones } from './AmbientZones'
 import type { Snack } from './OnsenTamago'
 import { PicnicSeating, StallFood } from './StallFood'
 import { StallSeating } from './StallSeating'
@@ -910,6 +911,7 @@ export function PlazaScene({
         <AfterFirstFrame />
         <ShareMaterials />
         {!drawing && <ShaderWarmUp onReady={startDrawing} />}
+        <AmbientZones visitor={visitor} />
         <BellRing
           signal={bellSignal}
           visitor={visitor}

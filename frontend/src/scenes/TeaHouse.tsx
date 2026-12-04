@@ -29,6 +29,7 @@ import { SteamPlume } from './SteamPlume'
 import { teaView } from './teaView'
 import { useSurface } from './surfaces'
 import { DRINK_SECONDS, POUR_SECONDS } from './VisitorModel'
+import { playClip } from '../features/sounds'
 
 /**
  * 정원 동쪽의 다실(11.2m × 9.6m). 남쪽 문으로 들어가 안에서 다과상 앞에 앉아 차를 따라 마실 수 있다.
@@ -605,6 +606,11 @@ function TeaService({
   useEffect(() => {
     if (stage === 'walking' && snack?.arrived) setStage('seated')
   }, [stage, snack, setStage])
+
+  // 차를 따를 때의 소리. 마실 때는 소리를 내지 않는다.
+  useEffect(() => {
+    if (stage === 'pouring') return playClip('pour')
+  }, [stage])
 
   useEffect(() => {
     if (stage !== 'pouring') return

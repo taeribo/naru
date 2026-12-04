@@ -21,6 +21,101 @@ const PERFECT_TONES = [
  */
 const BUS_BOOST = 2
 
+/**
+ * 녹음 음원(public/audio). 약하게: soft, 크게: toll(교회 종), 금빛 구간: deep + toll 겹침.
+ * 받거나 풀지 못하면 아래 합성음으로 대신 울린다.
+ */
+const CLIPS = {
+  soft: 'bell-soft.mp3',
+  toll: 'bell-toll.mp3',
+  deep: 'bell-deep.mp3',
+} as const
+type Clip = keyof typeof CLIPS
+/** 이 세기 밑이면 약하게 친 소리를 쓴다(BellResult 'soft' 경계와 같다). */
+const SOFT_BELOW = 0.33
+
+const clips = new Map<Clip, Promise<AudioBuffer>>()
+
+function loadClip(audio: BaseAudioContext, name: Clip) {
+  let buffer = clips.get(name)
+  if (!buffer) {
+    buffer = fetch(`${import.meta.env.BASE_URL}audio/${CLIPS[name]}`)
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status))
+        return response.arrayBuffer()
+      })
+      .then((data) => audio.decodeAudioData(data))
+    buffer.catch(() => clips.delete(name))
+    clips.set(name, buffer)
+  }
+  return buffer
+}
+
+/** 음원 하나를 틀고, 끝나면 풀린다. 시작을 늦추거나 음높이를 살짝 비틀 수 있다. */
+function playBuffer(
+  audio: BaseAudioContext,
+  out: AudioNode,
+  buffer: AudioBuffer,
+  level: number,
+  delay = 0,
+  rate = 1,
+) {
+  const source = audio.createBufferSource()
+  const gain = audio.createGain()
+  source.buffer = buffer
+  source.playbackRate.value = rate
+  gain.gain.value = level
+  source.connect(gain).connect(out)
+  return new Promise<void>((resolve) => {
+    source.onended = () => {
+      gain.disconnect()
+      resolve()
+    }
+    source.start(audio.currentTime + delay)
+  })
+}
+
+/**
+ * 세기에 맞는 녹음 소리를 튼다.
+ * - 금빛 구간: 묵직한 울림과 교회 종을 아주 조금 어긋나게 겹쳐 웅장하게.
+ * - 크게(보통 이상): 교회 종, 세기만큼 크게.
+ * - 약하게: 약하게 친 소리.
+ */
+async function strikeClip(
+  audio: BaseAudioContext,
+  out: AudioNode,
+  { power, perfect }: BellStrike,
+) {
+  if (perfect) {
+    const [deep, toll] = await Promise.all([
+      loadClip(audio, 'deep'),
+      loadClip(audio, 'toll'),
+    ])
+    // 두 소리가 겹치면 커지므로 눌러서 찌그러지지 않게 한다.
+    const limiter = audio.createDynamicsCompressor()
+    limiter.threshold.value = -10
+    limiter.ratio.value = 6
+    limiter.connect(out)
+    await Promise.all([
+      playBuffer(audio, limiter, deep, 0.95),
+      // 종소리는 조금 늦게, 반음보다 작게 낮춰 맥놀이가 생기게 한다.
+      playBuffer(audio, limiter, toll, 0.75, 0.06, 0.985),
+    ])
+    limiter.disconnect()
+    return
+  }
+  if (power < SOFT_BELOW) {
+    await playBuffer(audio, out, await loadClip(audio, 'soft'), 0.7 + power)
+    return
+  }
+  await playBuffer(
+    audio,
+    out,
+    await loadClip(audio, 'toll'),
+    0.55 + 0.45 * power,
+  )
+}
+
 export interface BellStrike {
   /** 친 세기(0~1). 클수록 크고 길게 울린다. */
   power: number
@@ -104,8 +199,8 @@ function strike(
 }
 
 /**
- * 범종 소리: 낮은 울림과 배음 몇 개를 겹쳐 길게 잦아들게 한다.
- * 약하게 치면 작고 짧게, 세게 치면 크고 길게 울리며, 금빛 구간에서 놓으면 맑은 소리가 더해진다.
+ * 범종 소리: 녹음 음원(약하게 / 크게 / 금빛 구간 겹침)을 쓰고, 음원을 쓸 수 없으면 낮은 울림과
+ * 배음 몇 개를 겹친 합성음으로 대신한다. 합성음은 약하면 작고 짧게, 세면 크고 길게 울린다.
  * 소리가 켜져 있으면 효과음 음량을 따르고, 꺼져 있어도 종을 친 사람에게는 예전처럼 들린다.
  */
 export async function playBell(
@@ -113,13 +208,21 @@ export async function playBell(
 ) {
   const shared = ambienceOutput()
   if (shared) {
-    await strike(shared.context, shared.sfx, BUS_BOOST, hit)
+    try {
+      await strikeClip(shared.context, shared.sfx, hit)
+    } catch {
+      await strike(shared.context, shared.sfx, BUS_BOOST, hit)
+    }
     return
   }
   const audio = new AudioContext()
   try {
     await audio.resume()
-    await strike(audio, audio.destination, 1, hit)
+    try {
+      await strikeClip(audio, audio.destination, hit)
+    } catch {
+      await strike(audio, audio.destination, 1, hit)
+    }
   } finally {
     await audio.close()
   }

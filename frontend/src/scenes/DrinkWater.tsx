@@ -5,6 +5,7 @@ import type { Seat, Snack } from './OnsenTamago'
 import { DEMIZUYA_PAD } from './hallLayout'
 import { DEMIZUYA, DEMIZUYA_SCALE } from './plazaGardenLayout'
 import { DRINK_SECONDS } from './VisitorModel'
+import { playClip } from '../features/sounds'
 
 /** 돌 수반 앞에서 버튼이 나타나는 거리. */
 const NEAR_DISTANCE = 6
@@ -57,12 +58,17 @@ export function DrinkWater({
   useEffect(() => {
     if (!drinking) return
     setStage('drinking')
+    // 샘물을 따르는 소리만 낸다. 마시는 소리는 없다.
+    const stopSound = playClip('pour')
     const timer = window.setTimeout(() => {
       onSnack(null)
       setLine(Math.floor(Math.random() * AFTERTASTES.length))
       setStage('done')
     }, DRINK_SECONDS * 1000)
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.clearTimeout(timer)
+      stopSound()
+    }
   }, [drinking, onSnack])
 
   useEffect(() => {

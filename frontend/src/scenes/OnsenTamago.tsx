@@ -5,6 +5,7 @@ import type { WorldPlayer } from '../services/world'
 import { LADLE_SECONDS } from './VisitorModel'
 import type { ShopKind } from './shopStyles'
 import { playLadleDip, setLoop, stopLoop } from '../features/sfx'
+import { playClip } from '../features/sounds'
 import type { VisitorPose } from './VisitorModel'
 import {
   CanvasTexture,
@@ -628,6 +629,7 @@ export function OnsenTamago({
   }
 
   const eating = !!snack?.arrived && snack.pose === 'eat' && !snack.food
+  useEffect(() => (eating ? playClip('eggCrack') : undefined), [eating])
   const busy = stage === 'walking' || stage === 'ladling' || stage === 'boiling'
   const showPanel = (near && !snack) || busy || eating || ate
 
