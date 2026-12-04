@@ -10,6 +10,7 @@ import { WishPanel } from '../features/WishPanel'
 import { PlazaMovement } from '../scenes/PlazaMovement'
 import type { PlazaVector } from '../scenes/PlazaMovement'
 import { PlazaScene } from '../scenes/PlazaScene'
+import { movementHitsScene } from '../scenes/movementCollision'
 import {
   canWalkStraight,
   loadWalkableMap,
@@ -67,8 +68,11 @@ export function App() {
   const heading = useRef<{ x: number; z: number } | null>(null)
 
   function sendMove(x: number, z: number) {
-    heading.current = { x, z }
+    const goal = { x, z }
+    if (ownPlayer && movementHitsScene(ownPlayer, goal)) return false
+    heading.current = goal
     world.move(x, z)
+    return true
   }
 
   useEffect(loadWalkableMap, [])
@@ -94,7 +98,7 @@ export function App() {
     })
     const first = points.shift()
     route.current = points
-    if (first) sendMove(first.x, first.z)
+    if (first && !sendMove(first.x, first.z)) route.current = []
   }
 
   // 경유지에 닿으면 다음 경유지로 간다.
@@ -111,8 +115,8 @@ export function App() {
     if (distance > (onStair ? 0.05 : 0.3)) return
     // 아직 모서리에 도착하기 전이라면 장애물을 가로지르는 지름길을 보내지 않는다.
     if (distance > 0.05 && !canWalkStraight(ownPlayer, next)) return
-    route.current = route.current.slice(1)
-    sendMove(next.x, next.z)
+    if (sendMove(next.x, next.z)) route.current = route.current.slice(1)
+    else if (distance <= 0.05) route.current = []
   })
 
   useEffect(() => {
@@ -254,10 +258,8 @@ export function App() {
         x: clampX(ownPlayer.x + step.x),
         z: clampZ(ownPlayer.z + step.z),
       }
-      if (canWalkStraight(ownPlayer, target)) {
-        sendMove(target.x, target.z)
+      if (canWalkStraight(ownPlayer, target) && sendMove(target.x, target.z))
         return
-      }
     }
   }
 
