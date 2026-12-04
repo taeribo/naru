@@ -19,7 +19,7 @@ import { insideNorthShrine } from './shrineLayout'
 import { insidePagoda } from './pagodaLayout'
 import { insideBambooWall, insidePond } from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
-import { BRIDGE, onSouthShore } from './waterGardenLayout'
+import { BRIDGE, inBellZone, onSouthShore } from './waterGardenLayout'
 import {
   CASTLE_FLOORS,
   CHERRY_POSITION,
@@ -236,6 +236,8 @@ export function loadWalkableMap() {
         z >= BRIDGE.z1
       )
         grown[index] = 0
+      // 종루 섬·돌다리는 보이는 물체(기둥·석등·난간)와 상관없이 전부 연다.
+      if (inBellZone(x, z) && isWalkable(x, z)) grown[index] = 0
     }
     blocked = grown
     blockedDry = new Uint8Array(grown)

@@ -115,6 +115,16 @@ export function onIslandFloor(x: number, z: number) {
   return islandRadius(x, z) < ISLAND_WALK_RADIUS
 }
 
+/** 종루 섬 바닥과 돌다리(양끝·난간 둘레 여유 포함). 이 안에서는 보이는 물체와 상관없이 걸음을 막지 않는다. */
+export function inBellZone(x: number, z: number) {
+  return (
+    onIslandFloor(x, z) ||
+    (Math.abs(x - BRIDGE.x) <= BRIDGE.halfWidth + 0.4 &&
+      z <= BRIDGE.z0 + 1 &&
+      z >= BRIDGE.z1 - 1)
+  )
+}
+
 /** 섬 윤곽 위 한 점: angle(rad, 0 = 동쪽, 증가하면 남쪽으로 돈다), 반지름 비율 ratio. */
 export function islandPoint(angle: number, ratio = 1): Point {
   const wobble =

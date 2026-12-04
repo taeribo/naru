@@ -10,6 +10,7 @@ import type {
 import { hallFloor } from './hallLayout'
 import { onsenGround } from './onsenEntry'
 import { groundHeight } from './terrain'
+import { inBellZone } from './waterGardenLayout'
 
 type Position = { x: number; z: number; floor?: number }
 
@@ -98,6 +99,8 @@ export function movementHitsScene(from: Position, to: Position) {
   const dz = to.z - from.z
   const distance = Math.hypot(dx, dz)
   if (!roots.size || distance < 0.01) return false
+  // 종루 섬·돌다리 안의 이동은 물체가 있어도 막지 않는다.
+  if (inBellZone(from.x, from.z) && inBellZone(to.x, to.z)) return false
   const nearby: Mesh[] = []
   corridor.min.set(
     Math.min(from.x, to.x) - 0.4,
