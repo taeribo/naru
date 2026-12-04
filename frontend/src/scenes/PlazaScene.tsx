@@ -56,6 +56,7 @@ import { Animals } from './Animals'
 import { NorthShrine } from './NorthShrine'
 import { ShrinePrayer } from './ShrinePrayer'
 import { PlazaVisitors } from './PlazaVisitors'
+import type { VisitorEmote } from './VisitorModel'
 import { Sky } from './Sky'
 import { FestivalRim } from './FestivalRim'
 import { Forecourt } from './Forecourt'
@@ -755,6 +756,7 @@ export function PlazaScene({
   onOpenZone,
   onCameraBearing,
   world,
+  emote,
   wishSignal = 0,
   bellSignal = 0,
   fortuneSignal = 0,
@@ -764,6 +766,7 @@ export function PlazaScene({
 }: {
   onOpenZone: (zone: ZoneId) => void
   onCameraBearing: (bearing: number) => void
+  emote: VisitorEmote | null
   /** 소원패를 걸 때마다 늘어나는 값. 늘어나면 걸이 앞으로 가서 패를 건다. */
   wishSignal?: number
   /** 종 울리기를 누를 때마다 늘어나는 값. 늘어나면 종각으로 가서 종을 친다. */
@@ -911,6 +914,7 @@ export function PlazaScene({
         <PlazaVisitors
           players={world.players}
           ownId={world.id}
+          emote={emote}
           ownPose={ownPose}
           onMove={world.move}
           snack={snack}
