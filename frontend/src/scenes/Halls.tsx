@@ -533,6 +533,7 @@ export function BellHall() {
       </group>
       {/* 당줄: 당목 뒤끝에서 방문자 손까지. 당목이 젖혀지면 윗끝이 따라가고, 당기면 길어진다. */}
       <group
+        userData={{ movementIgnore: true }}
         position={[cord.ax, cord.ay, 0]}
         scale-y={cordLength}
         ref={(node) => {
@@ -544,6 +545,7 @@ export function BellHall() {
         </mesh>
       </group>
       <group
+        userData={{ movementIgnore: true }}
         position={[cord.kx, cord.ky, 0]}
         ref={(node) => {
           bellParts.knob = node

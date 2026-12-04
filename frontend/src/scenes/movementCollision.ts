@@ -1,5 +1,12 @@
 import { Box3, Matrix3, Matrix4, Raycaster, Vector3 } from 'three'
-import type { Group, InstancedMesh, Intersection, Material, Mesh } from 'three'
+import type {
+  Group,
+  InstancedMesh,
+  Intersection,
+  Material,
+  Mesh,
+  Object3D,
+} from 'three'
 import { hallFloor } from './hallLayout'
 import { onsenGround } from './onsenEntry'
 import { groundHeight } from './terrain'
@@ -31,6 +38,13 @@ export function registerMovementGeometry(group: Group) {
 /** 지형·벚나무처럼 삼각형이 많은 메시는 높이 판정이나 차단 구역이 이미 막으므로 벽 검사에서 뺀다(userData.movementIgnore). */
 function solid(material: Material) {
   return material.visible && !material.transparent
+}
+
+/** 메시 자신이나 부모 그룹에 movementIgnore가 있으면 벽으로 보지 않는다(당줄·매듭처럼 움직이는 가는 장식). */
+function ignored(mesh: Object3D) {
+  for (let node: Object3D | null = mesh; node; node = node.parent)
+    if (node.userData.movementIgnore) return true
+  return false
 }
 
 function meshBounds(mesh: Mesh) {
@@ -73,7 +87,8 @@ function hitsWall(mesh: Mesh) {
     }
     normal.copy(hit.face.normal).applyNormalMatrix(normalMatrix)
     // 경사면과 바닥은 높이 판정이 처리하고, 몸을 향하는 벽·기둥의 면만 막는다.
-    return Math.abs(normal.y) < 0.65 && normal.dot(direction) < -0.001
+    // 벽과 거의 나란히 스치는 이동(약 6° 이내)은 막지 않는다. 안 그러면 벽 곁 통로를 정확히 평행으로만 지날 수 있다.
+    return Math.abs(normal.y) < 0.65 && normal.dot(direction) < -0.1
   })
 }
 
@@ -97,7 +112,7 @@ export function movementHitsScene(from: Position, to: Position) {
   for (const root of roots) {
     root.traverseVisible((object) => {
       const mesh = object as Mesh
-      if (!mesh.isMesh || !mesh.geometry || mesh.userData.movementIgnore) return
+      if (!mesh.isMesh || !mesh.geometry || ignored(mesh)) return
       const materials = Array.isArray(mesh.material)
         ? mesh.material
         : [mesh.material]
