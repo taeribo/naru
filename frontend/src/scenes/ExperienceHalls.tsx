@@ -14,7 +14,7 @@ import { ContactShade } from './ContactShade'
 import { SnowCap } from './SnowCap'
 import { SteamPlume } from './SteamPlume'
 import { box, gableEnd, mergeAll, post, templeRoof } from './hallKit'
-import { BELL_SCALE, FORTUNE_HALL, PODIUM_TOP } from './hallLayout'
+import { BELL_SCALE, BELL_TOWER, FORTUNE_HALL, PODIUM_TOP } from './hallLayout'
 import { ISLAND_BELL, ISLAND_BELL_STEPS } from './waterGardenLayout'
 import { PooledLight } from './lightPool'
 import type { Part } from './waterGardenKit'
@@ -572,14 +572,28 @@ export function EmaHall() {
 const BELL_FLOOR = ISLAND_BELL.podium / BELL_SCALE
 const BELL_HALF_W = ISLAND_BELL.halfWidth / BELL_SCALE
 const BELL_HALF_D = ISLAND_BELL.halfDepth / BELL_SCALE
-const BELL_EAVE_Y = 4.2
+/** 2층 처마·1층 차양 높이(구역 안쪽 좌표). */
+const BELL_EAVE_Y = 9.95
+const BELL_SKIRT_Y = 5
 
 function bellParts(): Build {
-  const columns = [-2.75, 2.75].flatMap((x) =>
-    [-1.95, 0, 1.95].map((z) => ({ x, z })),
+  const { deckTop, deckHalfW, deckHalfD, cordTop } = BELL_TOWER
+  // 1층: 앞뒤 줄에 네 기둥, 옆줄에 가운데 기둥. 가운데 칸이 계단과 이어지는 통로다.
+  const lower = [
+    ...[-4.12, -1.37, 1.37, 4.12].flatMap((x) =>
+      [-2.34, 2.34].map((z) => ({ x, z })),
+    ),
+    ...[-4.12, 4.12].map((x) => ({ x, z: 0 })),
+  ]
+  const upper = [-3.6, 3.6].flatMap((x) =>
+    [-2.2, 0, 2.2].map((z) => ({ x, z })),
   )
   const stone: Part[] = [
-    box([BELL_HALF_W * 2, BELL_FLOOR, BELL_HALF_D * 2], [0, BELL_FLOOR / 2, 0]),
+    // 기단: 섬 가장자리 비탈에서도 허공에 뜨지 않게 아래로 더 묻는다.
+    box(
+      [BELL_HALF_W * 2, BELL_FLOOR + 0.8, BELL_HALF_D * 2],
+      [0, (BELL_FLOOR - 0.8) / 2, 0],
+    ),
     ...Array.from({ length: ISLAND_BELL_STEPS.count }, (_, index) => {
       const run = ISLAND_BELL_STEPS.depth / ISLAND_BELL_STEPS.count / BELL_SCALE
       const rise = BELL_FLOOR * (1 - index / ISLAND_BELL_STEPS.count)
@@ -588,73 +602,139 @@ function bellParts(): Build {
         [0, rise / 2, BELL_HALF_D + (index + 0.5) * run],
       )
     }),
-    ...columns.map(({ x, z }) =>
-      box([0.57, 0.18, 0.57], [x, BELL_FLOOR + 0.09, z]),
+    ...lower.map(({ x, z }) =>
+      box([0.66, 0.2, 0.66], [x, BELL_FLOOR + 0.1, z]),
     ),
   ]
   const timber: Part[] = [
-    ...columns.flatMap(({ x, z }) => [
-      post(x, z, BELL_FLOOR + 0.18, 3.36, 0.22),
-      box([0.78, 0.24, 0.64], [x, 3.94, z]),
+    // 1층 기둥과 도리
+    ...lower.map(({ x, z }) => box([0.92, 0.26, 0.76], [x, 4.82, z])),
+    ...[-2.34, 2.34].map((z) => box([9.1, 0.42, 0.46], [0, 4.66, z])),
+    ...[-4.12, 4.12].map((x) => box([0.46, 0.42, 5.2], [x, 4.66, 0])),
+    // 2층 마루: 두꺼운 마루 밑동과 둘레 난간
+    box([deckHalfW * 2, 0.65, deckHalfD * 2], [0, deckTop - 0.325, 0]),
+    ...[-1, 1].flatMap((side) => [
+      box([3.9, 0.12, 0.12], [side * 2.55, deckTop + 0.9, deckHalfD - 0.08]),
+      box([3.9, 0.1, 0.1], [side * 2.55, deckTop + 0.45, deckHalfD - 0.08]),
+      box(
+        [0.12, 0.12, deckHalfD * 2],
+        [side * (deckHalfW - 0.08), deckTop + 0.9, 0],
+      ),
+      box(
+        [0.1, 0.1, deckHalfD * 2],
+        [side * (deckHalfW - 0.08), deckTop + 0.45, 0],
+      ),
     ]),
-    ...[-1.95, 1.95].map((z) => box([6.25, 0.36, 0.4], [0, 3.78, z])),
-    ...[-2.75, 2.75].map((x) => box([0.38, 0.32, 4.72], [x, 4, 0])),
-    ...Array.from({ length: 15 }, (_, index) =>
-      box([0.11, 0.16, 5.88], [(index - 7) * 0.48, 4.09, 0]),
+    box([deckHalfW * 2, 0.12, 0.12], [0, deckTop + 0.9, -(deckHalfD - 0.08)]),
+    box([deckHalfW * 2, 0.1, 0.1], [0, deckTop + 0.45, -(deckHalfD - 0.08)]),
+    ...[-1, 1].flatMap((sx) =>
+      [-1, 1].map((sz) =>
+        post(
+          sx * (deckHalfW - 0.08),
+          sz * (deckHalfD - 0.08),
+          deckTop,
+          0.95,
+          0.09,
+        ),
+      ),
     ),
-    box([7.35, 0.16, 0.21], [0, 4.08, 2.91]),
-    box([7.35, 0.16, 0.21], [0, 4.08, -2.91]),
+    // 2층 기둥과 도리
+    ...upper.map(({ x, z }) => box([0.8, 0.24, 0.66], [x, deckTop + 3.72, z])),
+    ...[-2.2, 2.2].map((z) => box([8.4, 0.38, 0.44], [0, deckTop + 3.45, z])),
+    ...[-3.6, 3.6].map((x) => box([0.44, 0.38, 5], [x, deckTop + 3.45, 0])),
+    // 앞 난간 위 당줄 걸이
+    box([0.16, 0.16, 0.9], [0, cordTop, deckHalfD - 0.1]),
   ]
-  const glow = [-2.22, 2.22].map((x) =>
-    box([0.32, 0.04, 0.24], [x, 3.57, 2.02]),
-  )
-  return { stone, timber, glow }
+  const vermilion: Part[] = [
+    ...lower.map(({ x, z }) => post(x, z, BELL_FLOOR + 0.2, 4.45, 0.24)),
+    ...upper.map(({ x, z }) => post(x, z, deckTop + 0.05, 3.6, 0.18)),
+  ]
+  const glow: Part[] = [
+    ...[-5.2, 5.2].flatMap((x) =>
+      [-3.3, 3.3].map((z) => lantern(x, BELL_EAVE_Y - 0.55, z, 0.3)),
+    ),
+    ...[-5, 5].flatMap((x) =>
+      [-3.1, 3.1].map((z) => lantern(x, BELL_SKIRT_Y - 0.45, z, 0.26)),
+    ),
+  ]
+  // 마루 위에는 얇은 널을 깔고, 당줄이 지나는 앞 가운데는 비워 둔다.
+  const boards: Part[] = [
+    box(
+      [deckHalfW * 2 - 0.1, 0.06, deckHalfD * 2 - 0.1],
+      [0, deckTop + 0.03, 0],
+    ),
+  ]
+  return { stone, timber, vermilion, glow, boards }
 }
 
-/** 섬 위 종각. 범종과 당목은 BellHall이 같은 구역 안에 놓는다. */
+/** 섬 위 종루: 개방 1층과 종을 거는 2층. 범종과 당목은 BellHall이 2층 보에 매단다. */
 export function BellTower() {
   const tiles = useSurface('roof')
   const geometry = useBuild(bellParts)
+  const skirt = useMemo(
+    () =>
+      templeRoof({
+        halfX: 5.5,
+        halfZ: 3.55,
+        ridgeHalf: 3.9,
+        height: 0.7,
+        lift: 0.45,
+        thickness: 0.24,
+      }),
+    [],
+  )
   const roof = useMemo(
     () =>
       templeRoof({
-        halfX: 4.15,
-        halfZ: 3.08,
-        ridgeHalf: 1.85,
-        height: 2.12,
-        lift: 0.52,
+        halfX: 5.7,
+        halfZ: 3.85,
+        ridgeHalf: 3.5,
+        height: 2.45,
+        lift: 0.6,
         thickness: 0.3,
       }),
     [],
   )
   return (
     <group name="island-bell-tower">
-      <ContactShade width={8.25} depth={6.2} opacity={0.34} />
+      <ContactShade width={12.4} depth={7.6} opacity={0.34} />
       <HallMeshes geometry={geometry} />
-      <mesh
-        geometry={roof}
-        position={[0, BELL_EAVE_Y, 0]}
-        castShadow
-        receiveShadow
-      >
-        <meshStandardMaterial
-          attach="material-0"
-          {...tiles}
-          color="#696d75"
-          roughness={0.88}
-          onBeforeCompile={roofSnow}
-          customProgramCacheKey={snowProgramKey}
-        />
-        <meshStandardMaterial
-          attach="material-1"
-          color="#39271f"
-          roughness={1}
-        />
-      </mesh>
+      {[
+        { geometry: skirt, y: BELL_SKIRT_Y },
+        { geometry: roof, y: BELL_EAVE_Y },
+      ].map(({ geometry: shape, y }) => (
+        <mesh
+          key={y}
+          geometry={shape}
+          position={[0, y, 0]}
+          castShadow
+          receiveShadow
+        >
+          <meshStandardMaterial
+            attach="material-0"
+            {...tiles}
+            color="#696d75"
+            roughness={0.88}
+            onBeforeCompile={roofSnow}
+            customProgramCacheKey={snowProgramKey}
+          />
+          <meshStandardMaterial
+            attach="material-1"
+            color="#39271f"
+            roughness={1}
+          />
+        </mesh>
+      ))}
       <PooledLight
-        position={[0, 3.55, 1.3]}
+        position={[0, 7.9, 1.6]}
         color="#ffc580"
-        intensity={25}
+        intensity={40}
+        distance={14}
+      />
+      <PooledLight
+        position={[0, 3.2, 1.2]}
+        color="#ffc580"
+        intensity={18}
         distance={9}
       />
     </group>

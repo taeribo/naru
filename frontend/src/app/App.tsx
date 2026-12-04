@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { BellGauge } from '../features/BellGauge'
 import { BellPanel } from '../features/BellPanel'
 import { FortunePanel } from '../features/FortunePanel'
 import { useWorld } from '../services/world'
@@ -364,6 +365,7 @@ export function App() {
           썰매에서 내리기
         </button>
       )}
+      <BellGauge />
       <dialog
         ref={dialog}
         className={

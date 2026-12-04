@@ -20,6 +20,7 @@ import {
   Vector3,
 } from 'three'
 import type { Group } from 'three'
+import { bellArmMotion } from '../features/bellGame'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 /** 얼굴 분장: 게이샤의 흰 화장, 가부키의 구마도리, 노의 가면. 없으면 맨얼굴이다. */
@@ -458,7 +459,7 @@ function face(blush: boolean, makeup?: Makeup): Piece[] {
   if (makeup) {
     pieces.push(
       {
-        geometry: MAKEUP_PATCH,
+        geometry: MAKEUP_PATCH.clone(),
         color: MAKEUP_BASE[makeup],
         position: [0, HEAD_Y, 0],
       },
@@ -996,28 +997,9 @@ function drawMotion(time: number) {
   }
 }
 
-/** 종 치는 동작 길이(초): 줄을 잡고 → 뒤로 당겼다가 → 앞으로 밀어 치고 → 놓는다. */
-export const RING_SECONDS = 3
-/** 당목이 종에 닿는 순간(초). */
-export const RING_HIT = 1.55
-
 const smoothStep = (t: number) => {
   const clamped = Math.min(1, Math.max(0, t))
   return clamped * clamped * (3 - 2 * clamped)
-}
-
-/** 종 치는 동안 두 팔의 각도와 몸 기울기(앞으로 +). */
-function ringMotion(time: number) {
-  const reach = smoothStep(time / 0.5)
-  const pull =
-    smoothStep((time - 0.5) / 0.8) * (1 - smoothStep((time - 1.3) / 0.25))
-  const thrust =
-    smoothStep((time - 1.3) / 0.25) * (1 - smoothStep((time - 1.8) / 0.5))
-  const release = smoothStep((time - 2.2) / 0.7)
-  const arms =
-    (0.15 + 1.85 * reach + 0.25 * thrust - 0.25 * pull) * (1 - release) +
-    0.15 * release
-  return { arms, lean: -0.14 * pull + 0.12 * thrust }
 }
 
 /** 소원패를 걸이에 거는 동작 길이(초). */
@@ -1214,7 +1196,7 @@ export function VisitorModel({
     const gliding = pose === 'sled' ? Math.min(1, motion?.current ?? 0) : 0
     push.current = gliding > 0 ? push.current + delta * 6.5 : 0
     const stroke = Math.max(0, Math.sin(push.current)) * gliding
-    const ring = ringMotion(ringTime.current)
+    const ring = bellArmMotion(ringTime.current)
     const drink = drinkMotion(drinkTime.current)
     const pour = pourMotion(pourTime.current)
     if (pot.current) pot.current.rotation.x = pour.wrist
