@@ -40,6 +40,7 @@ import { RockBath } from '../scenes/RockBath'
 import { OnsenTamago } from '../scenes/OnsenTamago'
 import { PlazaGarden } from '../scenes/PlazaGarden'
 import { Sky } from '../scenes/Sky'
+import { StallSeating } from '../scenes/StallSeating'
 import { StreetStalls } from '../scenes/StreetStalls'
 import {
   CHERRY_POSITION,
@@ -66,6 +67,11 @@ const VIEWS: Record<
   entrance: { from: [0, 3.4, 53], at: [0, 3, 32] },
   stalls: { from: [0, 3.6, 44], at: [9.4, 2, 37] },
   market: { from: [38, 7.4, 25], at: [49, 2.5, 39] },
+  // 동남쪽 노점 쉼터(피크닉 테이블 둘)를 위에서, 그리고 걷는 눈높이 가까이에서.
+  seatingTop: { from: [39, 34, 44], at: [39, 0, 26] },
+  // 순환길 위에서 남쪽 노점 줄을 바라보는 시점(게임 화면과 비슷하게).
+  seating: { from: [37, 9, 12], at: [40, 0, 32] },
+  bench: { from: [19, 4, 17], at: [19, 1, 25.5] },
   torii: { from: [0, 3.4, 40], at: [0, 4.4, TORII_Z] },
   cherry: { from: [6, 6.5, 25], at: [-7.8, 4.6, 2.5] },
   fortune: {
@@ -401,6 +407,7 @@ createRoot(document.getElementById('root')!).render(
       <GardenTerrain />
       <EntranceArchitecture />
       <StreetStalls />
+      <StallSeating />
       <OnsenApproach />
       <OnsenTamago
         visitor={undefined}

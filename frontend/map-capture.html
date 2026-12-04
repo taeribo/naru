@@ -23,12 +23,18 @@
         width: auto;
         height: auto;
       }
+      .big #root {
+        width: 1400px;
+        height: 820px;
+      }
     </style>
   </head>
   <body>
     <script>
       if (/overview|walkable/.test(location.search))
         document.body.classList.add('overview')
+      // ?big: 지도 표식이 아니라 확인용으로 크게 찍는다.
+      if (/[?&]big\b/.test(location.search)) document.body.classList.add('big')
     </script>
     <div id="root"></div>
     <script type="module" src="/src/preview/MapCapture.tsx"></script>
