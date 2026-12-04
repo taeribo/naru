@@ -20,7 +20,6 @@ import { SteamPlume } from './SteamPlume'
 import { StoneSpout } from './StoneSpout'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import { PooledLight } from './lightPool'
-import { IS_PHONE } from './device'
 
 /** 탕 안쪽 반지름(가로, 세로). 로컬 좌표는 탕 한가운데가 원점이다. */
 /** 눈 쌓인 바위·테두리에 얹는 부드러운 눈(점무늬 없는 단색). */
@@ -202,7 +201,7 @@ export function Pool({
       .map((point) => ({
         x: point.x,
         z: -point.y,
-        size: 0.55 + rand() * 0.55,
+        size: 0.32 + rand() * 0.3,
         yaw: rand() * 6,
         lean: 0.7 + rand() * 0.5,
       }))
@@ -319,7 +318,7 @@ export function Pool({
           mesh.instanceMatrix.needsUpdate = true
         }}
       >
-        <icosahedronGeometry args={[1, IS_PHONE ? 0 : 1]} />
+        <icosahedronGeometry args={[1, 1]} />
         <meshStandardMaterial {...stone} color="#8b858f" roughness={1} />
       </instancedMesh>
       {[matrices.capMatrices, matrices.curbMatrices].map((list, kind) =>

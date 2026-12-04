@@ -307,7 +307,7 @@ public class WorldRooms {
         for (double[] area : AREAS) {
             if (Floors.inside(area, x, z)) return true;
         }
-        return onSouthShore(x, z);
+        return onSouthShore(x, z) || onIsland(x, z);
     }
 
     // The small stone shrine on the north shore (NorthShrine.tsx): steps, stone base and the low fence around it.
@@ -324,6 +324,17 @@ public class WorldRooms {
             if (Math.hypot(x - trunk[0], z - trunk[1]) < 0.27 * trunk[2] + 0.28) return true;
         }
         return false;
+    }
+
+    // The whole flat island floor (waterGardenLayout.ts: onIslandFloor). Its outline wobbles like the rendered shore.
+    private static boolean onIsland(double x, double z) {
+        double dx = (x - 1.5) / 27;
+        double dz = (z + 68.5) / 19;
+        double angle = Math.atan2(dz, dx);
+        double wobble = 1 + 0.09 * Math.sin(2 * angle + 1.3)
+                + 0.06 * Math.sin(3 * angle + 0.4)
+                + 0.035 * Math.sin(5 * angle + 2);
+        return Math.hypot(dx, dz) / wobble < 0.88;
     }
 
     private static boolean onSouthShore(double x, double z) {
