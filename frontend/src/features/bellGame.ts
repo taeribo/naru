@@ -20,8 +20,13 @@ export interface BellGameState {
   phase: BellPhase
   /** 금빛 구간 가운데(0~1). */
   sweet: number
-  /** 놓은 순간의 세기(0~1). */
+  /** 놓은 순간의 세기(0~1). 게이지와 당기는 동작이 쓴다. */
   power: number
+  /**
+   * 종이 울리는 힘(0~1). 보통은 power와 같지만, 금빛 구간에서 놓으면 어디서 놓았든 가득 찬 세기로 울린다.
+   * 소리·범종 흔들림·울림이 이 값을 쓴다.
+   */
+  force: number
   result: BellResult | null
   /** 놓은 시각(performance.now, ms). */
   strikeAt: number
@@ -31,6 +36,7 @@ let state: BellGameState = {
   phase: 'idle',
   sweet: 0.7,
   power: 0,
+  force: 0,
   result: null,
   strikeAt: 0,
 }
@@ -66,6 +72,7 @@ export const bellGame = {
       phase: 'ready',
       sweet: 0.4 + Math.random() * 0.5,
       power: 0,
+      force: 0,
       result: null,
     })
   },
@@ -81,6 +88,7 @@ export const bellGame = {
     set({
       phase: 'struck',
       power,
+      force: perfect ? 1 : power,
       result: perfect
         ? 'perfect'
         : power >= 0.66

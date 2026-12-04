@@ -13,24 +13,54 @@ export const PODIUM_TOP = 0.205
 /** 종루 정면은 섬 남쪽 다리를 향한다. */
 export const BELL_YAW = 0
 export const BELL_SCALE = 1.4
+/** 범종 몸통 높이와 고리 길이, 당목이 닿는 높이 비율(밑단에서 위로). */
+const BELL_HEIGHT = 7.2
+const BELL_HOOK = 1.4
+const BELL_STRIKE_Y = 0.2
+/** 범종 밑단 높이: 마루 바로 위에서 조금만 띄운다. */
+const BELL_BOTTOM = 1.3
+const PIVOT_Y = BELL_BOTTOM + BELL_HEIGHT + BELL_HOOK
+const LOG_DROP = BELL_HOOK + BELL_HEIGHT * (1 - BELL_STRIKE_Y)
+const LOG_LENGTH = 3.8
+
 /**
- * 종루(2층형) 높이 기준(구역 안쪽 좌표, BELL_SCALE 배 전). 1층은 기둥만 선 개방 통로이고
- * 범종·당목은 2층 마루 위 보에 걸린다. 방문자는 올라가지 않고 앞쪽 당줄을 당긴다.
+ * 종루 기준(구역 안쪽 좌표, BELL_SCALE 배 전). 2층 높이의 개방 누각으로 마루는 없다.
+ * 기둥은 좌우(x)에만 서고 정면(+z)은 비워 제야의 종만 보이게 한다.
+ * 당목은 종 오른쪽(+x)에서 x축으로 매달려 옆에서 치고, 당줄은 당목 뒤끝에 묶여 방문자 손까지 내려온다.
  */
 export const BELL_TOWER = {
-  /** 2층 마루 윗면. */
-  deckTop: 6.2,
-  /** 범종·당목을 거는 높이(보 아래 매듭). */
-  pivotY: 9,
-  /** 2층 마루 반폭(x)과 반깊이(z). */
-  deckHalfW: 4.7,
-  deckHalfD: 2.8,
-  /** 당줄이 늘어진 자리(앞쪽 z), 윗끝 높이, 손이 닿는 아랫끝 높이. */
-  cordZ: 3,
-  cordTop: 7,
-  cordBottom: 1.15,
-  /** 방문자가 당줄 앞에 서는 자리(z). */
-  standZ: 2.9,
+  /** 범종·당목을 매다는 높이(보 아래 매듭). */
+  pivotY: PIVOT_Y,
+  /** 범종 몸통 높이와, 보에서 몸통 윗면까지 내려오는 고리 길이. */
+  bellHeight: BELL_HEIGHT,
+  bellHook: BELL_HOOK,
+  bellBottom: BELL_BOTTOM,
+  /** 당목이 닿는 당좌의 높이 비율(몸통 밑단 0, 윗면 1). */
+  strikeY: BELL_STRIKE_Y,
+  /** 당목 매듭(pivotY)에서 통나무 중심까지 드리운 길이, 통나무 길이와 반지름, 매단 옆자리(x). */
+  logDrop: LOG_DROP,
+  strikerLength: LOG_LENGTH,
+  strikerRadius: 0.55,
+  strikerX: 5.6,
+  /** 당줄이 손에 닿는 아랫끝 높이. */
+  cordBottom: 1.3,
+  /** 방문자가 당줄 곁에 서는 자리(x). */
+  standX: 8.6,
+}
+
+/**
+ * 당줄: 당목 뒤끝(윗끝)에서 방문자 손(아랫끝)까지. theta는 당목이 젖혀진 각도, pulled는 당긴 정도(0~1).
+ * 구역 안쪽 x, y를 돌려준다. 당목이 움직이면 윗끝이 따라가므로 줄이 통나무에서 떨어지지 않는다.
+ */
+export function bellCord(theta: number, pulled: number) {
+  const { pivotY, logDrop, strikerLength, strikerX, cordBottom } = BELL_TOWER
+  const reach = strikerLength / 2
+  const ax = strikerX + (-logDrop * Math.sin(theta) + reach * Math.cos(theta))
+  const ay = pivotY + (-logDrop * Math.cos(theta) - reach * Math.sin(theta))
+  const length = (ay - cordBottom) * (1 + 0.18 * pulled)
+  const kx = ax + 0.55 * pulled
+  const ky = Math.max(0.55, ay - length)
+  return { ax, ay, kx, ky }
 }
 /** 에마당: 벚나무 마당 서쪽에 서서 앞이 운세 곁길에서 오는 북동쪽을 본다. */
 export const WISH_YAW = Math.PI / 2

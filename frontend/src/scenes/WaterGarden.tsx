@@ -447,7 +447,7 @@ export function WaterGarden() {
     () => projectSurfaceUvs(new BoxGeometry(1, 1, 1)),
     [],
   )
-  const pagodaAt: [number, number, number] = [11.4, ISLAND_TOP, -60]
+  const pagodaAt: [number, number, number] = [18, ISLAND_TOP, -77]
 
   return (
     <group name="castle-water-garden">
