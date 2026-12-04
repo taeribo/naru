@@ -9,7 +9,7 @@ import {
   resample,
 } from './waterGardenLayout'
 import { LITE } from './device'
-import { jaggedRock, landY, placeInstances } from './waterGardenKit'
+import { jaggedRock, landY, placeInstances, seatOnBed } from './waterGardenKit'
 import type { Placement } from './waterGardenKit'
 
 const WALL = ['#7d7b79', '#8b8883', '#6e6c6c', '#938d84', '#777470'].map(
@@ -38,13 +38,20 @@ function wallRocks() {
       const reach = -0.15 + random() * 0.8
       const px = x + nx * reach
       const pz = z + nz * reach
+      const rockScale: [number, number, number] = [
+        size * (1.1 + random() * 0.5),
+        size * (0.7 + random() * 0.4),
+        size,
+      ]
+      const [rockY, rockSy] = seatOnBed(
+        px,
+        pz,
+        landY(px, pz) + size * 0.22,
+        rockScale,
+      )
       const rock: Placement = {
-        position: [px, landY(px, pz) + size * 0.22, pz],
-        scale: [
-          size * (1.1 + random() * 0.5),
-          size * (0.7 + random() * 0.4),
-          size,
-        ],
+        position: [px, rockY, pz],
+        scale: [rockScale[0], rockSy, rockScale[2]],
         yaw: random() * Math.PI,
         tilt: [(random() - 0.5) * 0.35, (random() - 0.5) * 0.35],
         color: WALL[Math.floor(random() * WALL.length)],
@@ -56,9 +63,20 @@ function wallRocks() {
         const back = 0.7 + random() * 0.9
         const ux = x + nx * back
         const uz = z + nz * back
+        const stackedScale: [number, number, number] = [
+          upper * 1.2,
+          upper * 0.75,
+          upper,
+        ]
+        const [stackedY, stackedSy] = seatOnBed(
+          ux,
+          uz,
+          landY(ux, uz) + upper * 0.25,
+          stackedScale,
+        )
         const stacked: Placement = {
-          position: [ux, landY(ux, uz) + upper * 0.25, uz],
-          scale: [upper * 1.2, upper * 0.75, upper],
+          position: [ux, stackedY, uz],
+          scale: [stackedScale[0], stackedSy, stackedScale[2]],
           yaw: random() * Math.PI,
           tilt: [(random() - 0.5) * 0.35, (random() - 0.5) * 0.35],
           color: WALL[Math.floor(random() * WALL.length)],

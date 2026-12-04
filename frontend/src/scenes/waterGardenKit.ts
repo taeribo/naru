@@ -19,6 +19,33 @@ export function landY(x: number, z: number) {
   return riverbedHeight(x, z, elevation(x, z))
 }
 
+/**
+ * 둑·섬 가장자리의 바위를 강바닥(비탈)에 붙인다. 가운데 땅높이만 보고 물 위에 놓으면 가파른 물가에서 바위가 물 위에 떠 보인다.
+ * 바위 아래쪽을 발치 주변의 가장 낮은 땅 아래로 내리고, 윗면 높이는 그대로 둔다(쌓인 바위는 위로 솟은 채 아래만 길어진다).
+ * 반환: [중심 높이, 세로 배율]. 단위 바위는 반지름 1이므로 중심에서 위아래로 세로 배율만큼 뻗는다.
+ */
+export function seatOnBed(
+  x: number,
+  z: number,
+  y: number,
+  scale: [number, number, number],
+): [number, number] {
+  const reach = Math.max(scale[0], scale[2])
+  let lowest = landY(x, z)
+  for (const [dx, dz] of [
+    [reach, 0],
+    [-reach, 0],
+    [0, reach],
+    [0, -reach],
+  ])
+    lowest = Math.min(lowest, landY(x + dx, z + dz))
+  const top = y + scale[1]
+  const bottom = lowest - 0.1
+  if (y - scale[1] <= bottom) return [y, scale[1]]
+  const half = (top - bottom) / 2
+  return [(top + bottom) / 2, half]
+}
+
 /** 걷는 사람이 서는 높이(다리·징검다리·기단 포함). 정원 밖이면 지형 높이. */
 export function standY(x: number, z: number) {
   return gardenHeight(x, z, elevation(x, z)) ?? landY(x, z)
