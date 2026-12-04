@@ -9,7 +9,8 @@ import {
 import { insideKaresansui } from './karesansuiLayout'
 import { insideTamago } from './OnsenTamago'
 import { onsenOpen } from './onsenEntry'
-import { insideFortuneFloor } from './hallLayout'
+import { onsenSolid } from './onsenSolid'
+import { insideBellTower, insideFortuneFloor } from './hallLayout'
 import { insideBench } from './benchLayout'
 import { insideLaneShop } from './laneLayout'
 import { insideSeating } from './seatingLayout'
@@ -200,7 +201,9 @@ export function loadWalkableMap() {
           insideBench(center.x, center.z) ||
           insidePagoda(center.x, center.z) ||
           insideKaresansui(center.x, center.z) ||
-          insideTamago(center.x, center.z)
+          insideTamago(center.x, center.z) ||
+          insideBellTower(center.x, center.z) ||
+          onsenSolid(center.x, center.z)
         )
           solid[row * COLUMNS + column] = 1
       }
