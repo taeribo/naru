@@ -91,7 +91,7 @@ export function shoreBerm(x: number, z: number) {
 }
 
 // ── 섬(정자가 앉는 곳) ──
-export const ISLAND = { x: 1.5, z: -61.6, radiusX: 12.5, radiusZ: 10.4 }
+export const ISLAND = { x: 1.5, z: -68.5, radiusX: 27, radiusZ: 19 }
 export const ISLAND_TOP = 0.32
 
 export function islandRadius(x: number, z: number) {
@@ -147,17 +147,22 @@ export function islandHeight(x: number, z: number) {
 }
 
 export const WATER_GARDEN_PINES: [number, number, number][] = [
-  // 섬 북쪽·동쪽: 정자 뒤를 막아 서쪽 성 쪽 시야는 열어 둔다.
-  [-2.8, -68.6, 1.05],
-  [3.2, -69.8, 1.2],
-  [12.2, -61.0, 0.85],
-  [-5.8, -66.4, 0.9],
+  // 섬 남쪽: 종루 뒤쪽에 둔다.
+  [-12, -80, 1.1],
+  [-7, -82, 1.25],
+  [-2, -81, 1.05],
+  [4, -82, 1.2],
+  [9, -81, 1],
+  [14, -79.5, 0.9],
+  [-9, -79.5, 0.85],
+  [-15, -78, 0.95],
   // 물가 땅(동쪽 물가는 나무를 비우고 작은 돌 사당을 둔다: NorthShrine)
   [-19.8, -39.8, 0.85],
 ]
 export const WATER_GARDEN_MAPLES: [number, number, number][] = [
-  [-5.2, -64.2, 1.1],
-  [10.2, -64.8, 0.95],
+  [-5, -80, 1.1],
+  [1, -80.5, 0.95],
+  [12, -80.5, 1.05],
   [-18.8, -40.2, 1.1],
 ]
 // 줄기 반경과 캐릭터 몸 여유. 서버의 WATER_GARDEN_TRUNKS와 동기화한다.
@@ -166,7 +171,7 @@ const TRUNKS = [...WATER_GARDEN_PINES, ...WATER_GARDEN_MAPLES].map(
 )
 
 export function insideWaterGardenTrunk(x: number, z: number) {
-  if (z > -38.7 || z < -71 || x < -21 || x > 34) return false
+  if (z > -38.7 || z < -90 || x < -21 || x > 34) return false
   return TRUNKS.some(
     (trunk) => Math.hypot(x - trunk.x, z - trunk.z) < trunk.radius,
   )
@@ -192,13 +197,13 @@ export const STEPPING_TOP = 0.13
 
 // ── 종각: 다리 건너 섬 위, 남쪽 계단에서 오른다 ──
 export const ISLAND_BELL = {
-  x: 4.5,
-  z: -62.2,
-  halfWidth: 7.28,
-  halfDepth: 4.3,
+  x: 1.5,
+  z: -68,
+  halfWidth: 17.4,
+  halfDepth: 8.8,
   podium: 0.42,
 }
-export const ISLAND_BELL_STEPS = { halfWidth: 1.8, depth: 1.2, count: 2 }
+export const ISLAND_BELL_STEPS = { halfWidth: 2.8, depth: 1.2, count: 2 }
 const PODIUM: Rect = [
   ISLAND_BELL.x - ISLAND_BELL.halfWidth,
   ISLAND_BELL.x + ISLAND_BELL.halfWidth,
@@ -264,7 +269,7 @@ const STEPPING_AREA: Rect = [
   -57.2,
   PLAZA_NORTH_Z,
 ]
-export const ISLAND_YARD: Rect = [-6.5, 12, -66.5, -57]
+export const ISLAND_YARD: Rect = [-16.7, 19.7, -77.6, -57]
 export const ISLAND_NECK: Rect = [-3, 5, -57.2, -53.8]
 
 /** 서버(WorldRooms.java)의 AREAS와 같아야 한다. */
