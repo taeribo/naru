@@ -106,6 +106,15 @@ export function islandRadius(x: number, z: number) {
   return Math.hypot(dx, dz) / wobble
 }
 
+/**
+ * 섬 바닥(평평한 부분) 안인지. 걸을 수 있는 섬 전체이며 서버의 onIsland와 같은 식이다.
+ * 윤곽(r=1)에서 안쪽 7%는 물에 닿는 비탈이라 남긴다(0.9 안쪽은 평지, 그 밖은 물가로 완만히 낮아진다).
+ */
+export const ISLAND_WALK_RADIUS = 0.93
+export function onIslandFloor(x: number, z: number) {
+  return islandRadius(x, z) < ISLAND_WALK_RADIUS
+}
+
 /** 섬 윤곽 위 한 점: angle(rad, 0 = 동쪽, 증가하면 남쪽으로 돈다), 반지름 비율 ratio. */
 export function islandPoint(angle: number, ratio = 1): Point {
   const wobble =
@@ -301,6 +310,7 @@ export function gardenHeight(x: number, z: number, baseY: number) {
   }
   if (inside(x, z, PODIUM)) return ISLAND_TOP + ISLAND_BELL.podium
   if (inside(x, z, ISLAND_YARD) || inside(x, z, ISLAND_NECK)) return ISLAND_TOP
+  if (onIslandFloor(x, z)) return islandHeight(x, z) ?? ISLAND_TOP
   if (inside(x, z, STEPPING_AREA)) {
     if (z >= STEPPING.shoreZ) return baseY + shoreBerm(x, z)
     return Math.max(STEPPING_TOP, islandHeight(x, z) ?? STEPPING_TOP)

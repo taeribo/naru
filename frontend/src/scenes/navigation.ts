@@ -8,7 +8,8 @@ import {
 } from './castleLayout'
 import { insideKaresansui } from './karesansuiLayout'
 import { insideTamago } from './OnsenTamago'
-import { onsenOpen } from './onsenEntry'
+import { insideBath, onsenOpen } from './onsenEntry'
+import { islandSolid } from './islandSolid'
 import { onsenSolid } from './onsenSolid'
 import { insideBellTower, insideFortuneFloor } from './hallLayout'
 import { insideBench } from './benchLayout'
@@ -53,8 +54,18 @@ const BODY_CELLS = 2
 const CHERRY_BED_RADIUS = 7.7
 /** 정해진 자리(의자, 우물 앞)가 막힌 칸이어도 마지막에 이 거리까지는 곧장 걸어 들어간다. */
 const FINAL_STEP = 1.8
+/**
+ * 다리 위 걸을 수 있는 폭의 절반(m). 상판은 ±1.7이지만 난간 기둥이 가장자리에 있어, 몸 폭과 여유를 뺀
+ * 가운데 길만 열어 둔다(전폭을 열면 길이 난간 곁으로 붙었다가 이동이 거절된다).
+ */
+const BRIDGE_LANE = 1.1
 
 let blocked: Uint8Array | null = null
+/**
+ * 탕 안과 탕 돌계단을 막은 격자. 탕은 테두리 돌로 둘러싸여 안에서 곧장 나갈 수 없으므로,
+ * 탕이 목적지도 출발점도 아닌 길은 탕을 가로지르지 않게 이 격자로 짠다.
+ */
+let blockedDry: Uint8Array | null = null
 /** 성 2층 격자. 2층에 있는 사람의 길찾기에만 쓴다(처음 쓸 때 만든다). */
 let blockedUpper: Uint8Array | null = null
 
@@ -203,7 +214,8 @@ export function loadWalkableMap() {
           insideKaresansui(center.x, center.z) ||
           insideTamago(center.x, center.z) ||
           insideBellTower(center.x, center.z) ||
-          onsenSolid(center.x, center.z)
+          onsenSolid(center.x, center.z) ||
+          islandSolid(center.x, center.z)
         )
           solid[row * COLUMNS + column] = 1
       }
@@ -217,12 +229,26 @@ export function loadWalkableMap() {
       if (insideFortuneFloor(x, z)) grown[index] = 0
       // 남쪽 호안은 돌에서 이미 여유를 띄운 경계다. 막힌 원본 칸은 유지한다.
       if (onSouthShore(x, z) && solid[index] === 0) grown[index] = 0
-      // 종각 다리: 난간 칸과 몸 둘레가 겹쳐 3.4m 다리가 2m 통로로 좁아졌다. 다리 전폭(±1.7m)을 연다.
-      if (Math.abs(x - BRIDGE.x) <= 1.7 && z <= BRIDGE.z0 && z >= BRIDGE.z1)
+      // 종각 다리: 난간 칸과 몸 둘레가 겹쳐 3.4m 다리가 2m 통로로 좁아졌다. 난간 안쪽 가운데 길(BRIDGE_LANE)을 연다.
+      if (
+        Math.abs(x - BRIDGE.x) <= BRIDGE_LANE &&
+        z <= BRIDGE.z0 &&
+        z >= BRIDGE.z1
+      )
         grown[index] = 0
     }
     blocked = grown
+    blockedDry = new Uint8Array(grown)
+    for (let index = 0; index < blockedDry.length; index += 1) {
+      const { x, z } = centerOf(index)
+      if (onsenOpen(x, z)) blockedDry[index] = 1
+    }
   }
+}
+
+/** 탕 물속이나 탕 돌계단(조금 여유 포함)인지. */
+function inBathZone(point: Point) {
+  return onsenOpen(point.x, point.z) || insideBath(point.x, point.z, 1.2)
 }
 
 function rectCenter([x0, x1, z0, z1]: readonly [
@@ -523,6 +549,13 @@ export function planRoute(
       stairTarget,
     ]
   }
+  if (
+    blockedDry &&
+    blocked !== blockedDry &&
+    !inBathZone(from) &&
+    !inBathZone(to)
+  )
+    return withGrid(blockedDry, () => planRoute(from, to, exact))
   const target = {
     x: Math.max(MAP_BOUNDS.minX, Math.min(MAP_BOUNDS.maxX, to.x)),
     z: Math.max(MAP_BOUNDS.minZ, Math.min(MAP_BOUNDS.maxZ, to.z)),

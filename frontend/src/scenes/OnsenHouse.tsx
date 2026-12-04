@@ -165,7 +165,8 @@ function buildFrame() {
   panes.push(pane(1.7, 1.5, 0, 10.3, 1.72))
 
   // 입구 현관 기둥과 보
-  ;[-3.3, 3.3].forEach((x) => frame.push(box(0.3, 3.0, 0.3, x, 2.05, 8.4)))
+  // 현관은 기단(깊이 10.4) 바깥에 서므로 기둥 밑동을 바닥까지 내린다(예전엔 기단 높이 1.0에 걸려 공중에 떠 있었다).
+  ;[-3.3, 3.3].forEach((x) => frame.push(box(0.3, 3.65, 0.3, x, 1.725, 8.4)))
   frame.push(box(7.2, 0.26, 0.34, 0, 3.45, 8.4))
 
   const frameGeometry = projectSurfaceUvs(mergeGeometries(frame))
@@ -336,12 +337,6 @@ export function OnsenHouse() {
           />
         </mesh>
       ))}
-      {/* 현관 앞 디딤돌 */}
-      <mesh position={[0, 0.55, 7.2]} receiveShadow>
-        <boxGeometry args={[5.4, 0.2, 2.4]} />
-        <meshStandardMaterial {...stone} color="#9a949c" />
-      </mesh>
-
       <LanternRow points={wingLanterns} />
       <LanternRow points={balconyLanterns} />
 

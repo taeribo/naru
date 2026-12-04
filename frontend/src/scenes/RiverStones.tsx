@@ -2,8 +2,13 @@ import { useMemo } from 'react'
 import { Color } from 'three'
 import { propSnow, snowProgramKey } from './snow'
 import { ROCK_BANKS, insideOutline, waterDepth } from './riverLayout'
-import { createRandom, resample } from './waterGardenLayout'
-import { IS_PHONE } from './device'
+import {
+  ISLAND_WALK_RADIUS,
+  createRandom,
+  islandRadius,
+  resample,
+} from './waterGardenLayout'
+import { LITE } from './device'
 import { jaggedRock, landY, placeInstances } from './waterGardenKit'
 import type { Placement } from './waterGardenKit'
 
@@ -13,6 +18,11 @@ const WALL = ['#7d7b79', '#8b8883', '#6e6c6c', '#938d84', '#777470'].map(
 const PEBBLES = ['#a39c90', '#8b8478', '#b3aca0', '#7a766d', '#968d7e'].map(
   (tone) => new Color(tone),
 )
+
+/** 서버가 걷게 해 주는 섬 바닥인지(waterGardenLayout의 onIslandFloor와 같은 범위). */
+function onWalkableIsland(x: number, z: number) {
+  return islandRadius(x, z) < ISLAND_WALK_RADIUS
+}
 
 /** 둑에 쌓인 바위벽: 가파른 물가 비탈에 큰 돌이 두 겹으로 드러난다. */
 function wallRocks() {
@@ -28,7 +38,7 @@ function wallRocks() {
       const reach = -0.15 + random() * 0.8
       const px = x + nx * reach
       const pz = z + nz * reach
-      items.push({
+      const rock: Placement = {
         position: [px, landY(px, pz) + size * 0.22, pz],
         scale: [
           size * (1.1 + random() * 0.5),
@@ -38,19 +48,22 @@ function wallRocks() {
         yaw: random() * Math.PI,
         tilt: [(random() - 0.5) * 0.35, (random() - 0.5) * 0.35],
         color: WALL[Math.floor(random() * WALL.length)],
-      })
+      }
+      // 걸을 수 있는 섬 바닥 위에는 놓지 않는다(눈밭 한가운데 바위벽이 길을 막았다).
+      if (!onWalkableIsland(px, pz)) items.push(rock)
       if (random() < 0.5) {
         const upper = size * (0.6 + random() * 0.3)
         const back = 0.7 + random() * 0.9
         const ux = x + nx * back
         const uz = z + nz * back
-        items.push({
+        const stacked: Placement = {
           position: [ux, landY(ux, uz) + upper * 0.25, uz],
           scale: [upper * 1.2, upper * 0.75, upper],
           yaw: random() * Math.PI,
           tilt: [(random() - 0.5) * 0.35, (random() - 0.5) * 0.35],
           color: WALL[Math.floor(random() * WALL.length)],
-        })
+        }
+        if (!onWalkableIsland(ux, uz)) items.push(stacked)
       }
     }
   }
@@ -84,7 +97,7 @@ function bedPebbles() {
   const items: Placement[] = []
   for (
     let tries = 0;
-    tries < 40000 && items.length < (IS_PHONE ? 300 : 900);
+    tries < 40000 && items.length < (LITE ? 300 : 900);
     tries += 1
   ) {
     const x = -26 + random() * 138
