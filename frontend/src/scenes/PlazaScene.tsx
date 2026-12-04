@@ -65,6 +65,7 @@ import { OnsenTamago } from './OnsenTamago'
 import { WishHang } from './WishHang'
 import { BellRing } from './BellRing'
 import type { Snack } from './OnsenTamago'
+import { PicnicSeating, StallFood } from './StallFood'
 import { StallSeating } from './StallSeating'
 import { StreetStalls } from './StreetStalls'
 import { CHERRY_POSITION, ENTRY_SPAWN_Z } from './terrain'
@@ -798,6 +799,18 @@ export function PlazaScene({
           />
         </MovementGeometry>
         <PlazaBenches
+          visitor={visitor}
+          snack={snack}
+          onSnack={setSnack}
+          onMove={world.arrive ?? world.move}
+        />
+        <PicnicSeating
+          visitor={visitor}
+          snack={snack}
+          onSnack={setSnack}
+          onMove={world.arrive ?? world.move}
+        />
+        <StallFood
           visitor={visitor}
           snack={snack}
           onSnack={setSnack}
