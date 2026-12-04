@@ -10,7 +10,8 @@ const RESULT_TEXT: Record<BellResult, string> = {
 }
 
 /**
- * 종 치기 게이지. 당줄 앞에 서면 나타나 누르고 있는 동안 차오르고, 놓으면 그 세기로 종을 친다.
+ * 종 치기 패널. 당줄 앞에 서면 나타난다. 게이지는 힘을 보여 주기만 하고,
+ * 아래 '당줄 당기기' 버튼을 누르고 있는 동안 게이지가 차오르며 놓으면 그 세기로 종을 친다.
  * 금빛 구간(매번 달라짐)에서 놓으면 맑은 울림이 난다. 마우스·터치로 누르거나 스페이스바를 쓴다.
  */
 export function BellGauge() {
@@ -53,19 +54,35 @@ export function BellGauge() {
 
   if (!active) return null
   const struck = game.phase === 'struck'
+  const charging = game.phase === 'charging'
   const left = (game.sweet - SWEET_HALF) * 100
   return (
-    <div className="bell-gauge" role="group" aria-label="종 치기 게이지">
+    <div className="bell-gauge" role="group" aria-label="종 치기">
       <p className="bell-gauge__hint" aria-live="polite">
         {struck && game.result
           ? RESULT_TEXT[game.result]
-          : game.phase === 'charging'
-            ? '금빛 구간에서 놓으세요'
-            : '당줄을 길게 누르세요'}
+          : charging
+            ? '금빛 구간에서 손을 떼세요'
+            : '버튼을 눌러 당줄을 당기세요'}
       </p>
+      <div
+        className="bell-gauge__track"
+        role="meter"
+        aria-label="당긴 힘"
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <span
+          className="bell-gauge__sweet"
+          data-perfect={struck && game.result === 'perfect'}
+          style={{ left: `${left}%`, width: `${SWEET_HALF * 200}%` }}
+        />
+        <span ref={fill} className="bell-gauge__fill" />
+      </div>
       <button
         type="button"
-        className="bell-gauge__track"
+        className="bell-gauge__pull"
+        data-pulling={charging}
         disabled={struck}
         aria-label="당줄 당기기: 누르고 있다가 놓으면 종을 칩니다"
         onPointerDown={(event) => {
@@ -76,12 +93,20 @@ export function BellGauge() {
         onPointerCancel={() => bellGame.release()}
         onContextMenu={(event) => event.preventDefault()}
       >
-        <span
-          className="bell-gauge__sweet"
-          data-perfect={struck && game.result === 'perfect'}
-          style={{ left: `${left}%`, width: `${SWEET_HALF * 200}%` }}
-        />
-        <span ref={fill} className="bell-gauge__fill" />
+        <span className="bell-gauge__pull-title">
+          {struck
+            ? '종이 울리고 있어요'
+            : charging
+              ? '당기는 중…'
+              : '당줄 당기기'}
+        </span>
+        <span className="bell-gauge__pull-sub">
+          {struck
+            ? '잠시만 기다려 주세요'
+            : charging
+              ? '놓으면 종을 칩니다'
+              : '꾹 누르고 있다가 놓으세요 (스페이스바도 가능)'}
+        </span>
       </button>
       <button
         type="button"
