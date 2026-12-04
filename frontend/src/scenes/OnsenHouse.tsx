@@ -164,10 +164,7 @@ function buildFrame() {
   // 지붕 위 작은 누각 창
   panes.push(pane(1.7, 1.5, 0, 10.3, 1.72))
 
-  // 입구 현관 기둥과 보
-  // 현관은 기단(깊이 10.4) 바깥에 서므로 기둥 밑동을 바닥까지 내린다(예전엔 기단 높이 1.0에 걸려 공중에 떠 있었다).
-  ;[-3.3, 3.3].forEach((x) => frame.push(box(0.3, 3.65, 0.3, x, 1.725, 8.4)))
-  frame.push(box(7.2, 0.26, 0.34, 0, 3.45, 8.4))
+  // 현관 기둥·지붕·디딤돌은 두지 않는다: 본채를 두 배로 키우면서 기단 밖으로 나가 공중에 떠 보였다.
 
   const frameGeometry = projectSurfaceUvs(mergeGeometries(frame))
   const railGeometry = mergeGeometries(rails)
@@ -216,7 +213,6 @@ export function OnsenHouse() {
   const mainRoof = useMemo(() => roofGeometry(7.5, 5.3, 2.4, 0.6), [])
   const cupolaRoof = useMemo(() => roofGeometry(2.6, 2.6, 1.2, 0.3), [])
   const wingRoof = useMemo(() => roofGeometry(5.1, 4.5, 1.4, 0.4), [])
-  const porchRoof = useMemo(() => roofGeometry(3.9, 2.5, 0.6, 0.3), [])
 
   const wingLanterns = useMemo(
     () =>
@@ -285,7 +281,7 @@ export function OnsenHouse() {
         />
       </mesh>
 
-      {/* 지붕: 본관(검은 기와), 누각, 날개채(녹청색), 현관 */}
+      {/* 지붕: 본관(검은 기와), 누각, 날개채(녹청색) */}
       <mesh geometry={mainRoof} position={[0, 7.5, 0]} castShadow>
         <meshStandardMaterial {...tile} color="#5b5e6c" roughness={0.9} />
         <SnowCap source={mainRoof} thickness={0.2} />
@@ -305,17 +301,13 @@ export function OnsenHouse() {
           <SnowCap source={wingRoof} thickness={0.17} />
         </mesh>
       ))}
-      <mesh geometry={porchRoof} position={[0, 3.5, 6.6]} castShadow>
-        <meshStandardMaterial {...tile} color="#5b5e6c" roughness={0.9} />
-        <SnowCap source={porchRoof} thickness={0.16} />
-      </mesh>
       {/* 용마루 장식 */}
       <mesh position={[0, 12.95, 0]}>
         <sphereGeometry args={[0.2, 10, 8]} />
         <meshStandardMaterial color="#d6b04a" metalness={0.5} roughness={0.4} />
       </mesh>
 
-      {/* 현관: 노렌 편액 큰 등롱 */}
+      {/* 현관: 노렌 편액 */}
       <mesh position={[0, 3.35, 4.2]}>
         <planeGeometry args={[4.2, 1.6]} />
         <meshStandardMaterial
@@ -326,17 +318,7 @@ export function OnsenHouse() {
           roughness={1}
         />
       </mesh>
-      {[-1.3, 1.3].map((x) => (
-        <mesh key={x} position={[x, 2.95, 6.4]} scale={[0.4, 0.55, 0.4]}>
-          <sphereGeometry args={[1, 16, 12]} />
-          <meshStandardMaterial
-            color="#f0cf96"
-            emissive="#ff9f48"
-            emissiveIntensity={1.5}
-            roughness={0.8}
-          />
-        </mesh>
-      ))}
+
       <LanternRow points={wingLanterns} />
       <LanternRow points={balconyLanterns} />
 

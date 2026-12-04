@@ -1,7 +1,15 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Ref } from 'react'
-import { BackSide, BoxGeometry, DoubleSide, MeshStandardMaterial } from 'three'
+import {
+  BackSide,
+  BoxGeometry,
+  BufferAttribute,
+  CylinderGeometry,
+  DoubleSide,
+  MeshStandardMaterial,
+  Vector2,
+} from 'three'
 import type { BufferGeometry, Group, Mesh } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { CastleApproach } from './CastleApproach'
@@ -49,6 +57,42 @@ const GOLD = '#e8b84a'
 const ROOF_TINT = '#90949b'
 /** 원래 모델 단위로 잡은 돌담(이시가키) 높이. 월드 높이가 CASTLE_FLOOR_Y가 된다. */
 const STONE_BASE = CASTLE_FLOOR_Y / CASTLE_SCALE
+/** 돌담 돌 결 한 장의 크기(원래 모델 단위). 앞마당 난간·계단과 비슷한 돌 크기가 되게 맞춘다. */
+const STONE_TILE = 1.8 / CASTLE_SCALE
+
+/**
+ * 돌담(이시가키): 아래가 넓은 네모 뿔대. 네 면을 각진 면으로 나누고(면마다 그늘이 따로 지게)
+ * 면을 따라 가로(u)·경사 방향(v)으로 돌 결을 깔아 앞마당 돌과 같은 돌로 보이게 한다.
+ */
+function stoneBaseGeometry() {
+  const geometry = new CylinderGeometry(31, 41, STONE_BASE, 4)
+  geometry.rotateY(Math.PI / 4)
+  const flat = geometry.toNonIndexed()
+  geometry.dispose()
+  flat.computeVertexNormals()
+  const position = flat.attributes.position
+  const normal = flat.attributes.normal
+  const uv = new Float32Array(position.count * 2)
+  for (let index = 0; index < position.count; index += 1) {
+    const x = position.getX(index)
+    const y = position.getY(index)
+    const z = position.getZ(index)
+    const nx = normal.getX(index)
+    const ny = normal.getY(index)
+    const nz = normal.getZ(index)
+    if (Math.abs(ny) > 0.95) {
+      uv[index * 2] = x / STONE_TILE
+      uv[index * 2 + 1] = z / STONE_TILE
+      continue
+    }
+    // 면 가로 방향(수평 법선에 수직)과 경사 길이 방향.
+    const across = Math.hypot(nx, nz)
+    uv[index * 2] = (x * -nz + z * nx) / across / STONE_TILE
+    uv[index * 2 + 1] = y / across / STONE_TILE
+  }
+  flat.setAttribute('uv', new BufferAttribute(uv, 2))
+  return flat
+}
 
 /** 이 거리 안에 있을 때만 1층 실내를 그린다(m). */
 const INTERIOR_DRAW_RANGE = 75
@@ -245,6 +289,9 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
   const wall = useMemo(getCastleWallTexture, [])
   const glow = useMemo(getCastleGlowTexture, [])
   const roofSurface = useSurface('roof')
+  const stone = useSurface('stone')
+  const stoneBase = useMemo(stoneBaseGeometry, [])
+  const stoneRelief = useMemo(() => new Vector2(0.6, 0.6), [])
   const sign = useMemo(getCastleSignTexture, [])
 
   const insideWall = useMemo(() => ({ value: false }), [])
@@ -407,9 +454,13 @@ export function Castle({ visitor }: { visitor?: WorldPlayer }) {
         position={[CASTLE_POSITION[0], 0, CASTLE_POSITION[1]]}
         scale={CASTLE_SCALE}
       >
-        <mesh position-y={STONE_BASE / 2} rotation-y={Math.PI / 4}>
-          <cylinderGeometry args={[31, 41, STONE_BASE, 4]} />
-          <meshStandardMaterial color="#8d869c" roughness={1} />
+        <mesh geometry={stoneBase} position-y={STONE_BASE / 2} receiveShadow>
+          <meshStandardMaterial
+            {...stone}
+            color="#8c8790"
+            roughness={1}
+            normalScale={stoneRelief}
+          />
         </mesh>
       </group>
       <CastleApproach />

@@ -201,7 +201,8 @@ export const ZONES = {
   fortune: [-49.3, 10],
   wish: [-52.7, -10],
   bell: [ISLAND_BELL.x, ISLAND_BELL.z],
-  rest: [68, -16],
+  // 첫 탕: 입구 계단에서 달걀 마당(북쪽)으로 가는 길이 넓도록 본채 쪽(동쪽)으로 물려 둔다.
+  rest: [72, -16],
 } as const
 
 export const WEST_EXPERIENCE_APPROACH = {
