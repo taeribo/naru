@@ -8,12 +8,12 @@ export function PlazaBenches({
   visitor,
   snack,
   onSnack,
-  onMove,
+  onStop,
 }: {
   visitor?: { x: number; z: number; floor?: number }
   snack: Snack | null
   onSnack: (snack: Snack | null) => void
-  onMove: (x: number, z: number) => void
+  onStop: (x: number, z: number) => void
 }) {
   return PLAZA_SEATS.map((seat, index) => {
     const { x, z, yaw } = seat
@@ -65,15 +65,17 @@ export function PlazaBenches({
               onClick={() => {
                 if (active) {
                   onSnack(null)
-                } else {
-                  // 걸어가 돌아앉지 않고 그 자리에서 바로 앉는다. 서버 위치는 뒤따라 옮긴다.
+                } else if (visitor) {
+                  const anchor = { x: visitor.x, z: visitor.z }
+                  // 보행 위치는 벤치 밖에 두고 렌더링된 캐릭터를 좌석 높이에 앉힌다.
+                  onStop(anchor.x, anchor.z)
                   onSnack({
                     spot: seat,
                     arrived: true,
                     pose: 'sit',
-                    settling: true,
+                    anchor,
+                    range: 0.9,
                   })
-                  onMove(x, z)
                 }
               }}
             >

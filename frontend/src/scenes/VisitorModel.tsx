@@ -19,7 +19,7 @@ import {
   TorusGeometry,
   Vector3,
 } from 'three'
-import type { Group } from 'three'
+import type { Group, Mesh } from 'three'
 import { bellArmMotion } from '../features/bellGame'
 import { FoodProp } from './FoodProp'
 import type { ShopKind } from './shopStyles'
@@ -216,7 +216,7 @@ export function lookFor(
 }
 
 /*
- * 그리기 횟수를 줄이려고 캐릭터 한 명을 몸통·다리 둘·팔 둘, 다섯 덩어리로 굽는다.
+ * 그리기 횟수를 줄이려고 몸통·다리·팔을 각각 합친다. 앉을 때 접히는 기모노 아랫자락만 따로 둔다.
  * 색은 꼭짓점 색으로 칠하고, 무늬 천만 텍스처 왼쪽 3/4(무늬 영역)을 쓴다.
  * 나머지 부위는 텍스처 오른쪽의 흰 영역을 찍어 꼭짓점 색이 그대로 보인다.
  */
@@ -596,6 +596,7 @@ function arm(side: number, sleeve: string | null, flare: number): Piece[] {
 
 type Parts = {
   body: Piece[]
+  skirt?: Piece
   leg: Piece[]
   arms: [Piece[], Piece[]]
   hip: number
@@ -603,12 +604,29 @@ type Parts = {
   legSpread: number
 }
 
+const KIMONO_HIP = 0.5
+const KIMONO_ANKLE_PIVOT = 0.2
+
+function kimonoCloth(
+  top: number,
+  bottom: number,
+  height: number,
+  from: number,
+  to: number,
+) {
+  const geometry = cylinder(top, bottom, height, 18)
+  const uv = geometry.getAttribute('uv')
+  for (let index = 0; index < uv.count; index += 1)
+    uv.setY(index, from + uv.getY(index) * (to - from))
+  return geometry
+}
+
 function kimonoParts(look: Extract<VisitorLook, { outfit: 'kimono' }>): Parts {
   const body: Piece[] = [
     {
-      geometry: cylinder(0.15, 0.215, 0.62, 18),
+      geometry: kimonoCloth(0.15, 0.1783, 0.27, 0.35 / 0.62, 1),
       color: null,
-      position: [0, 0.46, 0],
+      position: [0, 0.635, 0],
     },
     {
       geometry: sphere(0.165, 16, 10),
@@ -671,10 +689,14 @@ function kimonoParts(look: Extract<VisitorLook, { outfit: 'kimono' }>): Parts {
       position: [x, y, z],
     })
   }
-  const hip = 0.2
   return {
     body,
-    leg: leg(hip, [
+    skirt: {
+      geometry: kimonoCloth(0.1783, 0.215, 0.35, 0, 0.35 / 0.62),
+      color: null,
+      position: [0, -0.175, 0],
+    },
+    leg: leg(KIMONO_ANKLE_PIVOT, [
       {
         geometry: cylinder(0.042, 0.045, 0.12, 10),
         color: TABI,
@@ -682,7 +704,7 @@ function kimonoParts(look: Extract<VisitorLook, { outfit: 'kimono' }>): Parts {
       },
     ]),
     arms: [arm(-1, null, 0.085), arm(1, null, 0.085)],
-    hip,
+    hip: KIMONO_HIP,
     shoulder: [0.165, 0.76],
     legSpread: 0.065,
   }
@@ -883,6 +905,7 @@ function hakamaBathParts(
 type Baked = {
   material: MeshStandardMaterial
   body: BufferGeometry
+  skirt?: BufferGeometry
   leg: BufferGeometry
   arms: [BufferGeometry, BufferGeometry]
   hip: number
@@ -913,6 +936,7 @@ function bakedLook(look: VisitorLook, bathing = false): Baked {
       side: DoubleSide,
     }),
     body: bake(parts.body),
+    skirt: parts.skirt && bake([parts.skirt]),
     leg: bake(parts.leg),
     arms: [bake(parts.arms[0]), bake(parts.arms[1])],
     hip: parts.hip,
@@ -959,9 +983,11 @@ function pourMotion(time: number) {
   const tilt =
     smoothStep((time - 0.9) / 0.5) * (1 - smoothStep((time - 2.6) / 0.3))
   const hold = reach * (1 - back)
+  const arm = 0.15 + 1.3 * hold
   return {
-    arm: 0.15 + (-1.45 - 0.15) * hold,
-    wrist: -0.6 * tilt,
+    arm,
+    // 팔이 들려도 주전자는 바로 세우고, 따를 때만 주둥이를 내린다.
+    wrist: -arm - 0.6 * tilt,
     lean: 0.12 * hold,
     off: 0.55 * hold,
   }
@@ -1174,6 +1200,8 @@ export function VisitorModel({
   bathing?: boolean
 }) {
   const model = bakedLook(look, bathing)
+  const legPivot = model.skirt ? KIMONO_ANKLE_PIVOT : model.hip
+  const skirt = useRef<Mesh>(null)
   const legs = useRef<(Group | null)[]>([])
   const arms = useRef<(Group | null)[]>([])
   const body = useRef<Group>(null)
@@ -1225,6 +1253,7 @@ export function VisitorModel({
         ? 1
         : 0
     const ease = Math.min(1, delta * 8)
+    const previousSit = settle.current
     settle.current += (seated - settle.current) * ease
     if (Math.abs(seated - settle.current) < 0.001) settle.current = seated
     const sit = settle.current
@@ -1232,6 +1261,7 @@ export function VisitorModel({
       speed === 0 &&
       phase.current === 0 &&
       sit === 0 &&
+      previousSit === 0 &&
       pose === 'stand' &&
       !food &&
       !twisted.current
@@ -1272,12 +1302,19 @@ export function VisitorModel({
     if (pose !== 'ladle' && !holdingEgg) setHoldingEgg(true)
     const swing = Math.sin(phase.current) * speed
     // 앉으면 다리를 앞으로 내밀고, 손은 무릎 위에 모은다.
+    if (skirt.current) skirt.current.rotation.x = 1.4 * sit
     legs.current.forEach((limb, index) => {
-      if (limb)
-        limb.rotation.x =
-          swing * 0.55 * (index === 0 ? 1 : -1) * (1 - sit) +
-          // 썰매에서는 다리를 판자 위로 쭉 편다(아래로 기울면 발이 판자를 뚫는다).
-          (pose === 'sled' ? 1.52 : 1.3) * sit
+      if (!limb) return
+      const walk = swing * 0.55 * (index === 0 ? 1 : -1) * (1 - sit)
+      if (model.skirt) {
+        // 아랫자락은 무릎 위로 접고 버선은 그 끝에서 아래로 내린다.
+        limb.position.y = legPivot + 0.23 * sit
+        limb.position.z = -0.36 * sit
+        limb.rotation.x = walk + (pose === 'sled' ? 0.95 : 0.18) * sit
+      } else {
+        // 썰매에서는 다리를 판자 위로 쭉 편다.
+        limb.rotation.x = walk + (pose === 'sled' ? 1.52 : 1.3) * sit
+      }
     })
     // 먹을 때는 한쪽 팔을 입가로 올렸다 내렸다 한다.
     const chew = pose === 'eat' ? 2.35 + Math.sin(bite.current * 3) * 0.18 : 0
@@ -1313,7 +1350,7 @@ export function VisitorModel({
       }
       if (pose === 'pour') {
         // 오른손은 주전자를 들고, 왼손은 소맷자락을 받치듯 가볍게 앞으로 낸다.
-        limb.rotation.x = index === 1 ? pour.arm : 0.15 - 0.5 * pour.off
+        limb.rotation.x = index === 1 ? pour.arm : 0.15 + 0.5 * pour.off
         return
       }
       if (pose === 'play') {
@@ -1333,7 +1370,7 @@ export function VisitorModel({
       if (pose === 'feed') {
         // 오른팔을 앞으로 뻗어 먹이를 한 줌씩 뿌린다. 왼팔은 가볍게 든다.
         limb.rotation.x =
-          index === 1 ? -0.95 + Math.sin(feedTime.current * 5) * 0.4 : 0.3
+          index === 1 ? 0.95 + Math.sin(feedTime.current * 5) * 0.4 : 0.3
         return
       }
       if (pose === 'hang') {
@@ -1381,7 +1418,7 @@ export function VisitorModel({
       {[-1, 1].map((side, index) => (
         <group
           key={side}
-          position={[side * model.legSpread, model.hip, 0]}
+          position={[side * model.legSpread, legPivot, 0]}
           ref={(node) => {
             legs.current[index] = node
           }}
@@ -1391,6 +1428,14 @@ export function VisitorModel({
       ))}
       <group ref={body}>
         <mesh geometry={model.body} material={model.material} />
+        {model.skirt && (
+          <mesh
+            ref={skirt}
+            geometry={model.skirt}
+            material={model.material}
+            position-y={model.hip}
+          />
+        )}
         {[-1, 1].map((side, index) => (
           <group
             key={side}

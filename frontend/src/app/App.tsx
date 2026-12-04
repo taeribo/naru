@@ -300,6 +300,11 @@ export function App() {
     ...world,
     move: (x: number, z: number) => walkTo(x, z),
     arrive: (x: number, z: number) => walkTo(x, z, true),
+    stop: (x: number, z: number) => {
+      route.current = []
+      heading.current = null
+      world.move(x, z)
+    },
   }
 
   return (
