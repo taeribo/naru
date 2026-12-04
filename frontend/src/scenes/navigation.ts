@@ -7,21 +7,15 @@ import {
   OUTER_STAIRS,
 } from './castleLayout'
 import { insideKaresansui } from './karesansuiLayout'
-import { OLD_TAMAGO, insideTamago } from './OnsenTamago'
+import { insideTamago } from './OnsenTamago'
 import { onsenOpen } from './onsenEntry'
 import { insideFortuneFloor } from './hallLayout'
 import { insideBench } from './benchLayout'
 import { insideLaneShop } from './laneLayout'
 import { insidePagoda } from './pagodaLayout'
-import {
-  OLD_POND,
-  POND_CENTER,
-  POND_HALF,
-  insideBambooWall,
-  insidePond,
-} from './plazaGardenLayout'
+import { insideBambooWall, insidePond } from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
-import { BRIDGE } from './waterGardenLayout'
+import { BRIDGE, onSouthShore } from './waterGardenLayout'
 import {
   CASTLE_FLOORS,
   CHERRY_POSITION,
@@ -214,30 +208,10 @@ export function loadWalkableMap() {
       if (onsenOpen(x, z)) grown[index] = 0
       // 커진 운세 수여소의 마루(0.5m 넘게 돋운 바닥)는 찍은 지도에서 막혀 있어 다시 연다.
       if (insideFortuneFloor(x, z)) grown[index] = 0
-      // 연못이 입구 서쪽으로 옮겨 가 예전 연못 둘레의 막힌 칸을 연다.
-      if (
-        ((x - OLD_POND.x) / OLD_POND.radiusX) ** 2 +
-          ((z - OLD_POND.z) / OLD_POND.radiusZ) ** 2 <
-        1
-      )
-        grown[index] = 0
-      // 옛 마른 정원 자리에 연못이 들어서 찍은 지도의 막힌 칸을 연다. 연못 안쪽과 다른 구조물은 그대로 막는다.
-      if (
-        Math.abs(x - POND_CENTER[0]) < POND_HALF.x + 4 &&
-        z > POND_CENTER[1] - POND_HALF.z - 1 &&
-        isWalkable(x, z) &&
-        !insidePond(x, z) &&
-        !insideBambooWall(x, z) &&
-        !insideBench(x, z) &&
-        !insideLaneShop(x, z) &&
-        !insidePagoda(x, z)
-      )
-        grown[index] = 0
+      // 남쪽 호안은 돌에서 이미 여유를 띄운 경계다. 막힌 원본 칸은 유지한다.
+      if (onSouthShore(x, z) && solid[index] === 0) grown[index] = 0
       // 종각 다리: 난간 칸과 몸 둘레가 겹쳐 3.4m 다리가 2m 통로로 좁아졌다. 다리 전폭(±1.7m)을 연다.
       if (Math.abs(x - BRIDGE.x) <= 1.7 && z <= BRIDGE.z0 && z >= BRIDGE.z1)
-        grown[index] = 0
-      // 달걀 우물이 온천 테라스로 옮겨 가 예전 자리의 막힌 칸을 연다.
-      if (Math.hypot(x - OLD_TAMAGO.x, z - OLD_TAMAGO.z) < OLD_TAMAGO.radius)
         grown[index] = 0
     }
     blocked = grown
