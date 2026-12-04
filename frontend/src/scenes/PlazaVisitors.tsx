@@ -167,6 +167,7 @@ function Visitor({
                 : 'stand'
         }
         bathing={bathing}
+        food={snack?.food ?? null}
       />
       {sledding && (
         <group position-y={-SLED_SEAT_HEIGHT}>

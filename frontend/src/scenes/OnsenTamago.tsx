@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { WorldPlayer } from '../services/world'
 import { LADLE_SECONDS } from './VisitorModel'
+import type { ShopKind } from './shopStyles'
 import { playLadleDip, setLoop, stopLoop } from '../features/sfx'
 import type { VisitorPose } from './VisitorModel'
 import {
@@ -72,6 +73,8 @@ export type Snack = {
    * 그동안은 멀리 있어도 체험을 멈추지 않는다.
    */
   settling?: boolean
+  /** 노점에서 받은 음식(들고 걷다가 자리에 앉아 먹는다). */
+  food?: ShopKind
 }
 
 /** 국자로 달걀을 넣을 때 서는 자리: 우물 바로 앞에서 우물을 바라본다. */
@@ -563,7 +566,8 @@ export function OnsenTamago({
   }, [stage, onSnack])
 
   useEffect(() => {
-    if (!snack?.arrived || snack.pose !== 'eat') return
+    // 노점 음식(food)을 먹는 건 StallFood가 맡는다.
+    if (!snack?.arrived || snack.pose !== 'eat' || snack.food) return
     const timer = window.setTimeout(() => {
       onSnack({ ...snack, pose: 'sit' })
       setAte(true)
@@ -596,7 +600,7 @@ export function OnsenTamago({
     onMove(seat.x, seat.z)
   }
 
-  const eating = !!snack?.arrived && snack.pose === 'eat'
+  const eating = !!snack?.arrived && snack.pose === 'eat' && !snack.food
   const busy = stage === 'walking' || stage === 'ladling' || stage === 'boiling'
   const showPanel = (near && !snack) || busy || eating || ate
 
