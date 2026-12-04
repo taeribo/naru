@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 const SESSION_KEY = 'naru.worldSession'
 const RETRY_MIN = 1_000
@@ -10,6 +10,8 @@ export interface WorldPlayer {
   z: number
   /** 서버가 정한 층(0 = 1층, 1 = 2층). */
   floor: number
+  /** 눈밭 썰매를 타는 중. 타는 사람이 알려 주면 서버가 같은 공간 방문자에게 전한다. */
+  sled?: boolean
 }
 
 interface WorldState {
@@ -55,6 +57,9 @@ function saveSession(token: string) {
 export function useWorld(enabled = true) {
   const [state, setState] = useState<WorldState>(INITIAL)
   const socketRef = useRef<WebSocket | null>(null)
+  /** 지금 썰매를 타는 중인지. 다시 접속하면 서버에 다시 알린다. */
+  const sleddingRef = useRef(false)
+  const joinedRef = useRef(false)
 
   useEffect(() => {
     if (!enabled) return
@@ -67,6 +72,7 @@ export function useWorld(enabled = true) {
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
 
     function retry() {
+      joinedRef.current = false
       if (stopped) return
       setState({ ...INITIAL, status: 'offline' })
       reconnect = window.setTimeout(connect, delay)
@@ -94,6 +100,7 @@ export function useWorld(enabled = true) {
 
           switch (event.type) {
             case 'waiting':
+              joinedRef.current = false
               token = event.token
               saveSession(event.token)
               delay = RETRY_MIN
@@ -104,6 +111,9 @@ export function useWorld(enabled = true) {
               })
               break
             case 'joined':
+              joinedRef.current = true
+              if (sleddingRef.current)
+                socket.send(JSON.stringify({ type: 'sled', on: true }))
               startAtEntrance = false
               token = event.token
               saveSession(event.token)
@@ -153,5 +163,14 @@ export function useWorld(enabled = true) {
     }
   }
 
-  return { ...state, move }
+  /** 썰매를 타기 시작하거나 내릴 때 서버에 알린다. 다른 방문자 화면에도 썰매가 보인다. */
+  const sled = useCallback((riding: boolean) => {
+    if (sleddingRef.current === riding) return
+    sleddingRef.current = riding
+    const socket = socketRef.current
+    if (joinedRef.current && socket?.readyState === WebSocket.OPEN)
+      socket.send(JSON.stringify({ type: 'sled', on: riding }))
+  }, [])
+
+  return { ...state, move, sled }
 }

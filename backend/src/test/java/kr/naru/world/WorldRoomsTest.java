@@ -384,6 +384,37 @@ class WorldRoomsTest {
         return Math.hypot(after.x() - before.x(), after.z() - before.z());
     }
 
+    @Test
+    void publishesSledRidingToTheRoomAndClearsItWhenTheVisitorLeaves() {
+        world.join("rider", null);
+        world.join("peer", null);
+        long now = System.currentTimeMillis();
+        var initial = world.tick(now);
+        var rider = joined(initial, "rider");
+        assertThat(player(initial, "peer", rider.id()).sled()).isFalse();
+
+        world.sled("rider", true);
+        assertThat(player(world.tick(now + 200), "peer", rider.id()).sled()).isTrue();
+        // Repeating the same state does not resend a snapshot.
+        world.sled("rider", true);
+        assertThat(world.tick(now + 300)).isEmpty();
+
+        world.sled("rider", false);
+        assertThat(player(world.tick(now + 400), "peer", rider.id()).sled()).isFalse();
+
+        world.sled("rider", true);
+        world.tick(now + 500);
+        world.leave("rider");
+        world.join("rider-again", rider.token());
+        assertThat(player(world.tick(now + 600), "peer", rider.id()).sled()).isFalse();
+    }
+
+    @Test
+    void ignoresSledFromUnknownConnections() {
+        world.sled("nobody", true);
+        assertThat(world.tick(System.currentTimeMillis())).isEmpty();
+    }
+
     private static WorldRooms.Joined joined(List<WorldRooms.Delivery> messages, String connection) {
         return (WorldRooms.Joined) messages.stream()
                 .filter(message -> message.connections().contains(connection) && message.event() instanceof WorldRooms.Joined)
