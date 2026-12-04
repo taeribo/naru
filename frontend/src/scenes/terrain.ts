@@ -38,6 +38,8 @@ import {
   ISLAND_BELL,
   WATER_GARDEN_AREAS,
   gardenHeight,
+  insideWaterGardenTrunk,
+  onSouthShore,
 } from './waterGardenLayout'
 
 /** [minX, maxX, minZ, maxZ] */
@@ -143,7 +145,10 @@ export function isWalkable(
   if (floor > 0) return !!floors?.upperAreas.some((area) => inRect(x, z, area))
   if (inRect(x, z, CASTLE_PLAZA_OBSTACLE))
     return inRect(x, z, OUTER_STAIRS.rect) || inRect(x, z, APRON)
-  return WALKABLE_AREAS.some((area) => inRect(x, z, area))
+  return (
+    !insideWaterGardenTrunk(x, z) &&
+    (onSouthShore(x, z) || WALKABLE_AREAS.some((area) => inRect(x, z, area)))
+  )
 }
 
 /** 목표가 막혀 있으면 한 축씩 미끄러지고, 그래도 안 되면 제자리에 둔다. */

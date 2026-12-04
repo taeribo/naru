@@ -104,11 +104,13 @@ export function App() {
     if (!ownPlayer || !current || !next) return
     const castle = CASTLE_FLOORS
     const onStair = castle && inRect(current.x, current.z, castle.stair)
-    if (
-      Math.hypot(ownPlayer.x - current.x, ownPlayer.z - current.z) >
-      (onStair ? 0.05 : 0.3)
+    const distance = Math.hypot(
+      ownPlayer.x - current.x,
+      ownPlayer.z - current.z,
     )
-      return
+    if (distance > (onStair ? 0.05 : 0.3)) return
+    // 아직 모서리에 도착하기 전이라면 장애물을 가로지르는 지름길을 보내지 않는다.
+    if (distance > 0.05 && !canWalkStraight(ownPlayer, next)) return
     route.current = route.current.slice(1)
     sendMove(next.x, next.z)
   })

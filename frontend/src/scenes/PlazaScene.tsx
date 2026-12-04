@@ -17,7 +17,15 @@ import { CameraFade } from './CameraFade'
 import { castleView } from './castleView'
 import { teaView } from './teaView'
 import { isPointBlocked } from './navigation'
-import { isWalkable } from './terrain'
+import { isWalkable, ZONES } from './terrain'
+import {
+  FORTUNE_HALL,
+  FORTUNE_SCALE,
+  FORTUNE_STAND_Z,
+  FORTUNE_YAW,
+  insideFortuneFloor,
+  zoneToWorld,
+} from './hallLayout'
 import { CherryFence } from './CherryFence'
 import { CherryTree } from './CherryTree'
 import { EntranceArchitecture } from './EntranceArchitecture'
@@ -159,6 +167,21 @@ const CAMERA_TARGET: [number, number, number] = [
   ENTRY_POSITION[2],
 ]
 
+const FORTUNE_CAMERA_POSITION = zoneToWorld(
+  ZONES.fortune,
+  FORTUNE_YAW,
+  FORTUNE_SCALE,
+  0,
+  FORTUNE_HALL.z + FORTUNE_HALL.halfD + 3.1,
+)
+const FORTUNE_CAMERA_TARGET = zoneToWorld(
+  ZONES.fortune,
+  FORTUNE_YAW,
+  FORTUNE_SCALE,
+  0,
+  FORTUNE_STAND_Z,
+)
+
 function VisitorCamera({
   ownPose,
   onBearing,
@@ -171,6 +194,22 @@ function VisitorCamera({
   const controls = useRef<OrbitControlsImpl>(null)
   const followed = useRef<{ x: number; y: number; z: number } | null>(null)
   const lowered = useRef(0)
+  const fortuneBlend = useRef(0)
+  const fortuneCamera = useMemo(() => {
+    const camera = viewCamera.clone()
+    const floor = FORTUNE_HALL.floor * FORTUNE_SCALE
+    camera.position.set(
+      FORTUNE_CAMERA_POSITION.x,
+      floor + 1.85,
+      FORTUNE_CAMERA_POSITION.z,
+    )
+    camera.lookAt(
+      FORTUNE_CAMERA_TARGET.x,
+      floor + 2.55,
+      FORTUNE_CAMERA_TARGET.z,
+    )
+    return camera
+  }, [viewCamera])
   const wallClip = useMemo(
     () => ({
       bounds: GROUND_CAMERA_BOUNDS.clone(),
@@ -266,6 +305,21 @@ function VisitorCamera({
     } else {
       castleView.firstPerson = false
     }
+
+    // 수여소에 오르면 처마 아래에서 현판과 운세통을 정면으로 본다.
+    const fortune = mode === 0 && !tea && insideFortuneFloor(pose.x, pose.z)
+    if (orbit.enabled === fortune) {
+      orbit.enabled = !fortune
+      onBearing(fortune ? FORTUNE_YAW : orbit.getAzimuthalAngle())
+    }
+    fortuneBlend.current += ((fortune ? 1 : 0) - fortuneBlend.current) * blend
+    if (fortuneBlend.current > 0.001) {
+      viewCamera.position.lerp(fortuneCamera.position, fortuneBlend.current)
+      viewCamera.quaternion.slerp(
+        fortuneCamera.quaternion,
+        fortuneBlend.current,
+      )
+    }
   })
 
   return (
@@ -274,7 +328,7 @@ function VisitorCamera({
       camera={orbitCamera}
       target={CAMERA_TARGET}
       onChange={(event) => {
-        if (event) onBearing(event.target.getAzimuthalAngle())
+        if (event?.target.enabled) onBearing(event.target.getAzimuthalAngle())
       }}
       enableDamping
       enablePan={false}

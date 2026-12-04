@@ -66,11 +66,26 @@ public class WorldRooms {
             {60, 80.5, -38.8, -27},
             // Water garden by the castle (waterGardenLayout.ts): bridge, shore path, stepping stones, island.
             {-1.7, 1.7, -53.9, -38},
-            {-17, -3.8, -40.3, -38},
             {8.4, 10, -57.2, -38},
-            {4.2, 14.2, -41.5, -38},
             {-6.5, 12, -66.5, -57},
             {-3, 5, -57.2, -53.8},
+    };
+
+    // Samples of the rendered south bank, synchronized with waterGardenLayout.ts.
+    private static final double[][] SOUTH_SHORE = {
+            {-21.5, -40.8}, {-18.056, -41.206}, {-14, -41.9}, {-10.469, -41.438},
+            {-7, -41}, {-3.5, -41.656}, {0, -42.3}, {3.563, -41.831},
+            {7, -41.3}, {9.938, -41.744}, {13, -42.1}, {16.813, -41.113},
+            {21, -40.4}, {25.438, -42.006}, {30, -43.4}, {34.563, -41.969},
+            {39, -40}, {43.563, -39.138}, {47, -38.7},
+    };
+
+    // {x, z, scale}; matches the rendered pine and maple trunks in waterGardenLayout.ts.
+    private static final double[][] WATER_GARDEN_TRUNKS = {
+            {-2.8, -68.6, 1.05}, {3.2, -69.8, 1.2}, {12.2, -61, 0.85},
+            {-5.8, -66.4, 0.9}, {-19.8, -39.8, 0.85}, {24.6, -39.3, 0.95},
+            {33, -39.6, 1}, {-5.2, -64.2, 1.1}, {10.2, -64.8, 0.95},
+            {-18.8, -40.2, 1.1}, {27.6, -39.7, 1.15},
     };
 
     private final Map<Integer, Room> rooms = new LinkedHashMap<>();
@@ -287,8 +302,29 @@ public class WorldRooms {
             return z <= -36 || (x >= -52 && x <= -44);
         }
         if (onCastleGround(x, z)) return true;
+        if (insideWaterGardenTrunk(x, z)) return false;
         for (double[] area : AREAS) {
             if (Floors.inside(area, x, z)) return true;
+        }
+        return onSouthShore(x, z);
+    }
+
+    private static boolean insideWaterGardenTrunk(double x, double z) {
+        if (z > -38.7 || z < -71 || x < -21 || x > 34) return false;
+        for (double[] trunk : WATER_GARDEN_TRUNKS) {
+            if (Math.hypot(x - trunk[0], z - trunk[1]) < 0.27 * trunk[2] + 0.28) return true;
+        }
+        return false;
+    }
+
+    private static boolean onSouthShore(double x, double z) {
+        if (z > -38 || x < SOUTH_SHORE[0][0]) return false;
+        for (int i = 1; i < SOUTH_SHORE.length; i++) {
+            double[] right = SOUTH_SHORE[i];
+            if (x > right[0]) continue;
+            double[] left = SOUTH_SHORE[i - 1];
+            double t = (x - left[0]) / (right[0] - left[0]);
+            return z >= left[1] + (right[1] - left[1]) * t + 0.85;
         }
         return false;
     }

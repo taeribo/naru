@@ -7,13 +7,20 @@ import type { WorldPlayer } from '../services/world'
 import { SPHERE, CONE, bake } from './bakedParts'
 import type { Part } from './bakedParts'
 import type { Snack } from './OnsenTamago'
-import { KOI_SPOT, POND_CENTER, POND_HALF } from './plazaGardenLayout'
+import {
+  KOI_SPOT,
+  POND_CENTER,
+  POND_CONTROLS,
+  POND_HALF,
+} from './plazaGardenLayout'
+import { distanceToPolyline } from './waterGardenLayout'
 import { POND_WATER_Y } from './PondWater'
 import { FEED_SECONDS } from './VisitorModel'
 import { playKoiPlop } from '../features/sfx'
 
-/** 연못 가까이 가면 먹이 주기 버튼이 나타나는 거리(연못 중심 기준, 연못이 길어 넉넉히). */
-const NEAR_DISTANCE = 9
+const FEED_SHORE_RANGE = 2.5
+const POND_SHORE = [...POND_CONTROLS, POND_CONTROLS[0]]
+
 /** 잉어의 크기 배율(캐릭터가 커져 몸길이 약 0.8m로 맞춘다). */
 const KOI_SCALE = 1.3
 const KOI_COUNT = 24
@@ -542,10 +549,9 @@ export function KoiPond({
   const state = useRef<FeedState>(feedStateFor(KOI_SPOT.x, KOI_SPOT.z))
   const near =
     !!visitor &&
-    Math.hypot(
-      Math.max(Math.abs(visitor.x - POND_CENTER[0]) - POND_HALF.x, 0),
-      visitor.z - POND_CENTER[1],
-    ) < NEAR_DISTANCE
+    visitor.floor === 0 &&
+    Math.abs(visitor.x - POND_CENTER[0]) <= POND_HALF.x - 4 &&
+    distanceToPolyline(visitor.x, visitor.z, POND_SHORE) <= FEED_SHORE_RANGE
   const mine = snack?.pose === 'feed'
 
   useEffect(() => {
@@ -588,7 +594,7 @@ export function KoiPond({
   }, [stage])
 
   function feed() {
-    if (!visitor) return
+    if (!visitor || !near || snack) return
     const next = feedStateFor(visitor.x, visitor.z)
     state.current = next
     setAnchor([next.x, next.z])
