@@ -1,7 +1,7 @@
 /* 붓글씨 글꼴은 장면이 뜬 뒤 brushFont.ts에서 받는다. */
 
 .plaza-panel.fortune-dialog::backdrop {
-  background: rgb(18 11 30 / 44%);
+  background: rgb(17 11 7 / 44%);
 }
 
 .fortune-dialog[data-closing='true'] {

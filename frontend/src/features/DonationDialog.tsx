@@ -16,6 +16,7 @@ export function DonationDialog() {
         type="button"
         className="donation-trigger"
         aria-label="후원 팝업 열기"
+        title="후원"
         aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}
       >

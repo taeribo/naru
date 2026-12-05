@@ -6,7 +6,9 @@ import {
 } from './nearbyActionPosition'
 import type { ThreeEvent } from '@react-three/fiber'
 import type { WorldPlayer } from '../services/world'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { dialogIsOpen, isShortcut } from '../features/shortcuts'
 import { ISLAND_BELL, ISLAND_TOP } from './waterGardenLayout'
 import { BellHall, EmaRack, OmikujiBox, OmikujiRack } from './Halls'
 import { BellTower, EmaHall, FortuneHall } from './ExperienceHalls'
@@ -92,17 +94,42 @@ function Zone({
     nearby = Math.hypot(outsideX, outsideZ) <= approachDistance
   }
 
+  const [hovered, setHovered] = useState(false)
+
   function select(event: ThreeEvent<MouseEvent>) {
     if (!nearby || event.delta > 5) return
     event.stopPropagation()
     onSelect()
   }
 
+  // 가까이 서 있으면 E 키로 연다(마우스 없이도 체험에 들어갈 수 있다).
+  useEffect(() => {
+    if (!nearby) return
+    const open = (event: KeyboardEvent) => {
+      if (!isShortcut(event, 'KeyE') || dialogIsOpen()) return
+      onSelect()
+    }
+    window.addEventListener('keydown', open)
+    return () => window.removeEventListener('keydown', open)
+  })
+
+  // 열 수 있는 구역 위에서는 손가락 커서와 라벨 강조.
+  const hot = nearby && hovered
+  useEffect(() => {
+    if (!hot) return
+    document.body.style.cursor = 'pointer'
+    return () => {
+      document.body.style.cursor = ''
+    }
+  }, [hot])
+
   return (
     <group
       position={position}
       rotation-y={yaw}
       onClick={nearby ? select : undefined}
+      onPointerOver={nearby ? () => setHovered(true) : undefined}
+      onPointerOut={nearby ? () => setHovered(false) : undefined}
     >
       {!bare && (
         <>
@@ -132,9 +159,11 @@ function Zone({
           <button
             type="button"
             className="zone-label zone-label--nearby nearby-action"
+            data-hot={hot}
             onClick={onSelect}
           >
             {label}
+            <span className="zone-key">E 키로 열기</span>
           </button>
         </Html>
       )}
