@@ -1,3 +1,7 @@
+import {
+  keepNearbyActionVisible,
+  nearbyActionPosition,
+} from './nearbyActionPosition'
 import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -624,14 +628,26 @@ export function KoiPond({
       ))}
       <Pellets feeding={feeding} state={state} />
       {show && (
-        <Html position={[at[0], 4.2, at[1]]} center zIndexRange={[3, 0]}>
+        <Html
+          position={[at[0], 4.2, at[1]]}
+          center
+          onOcclude={stage === 'idle' ? keepNearbyActionVisible : undefined}
+          calculatePosition={
+            stage === 'idle' ? nearbyActionPosition : undefined
+          }
+          zIndexRange={[3, 0]}
+        >
           <div className="tamago-panel">
             {stage === 'feeding' ? (
               <p className="tamago-panel__note">잉어에게 먹이를 뿌리는 중…</p>
             ) : stage === 'done' ? (
               <p className="tamago-panel__note">{AFTER_LINES[line]}</p>
             ) : (
-              <button type="button" className="zone-label" onClick={feed}>
+              <button
+                type="button"
+                className="zone-label nearby-action"
+                onClick={feed}
+              >
                 <strong>잉어 먹이 주기</strong>
                 <span>비단 잉어에게 먹이를 뿌려요</span>
               </button>

@@ -5,18 +5,14 @@ import {
   INNER_2F,
 } from '../scenes/castleLayout'
 import { LADLE_SPOT, TAMAGO_POSITION } from '../scenes/OnsenTamago'
+import { HALL_ACTION_APPROACH } from '../scenes/hallLayout'
 import { DEMIZUYA, POND_CENTER } from '../scenes/plazaGardenLayout'
 import { SHRINE_PRAY_SPOT } from '../scenes/NorthShrine'
 import { SLED_LAUNCH, SLED_SHELTER } from '../scenes/sledLayout'
 import { ISLAND_BELL_APPROACH } from '../scenes/waterGardenLayout'
 import { useRef, useState } from 'react'
 import type { WorldPlayer } from '../services/world'
-import {
-  MAP_BOUNDS,
-  ONSEN_ENTRY_APPROACH,
-  WEST_EXPERIENCE_APPROACH,
-  ZONES,
-} from '../scenes/terrain'
+import { MAP_BOUNDS, ONSEN_ENTRY_APPROACH, ZONES } from '../scenes/terrain'
 
 /**
  * 광장 지도 사진(public/map/overview.jpg)을 찍은 카메라의 투영 행렬.
@@ -59,7 +55,7 @@ const PLACES: Place[] = [
     photo: 'fortune',
     x: ZONES.fortune[0],
     z: ZONES.fortune[1],
-    walkTo: WEST_EXPERIENCE_APPROACH.fortune,
+    walkTo: HALL_ACTION_APPROACH.fortune,
   },
   {
     name: '소원패',
@@ -67,8 +63,7 @@ const PLACES: Place[] = [
     photo: 'wish',
     x: ZONES.wish[0],
     z: ZONES.wish[1],
-    // 에마당 앞(WISH_YAW 방향 앞쪽 약 5.8m).
-    walkTo: WEST_EXPERIENCE_APPROACH.wish,
+    walkTo: HALL_ACTION_APPROACH.wish,
   },
   {
     name: '종울리기',

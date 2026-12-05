@@ -88,6 +88,8 @@ export function insideBellTower(x: number, z: number) {
 /** 에마당: 벚나무 마당 서쪽에 서서 앞이 운세 곁길에서 오는 북동쪽을 본다. */
 export const WISH_YAW = Math.PI / 2
 export const WISH_SCALE = 1.9
+export const WISH_HALL_FRONT = 1.6
+export const WISH_HALL_FOOTPRINT = { z: -0.2, halfW: 4, halfD: 2.4 }
 /** 운세 수여소: 참배로 곁길과 벚나무 마당을 바라본다. */
 export const FORTUNE_YAW = Math.PI / 2
 export const FORTUNE_SCALE = 1.8
@@ -143,6 +145,24 @@ export function zoneToWorld(
   }
 }
 
+const ENTRANCE_SETBACK = 0.5
+export const HALL_ACTION_OFFSET = {
+  fortune:
+    (FORTUNE_HALL.z + FORTUNE_HALL.halfD) * FORTUNE_SCALE + ENTRANCE_SETBACK,
+  wish: WISH_HALL_FRONT * WISH_SCALE + ENTRANCE_SETBACK,
+}
+
+export const HALL_ACTION_APPROACH = {
+  fortune: zoneToWorld(
+    ZONES.fortune,
+    FORTUNE_YAW,
+    1,
+    0,
+    HALL_ACTION_OFFSET.fortune,
+  ),
+  wish: zoneToWorld(ZONES.wish, WISH_YAW, 1, 0, HALL_ACTION_OFFSET.wish),
+}
+
 interface FloorRect {
   x: number
   z: number
@@ -173,7 +193,15 @@ function rect(
 
 const FLOORS: FloorRect[] = [
   // 에마당 기단
-  rect(ZONES.wish, WISH_YAW, WISH_SCALE, -0.2, 4.0, 2.4, PODIUM_TOP),
+  rect(
+    ZONES.wish,
+    WISH_YAW,
+    WISH_SCALE,
+    WISH_HALL_FOOTPRINT.z,
+    WISH_HALL_FOOTPRINT.halfW,
+    WISH_HALL_FOOTPRINT.halfD,
+    PODIUM_TOP,
+  ),
   // 운세 수여소 앞 디딤돌과 마루
   rect(
     ZONES.fortune,

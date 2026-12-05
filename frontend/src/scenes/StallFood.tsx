@@ -1,3 +1,7 @@
+import {
+  keepNearbyActionVisible,
+  nearbyActionPosition,
+} from './nearbyActionPosition'
 import { Html } from '@react-three/drei'
 import { useEffect, useRef, useState } from 'react'
 import { FOOD_NAMES } from './FoodProp'
@@ -6,10 +10,12 @@ import type { ShopKind } from './shopStyles'
 import {
   PICNIC_SEAT_RANGE,
   PICNIC_SEATS,
+  SEATING_SCALE,
   SEATING_SETS,
   nearestPicnicSeat,
 } from './seatingLayout'
 import type { PicnicSeat } from './seatingLayout'
+import { BENCH_INTERACTION_RANGE, distanceToSeatFootprint } from './benchLayout'
 import { ALL_STALLS, standSpot } from './stallLayout'
 import { playClip } from '../features/sounds'
 
@@ -25,8 +31,6 @@ type Visitor = { x: number; z: number; floor?: number }
 
 /** 노점 앞 서는 자리에서 이만큼 안이면 받기 버튼이 뜬다. */
 const STALL_RANGE = 3.6
-/** 테이블 가운데에서 이만큼 안이면 앉기 버튼이 뜬다. */
-const TABLE_RANGE = 4.6
 /** 건네받는 동작 길이(초, VisitorModel의 receive 동작과 맞춘다). */
 const RECEIVE_SECONDS = 1.8
 /** 앉아서 먹는 시간(초). */
@@ -170,11 +174,13 @@ export function StallFood({
             stall.stand.z - Math.cos(stall.stall.yaw) * 1.2,
           ]}
           center
+          calculatePosition={nearbyActionPosition}
+          onOcclude={keepNearbyActionVisible}
           zIndexRange={[3, 0]}
         >
           <button
             type="button"
-            className="zone-label zone-label--nearby"
+            className="zone-label zone-label--nearby nearby-action"
             onClick={() => receive(stall)}
           >
             <strong>{FOOD_NAMES[stall.stall.kind]} 받기</strong>
@@ -233,7 +239,13 @@ export function PicnicSeating({
     const near =
       !!visitor &&
       !visitor.floor &&
-      Math.hypot(visitor.x - set.x, visitor.z - set.z) <= TABLE_RANGE
+      distanceToSeatFootprint(
+        visitor.x,
+        visitor.z,
+        set,
+        0.85 * SEATING_SCALE,
+        0.78 * SEATING_SCALE,
+      ) <= BENCH_INTERACTION_RANGE
     const here =
       seated &&
       PICNIC_SEATS.find(({ seat }) => seat === snack!.spot)?.table === table
@@ -243,11 +255,13 @@ export function PicnicSeating({
         key={`${set.x}:${set.z}`}
         position={[set.x, 2.6, set.z]}
         center
-        zIndexRange={[3, 0]}
+        calculatePosition={nearbyActionPosition}
+        onOcclude={keepNearbyActionVisible}
+        zIndexRange={[9, 7]}
       >
         <button
           type="button"
-          className="zone-label zone-label--nearby"
+          className="zone-label zone-label--nearby nearby-action"
           onClick={() => {
             if (here) {
               onSnack(null)

@@ -21,6 +21,8 @@ body {
 }
 
 .plaza-header {
+  --corner-size: 43.2px;
+  --corner-gap: 0.75rem;
   position: absolute;
   inset: max(1.25rem, env(safe-area-inset-top))
     max(1.25rem, env(safe-area-inset-right)) auto
@@ -34,7 +36,7 @@ body {
   font-family:
     'Yoon 성광체 가로', '윤 성광체 가로', '성광체 가로', 'Nanum Brush Script',
     'AppleMyungjo', serif;
-  font-size: clamp(3.1rem, 6.2vw, 4.6rem);
+  font-size: clamp(2.48rem, 4.96vw, 3.68rem);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.08em;
@@ -209,27 +211,15 @@ textarea:focus-visible {
   }
 
   .plaza-header h1 {
-    font-size: 2.9rem;
+    font-size: 2.32rem;
   }
 
   .plaza-button {
     padding-inline: 0.8rem;
   }
 
-  .donation-trigger,
-  .corner-button {
-    width: 44px;
-    height: 44px;
-  }
-
-  .corner-tools {
-    inset: 0 calc(44px + 0.55rem) auto auto;
-    gap: 0.55rem;
-  }
-
-  .corner-button svg {
-    width: 21px;
-    height: 21px;
+  .plaza-header {
+    --corner-gap: 0.55rem;
   }
 
   .corner-button small {
@@ -257,33 +247,35 @@ textarea:focus-visible {
   position: absolute;
   inset: 0 0 auto auto;
   display: grid;
-  width: 54px;
-  height: 54px;
+  width: var(--corner-size);
+  height: var(--corner-size);
   padding: 0;
   place-items: center;
-  border: 1.5px solid #e6c08a99;
+  border: 1.5px solid #ffffff73;
   border-radius: 50%;
-  background: #2a1646aa;
-  box-shadow: 0 6px 18px #0006;
+  background: #ffffff0d;
+  box-shadow:
+    inset 0 0 0 3px #ffffff0f,
+    0 4px 16px #0000001f;
   cursor: pointer;
   pointer-events: auto;
 }
 
 .donation-petal {
   display: grid;
-  width: 25px;
-  height: 31px;
+  width: 20px;
+  height: 24.8px;
   place-items: center;
   background: linear-gradient(160deg, #e6b985, #bd8750 66%, #93612f);
   clip-path: polygon(50% 0, 100% 28%, 100% 100%, 0 100%, 0 28%);
 }
 
 .donation-petal::after {
-  margin-top: 9px;
+  margin-top: 7.2px;
   color: #9c1f1f;
   content: '願';
   font:
-    700 13px/1 'Yu Mincho',
+    700 10.4px/1 'Yu Mincho',
     'MS Mincho',
     'Noto Serif JP',
     serif;
@@ -331,6 +323,36 @@ textarea:focus-visible {
   text-align: center;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.zone-label.nearby-action {
+  min-height: 36px;
+  padding: 0.35rem 0.85rem;
+  border-color: #fff0d080;
+  background: #332b2880;
+  color: #fff4df;
+  font-size: 0.84rem;
+  font-weight: 650;
+  text-shadow: 0 1px 3px #241a19;
+  box-shadow: 0 2px 8px #1c171329;
+}
+
+.zone-label.nearby-action:hover {
+  background: #332b28b8;
+}
+
+.zone-label.nearby-action > strong {
+  font-size: inherit;
+}
+
+.zone-label.nearby-action > span {
+  display: none;
+}
+
+@media (pointer: coarse), (max-width: 679px) {
+  .zone-label.nearby-action {
+    min-height: 44px;
+  }
 }
 
 .zone-label strong {
@@ -578,30 +600,32 @@ textarea:focus-visible {
 /* 오른쪽 위: 지도·소리 버튼 (후원 버튼 왼쪽에 나란히) */
 .corner-tools {
   position: absolute;
-  inset: 0 calc(54px + 0.75rem) auto auto;
+  inset: 0 calc(var(--corner-size) + var(--corner-gap)) auto auto;
   display: flex;
-  gap: 0.75rem;
+  gap: var(--corner-gap);
   pointer-events: auto;
 }
 
 .corner-button {
   position: relative;
   display: grid;
-  width: 54px;
-  height: 54px;
+  width: var(--corner-size);
+  height: var(--corner-size);
   padding: 0;
   place-items: center;
-  border: 1.5px solid #e6c08a99;
+  border: 1.5px solid #ffffff73;
   border-radius: 50%;
-  background: #2a1646aa;
-  box-shadow: 0 6px 18px #0006;
+  background: #ffffff0d;
+  box-shadow:
+    inset 0 0 0 3px #ffffff0f,
+    0 4px 16px #0000001f;
   color: #ffe6b8;
   cursor: pointer;
 }
 
 .corner-button svg {
-  width: 25px;
-  height: 25px;
+  width: 20px;
+  height: 20px;
 }
 
 .corner-button small {
@@ -619,8 +643,9 @@ textarea:focus-visible {
   color: #c4b2d2;
 }
 
-.corner-button:hover {
-  background: #3a2160cc;
+.corner-button:hover,
+.donation-trigger:hover {
+  background: #ffffff20;
 }
 
 .corner-button:focus-visible {

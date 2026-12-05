@@ -1,3 +1,7 @@
+import {
+  keepNearbyActionVisible,
+  nearbyActionPosition,
+} from './nearbyActionPosition'
 import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
@@ -209,6 +213,8 @@ export function SledShelter({
       {(state === 'boarding' || (near && state === 'off')) && (
         <Html
           position={[SLED_SHELTER.x, 3.4, SLED_SHELTER.z]}
+          calculatePosition={state === 'off' ? nearbyActionPosition : undefined}
+          onOcclude={state === 'off' ? keepNearbyActionVisible : undefined}
           center
           zIndexRange={[3, 0]}
         >
@@ -216,7 +222,11 @@ export function SledShelter({
             {state === 'boarding' ? (
               <p className="tamago-panel__note">썰매를 눈밭에 내려놓는 중…</p>
             ) : (
-              <button type="button" className="zone-label" onClick={onRide}>
+              <button
+                type="button"
+                className="zone-label nearby-action"
+                onClick={onRide}
+              >
                 <strong>썰매 타기</strong>
                 <span>꼬챙이로 밀며 눈밭을 달려요</span>
               </button>

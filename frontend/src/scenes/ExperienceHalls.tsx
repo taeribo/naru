@@ -32,6 +32,7 @@ import {
   BELL_TOWER,
   FORTUNE_HALL,
   PODIUM_TOP,
+  WISH_HALL_FRONT,
 } from './hallLayout'
 import { ISLAND_BELL, ISLAND_BELL_STEPS } from './waterGardenLayout'
 import { PooledLight } from './lightPool'
@@ -411,7 +412,7 @@ export function FortuneHall() {
 const EMA = {
   halfW: 3.4,
   back: -2.0,
-  front: 1.6,
+  front: WISH_HALL_FRONT,
   wall: 3.34,
 }
 const EMA_FLOOR = PODIUM_TOP
