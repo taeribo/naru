@@ -12,6 +12,11 @@ export interface SeatingSet {
   yaw: number
 }
 
+/** 테이블·긴 의자 길이(안쪽 좌표). 한쪽 의자에 셋씩 넉넉히 앉도록 길게 둔다. */
+export const PICNIC_LENGTH = 2.4
+/** 길찾기와 앉기 버튼이 쓰는 테이블 둘레 반폭(안쪽 좌표, 여유 포함): 긴 쪽, 짧은 쪽. */
+export const PICNIC_HALF = { along: PICNIC_LENGTH / 2 + 0.1, across: 0.78 }
+
 /** 모델의 긴 쪽(안쪽 x)을 남북(z)으로 돌린다. */
 const LENGTHWISE = Math.PI / 2
 
@@ -32,8 +37,8 @@ export function insideSeating(x: number, z: number) {
     const localX = dx * cos - dz * sin
     const localZ = dx * sin + dz * cos
     return (
-      Math.abs(localX) < 0.85 * SEATING_SCALE &&
-      Math.abs(localZ) < 0.78 * SEATING_SCALE
+      Math.abs(localX) < PICNIC_HALF.along * SEATING_SCALE &&
+      Math.abs(localZ) < PICNIC_HALF.across * SEATING_SCALE
     )
   })
 }
@@ -47,7 +52,7 @@ const BENCH_OFFSET = 0.62
  */
 const SIT_BACK = 0.07
 const SIT_LIFT = 0.05
-const SEAT_ALONG = [-0.4, 0.4]
+const SEAT_ALONG = [-0.75, 0, 0.75]
 /** 앉으러 다가갈 때 서는 자리: 의자 바깥쪽(테이블 가운데에서 이만큼, 안쪽 좌표). */
 const APPROACH_OFFSET = 1.1
 
@@ -69,7 +74,7 @@ function toWorld(set: SeatingSet, localX: number, localZ: number) {
   }
 }
 
-/** 테이블마다 네 자리(양쪽 의자에 둘씩), 모두 테이블 쪽을 바라본다. */
+/** 테이블마다 여섯 자리(양쪽 의자에 셋씩), 모두 테이블 쪽을 바라본다. */
 export const PICNIC_SEATS: PicnicSeat[] = SEATING_SETS.flatMap((set, table) =>
   [-1, 1].flatMap((side) =>
     SEAT_ALONG.map((along) => {

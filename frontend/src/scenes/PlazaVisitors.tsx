@@ -38,6 +38,7 @@ import {
 import { VISITOR_SCALE, VisitorModel, lookFor } from './VisitorModel'
 import type { OutfitColorId, VisitorEmote, VisitorOutfit } from './VisitorModel'
 import type { Snack } from './OnsenTamago'
+import type { ShopKind } from './shopStyles'
 import { nicknamesFor } from './nickname'
 import { useVisitorProfile } from '../features/visitorProfile'
 import { usePhotoPose } from '../features/photoState'
@@ -62,6 +63,7 @@ function Visitor({
   color,
   outfit,
   snack,
+  tray,
   sledding = false,
 }: {
   player: WorldPlayer
@@ -75,6 +77,8 @@ function Visitor({
   outfit?: VisitorOutfit | null
   /** 내 캐릭터의 온천 달걀 체험 자리와 자세(내 화면에서만 보인다). */
   snack?: Snack | null
+  /** 노점에서 여러 개 담은 음식(내 캐릭터만). 자리에 앉기 전까지 쟁반째 들고 다닌다. */
+  tray?: ShopKind[]
   /** 눈밭 썰매를 타는 중. 내 캐릭터는 내 화면의 썰매 상태, 다른 방문자는 서버가 전한 상태. */
   sledding?: boolean
 }) {
@@ -185,6 +189,7 @@ function Visitor({
         }
         bathing={bathing}
         food={snack?.food ?? null}
+        tray={tray?.length && !snack?.arrived ? tray : null}
       />
       {sledding && (
         <group position-y={-SLED_SEAT_HEIGHT}>
@@ -292,6 +297,7 @@ export function PlazaVisitors({
   ownPose,
   onMove,
   snack,
+  tray,
   sledding = false,
 }: {
   players: WorldPlayer[]
@@ -300,6 +306,7 @@ export function PlazaVisitors({
   ownPose: RefObject<Group | null>
   onMove: (x: number, z: number) => void
   snack?: Snack | null
+  tray?: ShopKind[]
   sledding?: boolean
 }) {
   const profile = useVisitorProfile()
@@ -358,6 +365,7 @@ export function PlazaVisitors({
           color={player.id === ownId ? profile?.color : null}
           outfit={player.id === ownId ? profile?.outfit : null}
           snack={player.id === ownId ? snack : null}
+          tray={player.id === ownId ? tray : undefined}
           sledding={player.id === ownId ? sledding : !!player.sled}
         />
       ))}

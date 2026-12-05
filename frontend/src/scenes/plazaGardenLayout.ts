@@ -58,8 +58,13 @@ export const HOKORA: Hokora[] = [
 ]
 
 /** 데미즈야(손 씻고 샘물 마시는 돌 수반): 온천 담장 앞, 동쪽 노점 줄이 시작되기 전 북쪽 여유 공간. */
-export const DEMIZUYA = { x: 55.5, z: 18, yaw: 0 }
-export const DEMIZUYA_SCALE = [2, 1.45, 2] as const
+// 크기를 키우면서 남쪽 노점 줄·동쪽 온천 담장과 띄우려고 북서쪽으로 조금 옮겼다(예전 55.5, 18).
+export const DEMIZUYA = { x: 54, z: 15.5, yaw: 0 }
+/**
+ * 가로·깊이는 넉넉히 키우고 세로는 그대로 둔다(지붕 높이를 옆 노점과 맞췄고, 물 마시는 동작이 수반
+ * 높이에 맞춰져 있다).
+ */
+export const DEMIZUYA_SCALE = [2.6, 1.45, 2.6] as const
 
 /** 벚나무 마당 가장자리의 벤치와 석등(벚나무 중심에서 각도·반지름). 동쪽 통과부는 비운다. */
 const COURT_CENTER: Point = [CHERRY_POSITION[0], CHERRY_POSITION[2]]

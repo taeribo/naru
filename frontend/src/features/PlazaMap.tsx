@@ -48,7 +48,7 @@ const PLACES: Place[] = [
     name: '물 마시기',
     x: DEMIZUYA.x,
     z: DEMIZUYA.z,
-    walkTo: { x: DEMIZUYA.x - 4.2, z: DEMIZUYA.z },
+    walkTo: { x: DEMIZUYA.x - 5.6, z: DEMIZUYA.z },
   },
   {
     name: '운세뽑기',
