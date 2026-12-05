@@ -39,7 +39,8 @@ export function useSurface(surface: Surface) {
   }, [map, normalMap, roughnessMap])
 }
 
-export function projectSurfaceUvs(geometry: BufferGeometry) {
+/** tile: 텍스처 한 장이 덮는 길이(도형 좌표). 작은 소품은 더 작게 잡아 결이 너무 커 보이지 않게 한다. */
+export function projectSurfaceUvs(geometry: BufferGeometry, tile = 1.8) {
   const position = geometry.attributes.position
   const normal = geometry.attributes.normal
   const uv = new Float32Array(position.count * 2)
@@ -48,9 +49,9 @@ export function projectSurfaceUvs(geometry: BufferGeometry) {
     const y = Math.abs(normal.getY(index))
     const z = Math.abs(normal.getZ(index))
     uv[index * 2] =
-      (x > y && x > z ? position.getZ(index) : position.getX(index)) / 1.8
+      (x > y && x > z ? position.getZ(index) : position.getX(index)) / tile
     uv[index * 2 + 1] =
-      (y >= x && y >= z ? position.getZ(index) : position.getY(index)) / 1.8
+      (y >= x && y >= z ? position.getZ(index) : position.getY(index)) / tile
   }
   geometry.setAttribute('uv', new BufferAttribute(uv, 2))
   return geometry
