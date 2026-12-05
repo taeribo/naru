@@ -9,9 +9,7 @@ import type { SoundCategory } from './ambience'
  * - 구역 루프: setZoneLoop(이름, 크기 0~1). 자주 불러도 되고, 크기가 0이면 잠시 뒤 정리한다.
  */
 const FILES = {
-  eat: 'eat.mp3',
   pour: 'pour.mp3',
-  slurp: 'slurp.mp3',
   eggCrack: 'egg-crack.mp3',
   noh: 'noh.mp3',
   castleGarden: 'castle-garden.mp3',
