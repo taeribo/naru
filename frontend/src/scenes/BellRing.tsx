@@ -107,8 +107,9 @@ export function BellRing({
     // 게이지가 열려 있다가(idle이 아니던 상태에서) 닫힌 경우만 '그만두기'로 본다.
     if (ringing && lastPhase.current !== 'idle' && game.phase === 'idle')
       onSnack(null)
-    // '다시 치기'로 새 판이 열리면 울림·마무리 표시를 처음으로 되돌린다.
-    if (game.phase === 'ready') {
+    // '다시 치기'는 새 판을 열자마자 당기기 시작하므로 ready를 거치지 않을 수 있다.
+    // 새 판이 열리면 울림·마무리 표시를 처음으로 되돌린다.
+    if (game.phase === 'ready' || game.phase === 'charging') {
       rang.current = false
       ended.current = false
     }

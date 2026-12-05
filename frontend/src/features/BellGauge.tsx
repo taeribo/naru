@@ -38,9 +38,9 @@ export function BellGauge() {
       if (event.code === 'Space') {
         event.preventDefault()
         if (event.repeat) return
-        // 울림이 끝난 뒤에는 스페이스바가 '다시 치기'.
+        // 울림이 끝난 뒤에는 스페이스바가 '다시 치기': 새 판을 열고 바로 당기기 시작한다.
         if (bellGame.get().phase === 'done') bellGame.begin()
-        else bellGame.press()
+        bellGame.press()
       } else if (event.key === 'Escape') {
         bellGame.cancel()
       }
@@ -84,48 +84,45 @@ export function BellGauge() {
         />
         <span ref={fill} className="bell-gauge__fill" />
       </div>
-      {done ? (
-        <button
-          type="button"
-          className="bell-gauge__pull"
-          onClick={() => bellGame.begin()}
-        >
-          <span className="bell-gauge__pull-title">다시 치기</span>
-          <span className="bell-gauge__pull-sub">
-            새 금빛 구간으로 한 번 더 울려요
-          </span>
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="bell-gauge__pull"
-          data-pulling={charging}
-          disabled={struck}
-          aria-label="당줄 당기기: 누르고 있다가 놓으면 종을 칩니다"
-          onPointerDown={(event) => {
-            event.currentTarget.setPointerCapture(event.pointerId)
-            bellGame.press()
-          }}
-          onPointerUp={() => bellGame.release()}
-          onPointerCancel={() => bellGame.release()}
-          onContextMenu={(event) => event.preventDefault()}
-        >
-          <span className="bell-gauge__pull-title">
-            {struck
-              ? '종이 울리고 있어요'
-              : charging
-                ? '당기는 중…'
+      <button
+        type="button"
+        className="bell-gauge__pull"
+        data-pulling={charging}
+        disabled={struck}
+        aria-label={
+          done
+            ? '다시 치기: 누르고 있다가 놓으면 종을 칩니다'
+            : '당줄 당기기: 누르고 있다가 놓으면 종을 칩니다'
+        }
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId)
+          // 다시 치기는 새 판을 열자마자 당기기 시작한다. 별도의 당줄 당기기 단계가 없다.
+          if (bellGame.get().phase === 'done') bellGame.begin()
+          bellGame.press()
+        }}
+        onPointerUp={() => bellGame.release()}
+        onPointerCancel={() => bellGame.release()}
+        onContextMenu={(event) => event.preventDefault()}
+      >
+        <span className="bell-gauge__pull-title">
+          {struck
+            ? '종이 울리고 있어요'
+            : charging
+              ? '당기는 중…'
+              : done
+                ? '다시 치기'
                 : '당줄 당기기'}
-          </span>
-          <span className="bell-gauge__pull-sub">
-            {struck
-              ? '잠시만 기다려 주세요'
-              : charging
-                ? '놓으면 종을 칩니다'
+        </span>
+        <span className="bell-gauge__pull-sub">
+          {struck
+            ? '잠시만 기다려 주세요'
+            : charging
+              ? '놓으면 종을 칩니다'
+              : done
+                ? '누르고 있다가 놓으면 새 금빛 구간으로 울려요'
                 : '꾹 누르고 있다가 놓으세요 (스페이스바도 가능)'}
-          </span>
-        </button>
-      )}
+        </span>
+      </button>
       <button
         type="button"
         className="plaza-button bell-gauge__cancel"

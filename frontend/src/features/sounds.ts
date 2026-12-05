@@ -11,6 +11,7 @@ import type { SoundCategory } from './ambience'
 const FILES = {
   eat: 'eat.mp3',
   pour: 'pour.mp3',
+  slurp: 'slurp.mp3',
   eggCrack: 'egg-crack.mp3',
   noh: 'noh.mp3',
   castleGarden: 'castle-garden.mp3',

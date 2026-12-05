@@ -159,7 +159,11 @@ export function StallFood({
 
   // 먹는 동안 먹는 소리. 도중에 일어나면 멈춘다.
   const isEating = !!eating
-  useEffect(() => (isEating ? playClip('eat') : undefined), [isEating])
+  const isDrinking = eating === 'izakaya'
+  useEffect(
+    () => (isEating ? playClip(isDrinking ? 'slurp' : 'eat') : undefined),
+    [isEating, isDrinking],
+  )
   const carrying =
     !!snack?.food && (snack.pose === 'stand' || snack.pose === 'receive')
   const seatedAfter = ate && isPicnicSeat(snack) && snack?.pose === 'sit'
