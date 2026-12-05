@@ -825,6 +825,16 @@ type Parts = {
 
 const KIMONO_HIP = 0.5
 const KIMONO_ANKLE_PIVOT = 0.2
+/**
+ * 썰매에 앉을 때(안쪽 좌표): 아랫자락을 앞으로 눕히는 각도와 몸을 썰매 판보다 띄우는 높이.
+ * 썰매 판은 낮아서(땅 위 0.28m) 의자처럼 엉덩이를 판에 맞추면, 아래로 갈수록 넓어지는 기모노 자락과
+ * 굵은 하카마 다리가 눈 속에 묻힌다. 자락을 수평으로 펴고, 가장 낮은 곳(자락 끝 테두리·다리 아래)이
+ * 꼬챙이로 밀며 몸을 숙여도 눈 위에 남도록 띄운다. 자락은 썰매 판을 덮고 앉은 모양이 된다.
+ */
+const SLED_SKIRT_FOLD = 1.62
+const SLED_LIFT = { kimono: 0.085, hakama: 0.05 }
+/** 썰매에서 기모노 버선을 앞으로 눕히는 각도(자락 끝으로 발이 나온다). */
+const SLED_TABI = 1.35
 
 function kimonoCloth(
   top: number,
@@ -1718,7 +1728,8 @@ export function VisitorModel({
     if (pose !== 'ladle' && !holdingEgg) setHoldingEgg(true)
     const swing = Math.sin(phase.current) * speed
     // 앉으면 다리를 앞으로 내밀고, 손은 무릎 위에 모은다.
-    if (skirt.current) skirt.current.rotation.x = 1.4 * sit
+    if (skirt.current)
+      skirt.current.rotation.x = (pose === 'sled' ? SLED_SKIRT_FOLD : 1.4) * sit
     legs.current.forEach((limb, index) => {
       if (!limb) return
       const walk = swing * 0.55 * (index === 0 ? 1 : -1) * (1 - sit)
@@ -1726,7 +1737,7 @@ export function VisitorModel({
         // 아랫자락은 무릎 위로 접고 버선은 그 끝에서 아래로 내린다.
         limb.position.y = legPivot + 0.23 * sit
         limb.position.z = -0.36 * sit
-        limb.rotation.x = walk + (pose === 'sled' ? 0.95 : 0.18) * sit
+        limb.rotation.x = walk + (pose === 'sled' ? SLED_TABI : 0.18) * sit
       } else {
         // 썰매에서는 다리를 판자 위로 쭉 편다.
         limb.rotation.x = walk + (pose === 'sled' ? 1.52 : 1.3) * sit
@@ -1864,7 +1875,13 @@ export function VisitorModel({
           : 0)
     }
     if (root.current) {
-      root.current.position.y = -model.hip * sit * VISITOR_SCALE
+      const lift =
+        pose === 'sled'
+          ? model.skirt
+            ? SLED_LIFT.kimono
+            : SLED_LIFT.hakama
+          : 0
+      root.current.position.y = (lift - model.hip) * sit * VISITOR_SCALE
       root.current.rotation.z = photo?.tilt ?? 0
       root.current.rotation.x =
         pose === 'ring'
@@ -1875,9 +1892,8 @@ export function VisitorModel({
               ? -pour.lean
               : pose === 'feed'
                 ? -0.12
-                : pose === 'sled'
-                  ? -0.14 * stroke
-                  : 0
+                : 0
+      // 썰매를 밀 때는 몸은 그대로 두고 팔(꼬챙이)만 움직인다. 몸을 숙이면 앞으로 뻗은 발이 눈에 박힌다.
     }
   })
 
