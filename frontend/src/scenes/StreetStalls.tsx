@@ -267,7 +267,6 @@ interface Built {
   timber: BufferGeometry
   goods: BufferGeometry
   glow: BufferGeometry | null
-  lanterns: BufferGeometry
   noren: BufferGeometry
   roofSlab: BufferGeometry | null
 }
@@ -389,14 +388,6 @@ function build(kind: ShopKind): Built {
     )
   }
 
-  // 초롱은 처마 끝 양쪽에 달아 상품과 격자창을 가리지 않는다.
-  const lanternSpheres = [-width / 2 - 0.2, width / 2 + 0.2].map((x) => {
-    const sphere = new SphereGeometry(1, 14, 10)
-    sphere.scale(0.3, 0.4, 0.3)
-    sphere.translate(x, 2.2, DEPTH / 2 + 0.4)
-    return sphere
-  })
-
   // 노렌: 앞 보 바로 밑에 걸린 짧은 휘장
   const { panels, panelWidth } = norenPanels(kind)
   const norenGeometry = Array.from({ length: panels }, (_, index) => {
@@ -430,7 +421,6 @@ function build(kind: ShopKind): Built {
     timber: projectSurfaceUvs(timber.merged()),
     goods: goods.merged(),
     glow,
-    lanterns: mergeGeometries(lanternSpheres),
     noren: mergeGeometries(norenGeometry),
     roofSlab,
   }
@@ -539,14 +529,6 @@ export function Shop({
           emissiveMap={noren}
           emissive="#ffffff"
           emissiveIntensity={0.18}
-        />
-      </mesh>
-      <mesh geometry={parts.lanterns}>
-        <meshStandardMaterial
-          color="#e86a3c"
-          emissive="#ff7a38"
-          emissiveIntensity={1.35}
-          roughness={0.85}
         />
       </mesh>
 

@@ -42,7 +42,7 @@ import { Avenue } from './Avenue'
 import { Karesansui } from './Karesansui'
 import { LaneStreet } from './LaneStreet'
 import { Pagoda } from './Pagoda'
-import { ChochinStrings } from './ChochinStrings'
+import { MarketLanterns } from './MarketLanterns'
 import { OnsenCompound } from './OnsenCompound'
 import { OnsenBamboo } from './BambooFence'
 import { RockBath } from './RockBath'
@@ -869,7 +869,7 @@ const StaticPlaza = memo(function StaticPlaza() {
       <FestivalRim />
       <LaneStreet />
       <Pagoda />
-      <ChochinStrings />
+      <MarketLanterns />
       <Karesansui />
       <Ground />
       <Avenue />

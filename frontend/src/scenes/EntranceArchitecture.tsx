@@ -297,8 +297,6 @@ export function EntranceArchitecture() {
       <Torii />
       <Kadomatsu x={-5.7} z={TORII_Z + 1.15} yaw={-0.24} />
       <Kadomatsu x={5.7} z={TORII_Z + 1.15} yaw={0.31} />
-      <FestivalLantern position={[-11.2, 0, 17.2]} />
-      <FestivalLantern position={[12.4, 0, 16.1]} />
       <FestivalLantern position={[-8.4, 0, 3.7]} />
     </group>
   )
