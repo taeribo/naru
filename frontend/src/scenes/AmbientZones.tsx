@@ -97,7 +97,7 @@ export function AmbientZones({
         ? fade(
             insideOutline(x, z) ? 0 : distanceToOutline(x, z),
             RIVER_FADE,
-            0.385,
+            0.5,
           )
         : 0,
     )

@@ -915,6 +915,7 @@ export function PlazaScene({
   onFortuneDrawn,
   sled = 'off',
   onRideSled,
+  cancelSignal = 0,
 }: {
   onOpenZone: (zone: ZoneId) => void
   onCameraBearing: (bearing: number) => void
@@ -931,6 +932,8 @@ export function PlazaScene({
   sled?: 'off' | 'boarding' | 'riding'
   /** 썰매 쉼터에서 썰매 타기를 눌렀을 때. */
   onRideSled?: () => void
+  /** 직접 움직일 때마다 늘어나는 값. 늘어나면 자동 이동 중이거나 하던 체험을 모두 취소한다. */
+  cancelSignal?: number
   world: {
     players: WorldPlayer[]
     id: string | null
@@ -942,6 +945,9 @@ export function PlazaScene({
 }) {
   const [canRender] = useState(supportsWebGl)
   const [snack, setSnack] = useState<Snack | null>(null)
+  useEffect(() => {
+    if (cancelSignal > 0) setSnack(null)
+  }, [cancelSignal])
   // 셰이더를 미리 컴파일한 뒤에 그리기 시작한다(ShaderWarmUp). PC도 첫 그리기에서 컴파일하느라 멈추던 것을 피한다.
   const [drawing, setDrawing] = useState(false)
   const startDrawing = useCallback(() => setDrawing(true), [])

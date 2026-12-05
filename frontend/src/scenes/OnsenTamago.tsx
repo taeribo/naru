@@ -564,6 +564,11 @@ export function OnsenTamago({
     return () => window.clearTimeout(timer)
   }, [snack, onSnack])
 
+  // 직접 움직여 체험이 취소되면(snack이 비면) 걷기·국자질 단계도 처음으로 돌아간다.
+  useEffect(() => {
+    if (!snack && (stage === 'walking' || stage === 'ladling')) setStage('idle')
+  }, [snack, stage])
+
   // 국자 끝이 물에 잠기는 순간(VisitorModel의 LADLE_DIP) 퐁당.
   useEffect(() => {
     if (stage !== 'ladling') return

@@ -55,6 +55,7 @@ export function App() {
   const emoteTimer = useRef<number | undefined>(undefined)
   const [wishNotice, setWishNotice] = useState(0)
   const [wishHangs, setWishHangs] = useState(0)
+  const [manualMoves, setManualMoves] = useState(0)
   const [bellRings, setBellRings] = useState(0)
   const [fortuneDraws, setFortuneDraws] = useState(0)
   // 눈밭 썰매: 쉼터 앞으로 걸어가는 중(boarding) → 타는 중(riding). 타는 중이면 서버로 알려 다른 방문자에게도 보인다.
@@ -68,6 +69,8 @@ export function App() {
   // 길을 따라 걷는 중일 때 남은 경유지. 서버는 경유지 사이를 곧장 걷는다.
   const route = useRef<{ x: number; z: number }[]>([])
   const heading = useRef<{ x: number; z: number } | null>(null)
+  // 지도·바닥 누르기·체험으로 시작한 자동 이동 중인지. 직접 움직이면 끝난다.
+  const autoWalking = useRef(false)
 
   function selectEmote(next: VisitorEmote) {
     if (!ownPlayer) return
@@ -105,6 +108,7 @@ export function App() {
 
   /** 건물·노점·나무를 피해 길로만 걸어간다. exact면 의자·우물 앞 같은 정해진 자리까지 들어간다. */
   function walkTo(x: number, z: number, exact = false, floor?: 1) {
+    autoWalking.current = true
     if (!ownPlayer) {
       sendMove(x, z)
       return
@@ -249,6 +253,14 @@ export function App() {
 
   function moveInDirection(vector: PlazaVector) {
     if (world.status !== 'joined' || !ownPlayer || panel) return
+    setManualMoves((count) => count + 1)
+    // 자동 이동 중이면 남은 길과 서버의 목적지를 지우고 그 자리에서 멈춘 뒤 방향대로 움직인다.
+    if (autoWalking.current) {
+      autoWalking.current = false
+      route.current = []
+      heading.current = null
+      world.move(ownPlayer.x, ownPlayer.z)
+    }
     if (sled === 'riding') {
       rideInDirection(vector)
       return
@@ -339,6 +351,7 @@ export function App() {
         onFortuneDrawn={() => setPanel('fortune')}
         sled={sled}
         onRideSled={startSled}
+        cancelSignal={manualMoves}
         onOpenZone={openPanel}
         onCameraBearing={(bearing) => {
           cameraBearing.current = bearing
