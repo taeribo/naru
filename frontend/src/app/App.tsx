@@ -10,6 +10,7 @@ import { useWorld } from '../services/world'
 import { DonationDialog } from '../features/DonationDialog'
 import { PlazaMap } from '../features/PlazaMap'
 import { SoundToggle } from '../features/SoundToggle'
+import { ViewSettings } from '../features/ViewSettings'
 import { WishPanel } from '../features/WishPanel'
 import { PlazaMovement } from '../scenes/PlazaMovement'
 import type { PlazaVector } from '../scenes/PlazaMovement'
@@ -389,6 +390,7 @@ export function App() {
             onOpen={() => setPanel(null)}
           />
           <SoundToggle />
+          <ViewSettings />
         </div>
         <DonationDialog />
       </header>
@@ -405,12 +407,12 @@ export function App() {
         sled === 'off' && <EmotePicker onSelect={selectEmote} />}
       {world.status === 'waiting' && (
         <p className="world-help" role="status">
-          입장 대기 {world.queuePosition}번째
+          입장 대기 {world.queuePosition}번째 · 자리가 나면 자동으로 들어가요
         </p>
       )}
       {world.status === 'offline' && (
         <p className="world-help" role="status">
-          공간 연결 끊김
+          연결이 끊겼어요. 다시 연결하는 중…
         </p>
       )}
       <p className="world-status" role="status">
@@ -426,11 +428,36 @@ export function App() {
         </button>
       )}
       <BellGauge />
+      {entered && (
+        <p className="key-hint" aria-label="PC 조작 안내">
+          <span>
+            <kbd>W</kbd>
+            <kbd>A</kbd>
+            <kbd>S</kbd>
+            <kbd>D</kbd> 이동
+          </span>
+          <span>클릭 걷기</span>
+          <span>드래그 시점</span>
+          <span>
+            <kbd>M</kbd> 지도
+          </span>
+          <span>
+            <kbd>E</kbd> 열기
+          </span>
+          <span>
+            <kbd>R</kbd> 시점 초기화
+          </span>
+        </p>
+      )}
       <PhotoMode />
       <dialog
         ref={dialog}
         className={
-          panel === 'fortune' ? 'plaza-panel fortune-dialog' : 'plaza-panel'
+          panel === 'fortune'
+            ? 'plaza-panel fortune-dialog'
+            : panel === 'wish'
+              ? 'plaza-panel wish-dialog'
+              : 'plaza-panel'
         }
         data-closing={closingFortune}
         aria-labelledby="panel-title"

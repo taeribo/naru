@@ -92,6 +92,7 @@ import { markSceneReady } from '../features/sceneReady'
 import type { ZoneId } from './Zones'
 import type { WorldPlayer } from '../services/world'
 import { OrbitControls } from '@react-three/drei'
+import { dialogIsOpen, isShortcut } from '../features/shortcuts'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import {
   Suspense,
@@ -236,6 +237,8 @@ function VisitorCamera({
   const orbitCamera = useMemo(() => viewCamera.clone(), [viewCamera])
   const controls = useRef<OrbitControlsImpl>(null)
   const followed = useRef<{ x: number; y: number; z: number } | null>(null)
+  // 처음 시점(캐릭터에서 카메라까지의 거리·각도). R 키로 돌아온다.
+  const homeOffset = useRef<Vector3 | null>(null)
   const lowered = useRef(0)
   const lastBenchSeat = useRef<Snack['spot'] | undefined>(undefined)
   const fortuneBlend = useRef(0)
@@ -317,6 +320,7 @@ function VisitorCamera({
     camera.position.z += dz
     orbit.target.x += dx
     orbit.target.z += dz
+    homeOffset.current ??= camera.position.clone().sub(orbit.target)
     const indoor = mode === 1 || mode === 2 || tea
     // 사진 모드: 화면 옮기기(팬)를 켜고, 나오면 옮긴 만큼 캐릭터 쪽으로 되돌린다.
     const photo = photoMode.active
@@ -554,6 +558,26 @@ function VisitorCamera({
       viewCamera.quaternion.slerp(bellCamera.quaternion, bellBlend.current)
     }
   })
+
+  // R 키: 야외에서 길을 잃었을 때 처음 시점으로 되돌린다.
+  useEffect(() => {
+    const reset = (event: KeyboardEvent) => {
+      const orbit = controls.current
+      const home = homeOffset.current
+      if (!isShortcut(event, 'KeyR') || dialogIsOpen() || !orbit || !home)
+        return
+      if (castleView.mode !== 0 || teaView.inside) return
+      // 드래그가 남긴 감속 관성을 먼저 비운 뒤 시점을 놓는다.
+      orbit.enableDamping = false
+      orbit.update()
+      orbitCamera.position.copy(orbit.target).add(home)
+      orbit.update()
+      orbit.enableDamping = true
+      onBearing(orbit.getAzimuthalAngle())
+    }
+    window.addEventListener('keydown', reset)
+    return () => window.removeEventListener('keydown', reset)
+  }, [orbitCamera, onBearing])
 
   return (
     <OrbitControls

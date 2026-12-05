@@ -1,8 +1,10 @@
 :root {
   color-scheme: dark;
-  font-family: system-ui, sans-serif;
+  font-family:
+    'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic',
+    system-ui, sans-serif;
   color: #fff2db;
-  background: #20142f;
+  background: #1f1510;
 }
 
 body {
@@ -55,7 +57,7 @@ body {
   padding: 0.55rem 1rem;
   border: 1px solid #c99a6c;
   border-radius: 999px;
-  background: #382345ee;
+  background: #3b2a20ee;
   color: #ffe3b0;
   box-shadow: inset 0 0 0 2px #ba82652b;
   font: inherit;
@@ -64,7 +66,7 @@ body {
 }
 
 .plaza-button:hover:not(:disabled) {
-  background: #563653;
+  background: #5b3d2e;
 }
 
 .plaza-button:focus-visible,
@@ -103,7 +105,7 @@ textarea:focus-visible {
   padding-inline: 1rem;
   color: #fff1de;
   font-size: 0.875rem;
-  text-shadow: 0 1px 5px #120e1d;
+  text-shadow: 0 1px 5px #110c08;
 }
 
 .world-status:not(:empty) {
@@ -113,7 +115,7 @@ textarea:focus-visible {
   max-width: 85%;
   padding: 0.6rem 1rem;
   border-radius: 999px;
-  background: #2a1b39;
+  background: #2b1e16;
 }
 
 .world-fallback {
@@ -128,12 +130,12 @@ textarea:focus-visible {
   overflow-y: auto;
   border: 1px solid #c99a6c;
   border-radius: 1rem;
-  background: #2d2039;
+  background: #2e2119;
   color: #fff2db;
 }
 
 .plaza-panel::backdrop {
-  background: #120b2390;
+  background: #110b0790;
 }
 
 .panel-heading,
@@ -161,9 +163,9 @@ textarea:focus-visible {
   box-sizing: border-box;
   width: 100%;
   padding: 0.65rem;
-  border: 1px solid #93788d;
+  border: 1px solid #9b8070;
   border-radius: 0.5rem;
-  background: #20162d;
+  background: #1e1611;
   color: inherit;
   font: inherit;
   resize: vertical;
@@ -171,7 +173,7 @@ textarea:focus-visible {
 
 .wish-form small,
 .wish-list p {
-  color: #e5d0e6;
+  color: #ecdccb;
 }
 
 .wish-list ul {
@@ -193,7 +195,7 @@ textarea:focus-visible {
 .wish-list li {
   padding: 0.55rem 0.7rem;
   border-radius: 0.45rem;
-  background: #392849;
+  background: #3d2d23;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -299,9 +301,9 @@ textarea:focus-visible {
   width: min(100%, 13rem);
   aspect-ratio: 1;
   margin-inline: auto;
-  border: 1px solid #93788d;
+  border: 1px solid #9b8070;
   border-radius: 0.5rem;
-  background: #20162d;
+  background: #1e1611;
 }
 
 .donation-panel > button {
@@ -317,7 +319,7 @@ textarea:focus-visible {
   padding: 0.5rem 1.1rem;
   border: 1px solid #c99a6c;
   border-radius: 999px;
-  background: #382345d9;
+  background: #3b2a20d9;
   color: #ffe3b0;
   font: inherit;
   text-align: center;
@@ -349,6 +351,19 @@ textarea:focus-visible {
   display: none;
 }
 
+.zone-label.nearby-action[data-hot='true'] {
+  border-color: #ffe3b0;
+  background: #5b3d2ecc;
+}
+
+/* PC에서는 눌러 열 수 있다는 단축키 안내만 남긴다 */
+@media (hover: hover) and (pointer: fine) {
+  .zone-label.nearby-action > .zone-key {
+    display: block;
+    font-size: 0.7rem;
+  }
+}
+
 @media (pointer: coarse), (max-width: 679px) {
   .zone-label.nearby-action {
     min-height: 44px;
@@ -375,8 +390,25 @@ textarea:focus-visible {
   color: #f1d9bd;
 }
 
+.zone-label[data-hot='true'] {
+  border-color: #ffe3b0;
+  background: #744a35;
+  box-shadow: 0 0 16px #ffcf7a66;
+}
+
+/* '키로 열기' 안내는 키보드가 있는 PC에서만 */
+.zone-key {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .zone-key {
+    display: block;
+  }
+}
+
 .zone-label:hover {
-  background: #563653;
+  background: #5b3d2e;
 }
 
 .plaza {
@@ -410,6 +442,49 @@ textarea:focus-visible {
   cursor: grab;
   touch-action: none;
   user-select: none;
+}
+
+/* 마우스·키보드가 기본인 PC에서는 가상 조이스틱을 숨긴다(WASD·방향키는 그대로 동작). */
+@media (hover: hover) and (pointer: fine) {
+  .plaza-joystick {
+    display: none;
+  }
+}
+
+/* PC 조작 안내: 왼쪽 아래에 작게. 터치 화면에서는 숨긴다. */
+.key-hint {
+  position: absolute;
+  z-index: 2;
+  left: max(1.25rem, env(safe-area-inset-left));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  display: none;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  max-width: 40rem;
+  margin: 0;
+  color: #fff1de;
+  font-size: 0.8rem;
+  text-shadow: 0 1px 5px #110c08;
+  pointer-events: none;
+}
+
+.key-hint kbd {
+  display: inline-block;
+  min-width: 1.25em;
+  margin-right: 0.2rem;
+  padding: 0.05em 0.35em;
+  border: 1px solid #ffe3b0aa;
+  border-radius: 0.3rem;
+  background: #2b1e1699;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .key-hint {
+    display: flex;
+  }
 }
 
 .plaza-joystick[data-active='true'] {
@@ -509,7 +584,7 @@ textarea:focus-visible {
 .zone-label--nearby {
   min-height: 44px;
   padding: 0.42rem 0.72rem;
-  background: #241e2adb;
+  background: #261d16db;
   border-color: #c9ac84b3;
   font-size: 0.8rem;
 }
@@ -523,8 +598,8 @@ textarea:focus-visible {
   letter-spacing: 0.01em;
   white-space: nowrap;
   text-shadow:
-    0 0 2px #1c103099,
-    0 1px 3px #1c103066;
+    0 0 2px #1a110c99,
+    0 1px 3px #1a110c66;
   opacity: 0.6;
   pointer-events: none;
   user-select: none;
@@ -547,7 +622,7 @@ textarea:focus-visible {
   padding: 0.45rem 1rem;
   border: 1px solid #c99a6c;
   border-radius: 999px;
-  background: #382345d9;
+  background: #3b2a20d9;
   color: #ffe3b0;
   font-size: 0.9rem;
   pointer-events: none;
@@ -596,7 +671,7 @@ textarea:focus-visible {
   height: 0.45rem;
   overflow: hidden;
   border-radius: 999px;
-  background: #382345cc;
+  background: #3b2a20cc;
   box-shadow: inset 0 0 0 1px #c99a6c88;
 }
 
@@ -651,7 +726,7 @@ textarea:focus-visible {
 }
 
 .corner-button--off {
-  color: #c4b2d2;
+  color: #cdb9a4;
 }
 
 .corner-button:hover,
@@ -673,13 +748,13 @@ textarea:focus-visible {
   overflow: auto;
   border: 1.5px solid #e6c08a99;
   border-radius: 26px;
-  background: #2a1646ee;
+  background: #2b1b12ee;
   box-shadow: 0 18px 50px #000a;
   color: #fff2db;
 }
 
 .plaza-map::backdrop {
-  background: #1a0f2a8c;
+  background: #170e098c;
 }
 
 .plaza-map__head {
@@ -738,7 +813,7 @@ textarea:focus-visible {
   padding: 0.3rem 0.55rem;
   border: 1px solid #e6c08a;
   border-radius: 12px;
-  background: #2a1646f2;
+  background: #2b1b12f2;
   box-shadow: 0 3px 12px #0009;
   color: #ffe3b0;
   text-align: left;
@@ -812,7 +887,7 @@ textarea:focus-visible {
   width: 10px;
   height: 10px;
   border: 2px solid #fff8;
-  background: #c9a6ff;
+  background: #ffd9a0;
 }
 
 @keyframes plaza-map-ping {
@@ -896,7 +971,7 @@ textarea:focus-visible {
 }
 
 .plaza-map__key--other {
-  background: #c9a6ff;
+  background: #ffd9a0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -917,8 +992,8 @@ textarea:focus-visible {
     max(1rem, env(safe-area-inset-bottom));
   overflow-y: auto;
   background:
-    radial-gradient(ellipse at 50% 40%, transparent 0%, #0d0716cc 85%),
-    linear-gradient(#1a0f2a55, #0d0716aa);
+    radial-gradient(ellipse at 50% 40%, transparent 0%, #0b0705cc 85%),
+    linear-gradient(#170e0955, #0b0705aa);
 }
 
 /* 휴대폰: 3D 장면이 뜨기 전 입구 풍경 사진(SceneCover) */
@@ -1223,10 +1298,72 @@ textarea:focus-visible {
   padding: 0.5rem;
   border: 1px solid #ffffff43;
   border-radius: 0.85rem;
-  background: #241e2aee;
+  background: #261d16ee;
 }
 
 .emote-option {
   min-height: 2.75rem;
   white-space: nowrap;
+}
+
+/* 화면 설정 */
+.view-panel {
+  width: min(24rem, calc(100% - 2rem));
+}
+
+.view-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.plaza-button[aria-checked='true'],
+.plaza-button[aria-pressed='true'] {
+  border-color: #ffe3b0;
+  background: #744a35;
+}
+
+/* 태블릿·PC(700px 이상): 소원패는 작성(왼쪽)과 공개 목록(오른쪽) 두 단, 목록은 더 길게 */
+@media (min-width: 700px) {
+  .wish-dialog {
+    width: min(54rem, calc(100% - 4rem));
+  }
+
+  .wish-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .wish-body .wish-form textarea {
+    min-height: 12rem;
+  }
+
+  .wish-body .wish-list ul {
+    max-height: min(26rem, calc(100dvh - 12rem));
+  }
+}
+
+/* PC 지도: 마우스를 올린 장소 사진을 크게 보여 준다 */
+@media (hover: hover) and (pointer: fine) {
+  .plaza-map__tip img {
+    transition:
+      width 0.15s,
+      height 0.15s;
+  }
+
+  .plaza-map__tip:hover:not(:disabled),
+  .plaza-map__tip:focus-visible {
+    z-index: 5;
+  }
+
+  .plaza-map__tip:hover:not(:disabled) img,
+  .plaza-map__tip:focus-visible img {
+    width: 96px;
+    height: 72px;
+  }
 }

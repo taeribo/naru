@@ -15,7 +15,7 @@
   margin: 0;
   color: #fff1de;
   font-weight: 650;
-  text-shadow: 0 1px 5px #120e1d;
+  text-shadow: 0 1px 5px #110c08;
 }
 
 .bell-gauge__track {
@@ -47,7 +47,7 @@
   cursor: pointer;
   box-shadow:
     0 4px 0 #5a1d17,
-    0 6px 16px #120e1d99;
+    0 6px 16px #110c0899;
 }
 
 .bell-gauge__pull[data-pulling='true'] {
@@ -55,7 +55,7 @@
   background: linear-gradient(180deg, #d9573c, #a5352a);
   box-shadow:
     0 1px 0 #5a1d17,
-    0 3px 12px #120e1d99;
+    0 3px 12px #110c0899;
 }
 
 .bell-gauge__pull:focus-visible {

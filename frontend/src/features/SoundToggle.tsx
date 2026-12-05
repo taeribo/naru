@@ -131,6 +131,7 @@ export function SoundToggle() {
         type="button"
         className={on ? 'corner-button' : 'corner-button corner-button--off'}
         aria-label="소리 설정"
+        title="소리 설정"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={show}

@@ -39,7 +39,7 @@ export function WishPanel({
   }
 
   return (
-    <>
+    <div className="wish-body">
       <form className="wish-form" onSubmit={submit}>
         <label htmlFor="wish-message">내 소원</label>
         <textarea
@@ -66,6 +66,6 @@ export function WishPanel({
         {sendError && <p role="alert">{sendError}</p>}
       </form>
       {open && <WishList author={author} />}
-    </>
+    </div>
   )
 }

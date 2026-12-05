@@ -10,7 +10,8 @@ import { DEMIZUYA, POND_CENTER } from '../scenes/plazaGardenLayout'
 import { SHRINE_PRAY_SPOT } from '../scenes/NorthShrine'
 import { SLED_LAUNCH, SLED_SHELTER } from '../scenes/sledLayout'
 import { ISLAND_BELL_APPROACH } from '../scenes/waterGardenLayout'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { dialogIsOpen, isShortcut } from './shortcuts'
 import type { WorldPlayer } from '../services/world'
 import { MAP_BOUNDS, ONSEN_ENTRY_APPROACH, ZONES } from '../scenes/terrain'
 
@@ -181,6 +182,18 @@ export function PlazaMap({
     trigger.current?.focus()
   }
 
+  // M 키로 지도를 열고 닫는다. 입장 화면(헤더가 숨겨진 동안)과 다른 모달 위에서는 쓰지 않는다.
+  useEffect(() => {
+    const toggle = (event: KeyboardEvent) => {
+      if (!isShortcut(event, 'KeyM') || trigger.current?.closest('[hidden]'))
+        return
+      if (dialog.current?.open) close()
+      else if (!dialogIsOpen()) show()
+    }
+    window.addEventListener('keydown', toggle)
+    return () => window.removeEventListener('keydown', toggle)
+  })
+
   function walk({ walkTo: target, floor }: Place) {
     if (!canMove) return
     onMove(
@@ -198,6 +211,7 @@ export function PlazaMap({
         type="button"
         className="corner-button"
         aria-label="지도 열기"
+        title="지도 (M)"
         aria-haspopup="dialog"
         onClick={show}
       >
