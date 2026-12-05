@@ -47,7 +47,7 @@ import { getEmaTexture } from './textures'
  * 운세통·달걀 우물처럼 움직이거나 체험에 쓰이는 부품은 기존 자리 그대로 둔다.
  */
 
-type Slots =
+export type Slots =
   | 'stone'
   | 'boards'
   | 'drawer'
@@ -130,8 +130,8 @@ function useBuild(build: () => Build) {
   }, [build])
 }
 
-/** 재질 슬롯마다 합친 지오메트리를 한 번씩 그린다. */
-function HallMeshes({
+/** 재질 슬롯마다 합친 지오메트리를 한 번씩 그린다(썰매 오두막도 같은 재질로 그린다). */
+export function HallMeshes({
   geometry,
 }: {
   geometry: Partial<Record<Slots, BufferGeometry>>
@@ -232,7 +232,7 @@ function HallMeshes({
 }
 
 /** 눈이 얹힌 기와지붕. y는 처마 높이. */
-function TiledRoof({
+export function TiledRoof({
   geometry,
   position,
   snow = 0.16,

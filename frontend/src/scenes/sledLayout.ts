@@ -61,8 +61,26 @@ export function insideSledField(x: number, z: number) {
 
 /** 썰매 쉼터: 도리이 쪽(남쪽) 눈밭 가장자리, 예전 데미즈야 자리. 앞(안쪽 +z)이 북쪽 눈밭을 본다. */
 export const SLED_SHELTER = { x: 14.6, z: 11.6, yaw: Math.PI }
-/** 썰매를 내려놓고 앉는 자리(쉼터 앞 눈밭). */
-export const SLED_LAUNCH: Point = [14.6, 7.7]
+/**
+ * 썰매 오두막 바닥 반폭(안쪽 좌표 m, 기둥·굽돌 여유 포함): 좌우, 앞뒤. Sled.tsx의 HUT과 맞춘다.
+ * 미리 찍어 둔 걷기 지도에는 예전 작은 쉼터만 있어, 길찾기가 오두막 벽을 뚫고 가지 않게 여기서 막는다.
+ */
+export const SLED_HUT_HALF = { x: 4.55, z: 1.65 }
+
+/** 썰매 오두막 자리인지(길찾기가 비켜 간다). 오두막은 yaw π라 안쪽 축이 월드 축과 나란하다. */
+export function insideSledShelter(x: number, z: number) {
+  return (
+    Math.abs(x - SLED_SHELTER.x) < SLED_HUT_HALF.x &&
+    Math.abs(z - SLED_SHELTER.z) < SLED_HUT_HALF.z
+  )
+}
+
+/**
+ * 썰매를 내려놓고 앉는 자리: 오두막 서쪽 옆 눈밭. 광장(남쪽)에서 걸어와 타면 카메라가 8.7m 뒤(남쪽)에
+ * 오는데, 오두막 바로 앞이면 카메라가 지붕 속이나 오두막 너머에 걸린다. 옆으로 비켜 두면 카메라가
+ * 오두막을 지나지 않고 눈밭을 바라본다.
+ */
+export const SLED_LAUNCH: Point = [6.8, 8.5]
 
 /** 썰매에 앉았을 때 엉덩이 높이(판자 윗면, 썰매 원점에서). */
 export const SLED_SEAT_HEIGHT = 0.22
