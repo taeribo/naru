@@ -17,6 +17,7 @@ import { insideLaneShop } from './laneLayout'
 import { insideMarketPole } from './marketLanternLayout'
 import { insideSeating } from './seatingLayout'
 import { insideNorthShrine } from './shrineLayout'
+import { insideSledShelter } from './sledLayout'
 import { insidePagoda } from './pagodaLayout'
 import { insideBambooWall, insidePond } from './plazaGardenLayout'
 import { detourAroundCherry } from './route'
@@ -219,6 +220,7 @@ export function loadWalkableMap() {
           insideSeating(center.x, center.z) ||
           insideMarketPole(center.x, center.z) ||
           insideNorthShrine(center.x, center.z) ||
+          insideSledShelter(center.x, center.z) ||
           insideBench(center.x, center.z) ||
           insidePagoda(center.x, center.z) ||
           insideKaresansui(center.x, center.z) ||
