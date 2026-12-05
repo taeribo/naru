@@ -20,6 +20,7 @@ import { SteamPlume } from './SteamPlume'
 import { StoneSpout } from './StoneSpout'
 import { projectSurfaceUvs, useSurface } from './surfaces'
 import { PooledLight } from './lightPool'
+import { ONSEN_BENCH_POSITION } from './benchLayout'
 
 /** 탕 안쪽 반지름(가로, 세로). 로컬 좌표는 탕 한가운데가 원점이다. */
 /** 눈 쌓인 바위·테두리에 얹는 부드러운 눈(점무늬 없는 단색). */
@@ -565,7 +566,7 @@ export function OnsenBath() {
       </group>
 
       {/* 탈의 쉼터 */}
-      <group position={[-12.2, 0, 1.4]} rotation-y={Math.PI / 2}>
+      <group position={ONSEN_BENCH_POSITION} rotation-y={Math.PI / 2}>
         <Datsuijo />
       </group>
 

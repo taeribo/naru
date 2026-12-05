@@ -1,8 +1,17 @@
 import { Html } from '@react-three/drei'
+import {
+  keepNearbyActionVisible,
+  nearbyActionPosition,
+} from './nearbyActionPosition'
 import type { Snack } from './OnsenTamago'
-import { BENCHES, BENCH_SCALE, PLAZA_SEATS, SEAT_HEIGHT } from './benchLayout'
-
-const INTERACTION_RANGE = 3.5
+import {
+  BENCHES,
+  BENCH_INTERACTION_RANGE,
+  BENCH_SCALE,
+  PLAZA_SEATS,
+  SEAT_HEIGHT,
+  benchDistance,
+} from './benchLayout'
 
 export function PlazaBenches({
   visitor,
@@ -15,13 +24,23 @@ export function PlazaBenches({
   onSnack: (snack: Snack | null) => void
   onStop: (x: number, z: number) => void
 }) {
+  const nearest =
+    visitor && !visitor.floor
+      ? PLAZA_SEATS.reduce<{
+          seat: (typeof PLAZA_SEATS)[number]
+          distance: number
+        } | null>((best, seat, index) => {
+          const distance = benchDistance(visitor.x, visitor.z, index)
+          return distance <= BENCH_INTERACTION_RANGE &&
+            (!best || distance < best.distance)
+            ? { seat, distance }
+            : best
+        }, null)
+      : null
   return PLAZA_SEATS.map((seat, index) => {
     const { x, z, yaw } = seat
     const active = snack?.spot === seat
-    const near =
-      visitor &&
-      !visitor.floor &&
-      Math.hypot(visitor.x - x, visitor.z - z) <= INTERACTION_RANGE
+    const near = nearest?.seat === seat
 
     return (
       <group key={`${x}:${z}`} position={[x, 0, z]}>
@@ -58,10 +77,15 @@ export function PlazaBenches({
           </group>
         )}
         {((near && !snack) || (active && snack.arrived)) && (
-          <Html position-y={seat.y + 1.12} center zIndexRange={[3, 0]} occlude>
+          <Html
+            center
+            calculatePosition={nearbyActionPosition}
+            onOcclude={keepNearbyActionVisible}
+            zIndexRange={[9, 7]}
+          >
             <button
               type="button"
-              className="zone-label zone-label--nearby"
+              className="zone-label zone-label--nearby nearby-action"
               onClick={() => {
                 if (active) {
                   onSnack(null)

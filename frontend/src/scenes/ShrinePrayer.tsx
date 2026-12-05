@@ -1,3 +1,7 @@
+import {
+  keepNearbyActionVisible,
+  nearbyActionPosition,
+} from './nearbyActionPosition'
 import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
@@ -132,12 +136,14 @@ export function ShrinePrayer({
       {near && !snack && !line && (
         <Html
           position={[SHRINE_PRAY_SPOT.x, 3.2, SHRINE_PRAY_SPOT.z - 0.6]}
+          calculatePosition={nearbyActionPosition}
+          onOcclude={keepNearbyActionVisible}
           center
           zIndexRange={[3, 0]}
         >
           <button
             type="button"
-            className="zone-label zone-label--nearby"
+            className="zone-label zone-label--nearby nearby-action"
             onClick={() => {
               setLine(null)
               onSnack({ spot: SHRINE_PRAY_SPOT, arrived: false, pose: 'pray' })

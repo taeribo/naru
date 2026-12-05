@@ -291,6 +291,46 @@ export function playLadleDip() {
   })
 }
 
+/** 국자로 물을 뜰 때의 작은 물결과 한 모금 삼키는 짧은 소리. */
+export function playSpringWater(action: 'scoop' | 'sip') {
+  const out = output()
+  if (!out) return
+  const now = out.context.currentTime + 0.005
+  if (action === 'scoop') {
+    grain(out, now, {
+      frequency: 1450,
+      sweepTo: 740,
+      q: 0.8,
+      level: 0.12,
+      attack: 0.013,
+      decay: 0.12,
+    })
+    tone(out, now + 0.035, {
+      from: 650,
+      to: 980,
+      glide: 0.055,
+      level: 0.034,
+      decay: 0.085,
+    })
+    return
+  }
+  grain(out, now, {
+    frequency: 1150,
+    sweepTo: 540,
+    q: 0.8,
+    level: 0.09,
+    attack: 0.037,
+    decay: 0.16,
+  })
+  tone(out, now + 0.11, {
+    from: 285,
+    to: 155,
+    glide: 0.055,
+    level: 0.038,
+    decay: 0.11,
+  })
+}
+
 /**
  * 운세통(나무 통 속 막대)을 흔드는 소리. 흔드는 방향이 바뀔 때마다 막대가 통 벽에 부딪쳐
  * 짤그락거린다. seconds 동안 swingsPerSecond로 흔든다.

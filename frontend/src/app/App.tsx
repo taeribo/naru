@@ -21,12 +21,7 @@ import {
   planRoute,
   planBalconyRoute,
 } from '../scenes/navigation'
-import {
-  CASTLE_FLOORS,
-  MAP_BOUNDS,
-  ONSEN_ENTRY_APPROACH,
-  inRect,
-} from '../scenes/terrain'
+import { CASTLE_FLOORS, MAP_BOUNDS, inRect } from '../scenes/terrain'
 import { ZONE_LABELS } from '../scenes/Zones'
 import type { ZoneId } from '../scenes/Zones'
 import { loadBrushFont } from '../features/brushFont'
@@ -198,11 +193,6 @@ export function App() {
     setWishNotice((count) => count + 1)
     setWishHangs((count) => count + 1)
     setPanel((current) => (current === 'wish' ? null : current))
-  }
-
-  function visitRestArea() {
-    walkTo(ONSEN_ENTRY_APPROACH.x, ONSEN_ENTRY_APPROACH.z)
-    setPanel(null)
   }
 
   function startSled() {
@@ -446,18 +436,6 @@ export function App() {
               setPanel(null)
             }}
           />
-        )}
-        {panel === 'rest' && (
-          <div className="zone-panel">
-            <button
-              type="button"
-              className="plaza-button"
-              onClick={visitRestArea}
-              disabled={world.status !== 'joined'}
-            >
-              온천으로 이동
-            </button>
-          </div>
         )}
         <div hidden={panel !== 'wish'}>
           <WishPanel

@@ -1,3 +1,7 @@
+import {
+  keepNearbyActionVisible,
+  nearbyActionPosition,
+} from './nearbyActionPosition'
 import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -653,6 +657,16 @@ export function OnsenTamago({
                 ]
           }
           center
+          calculatePosition={
+            !eating && !ate && (stage === 'idle' || stage === 'ready')
+              ? nearbyActionPosition
+              : undefined
+          }
+          onOcclude={
+            !eating && !ate && (stage === 'idle' || stage === 'ready')
+              ? keepNearbyActionVisible
+              : undefined
+          }
           zIndexRange={[3, 0]}
         >
           <div className="tamago-panel">
@@ -681,12 +695,20 @@ export function OnsenTamago({
                 </span>
               </>
             ) : stage === 'ready' ? (
-              <button type="button" className="zone-label" onClick={eat}>
+              <button
+                type="button"
+                className="zone-label nearby-action"
+                onClick={eat}
+              >
                 <strong>꺼내서 먹기</strong>
                 <span>옆 평상에 앉아 먹어요</span>
               </button>
             ) : (
-              <button type="button" className="zone-label" onClick={putEgg}>
+              <button
+                type="button"
+                className="zone-label nearby-action"
+                onClick={putEgg}
+              >
                 <strong>계란 넣기</strong>
                 <span>온천수에 달걀을 삶아요</span>
               </button>

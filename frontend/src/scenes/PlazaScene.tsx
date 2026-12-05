@@ -52,6 +52,8 @@ import { GardenTerrain } from './GardenTerrain'
 import { Hills } from './Hills'
 import { Japan } from './Japan'
 import { PlazaBenches } from './PlazaBenches'
+import { CHERRY_VIEW_BENCH, PLAZA_SEATS } from './benchLayout'
+import { PICNIC_SEATS } from './seatingLayout'
 import { AmbientCrowd } from './AmbientCrowd'
 import { RearGarden } from './RearGarden'
 import { Animals } from './Animals'
@@ -215,11 +217,17 @@ function VisitorCamera({
   ownPose,
   ringing,
   hanging,
+  drinkSeat,
+  teaSeat,
+  benchSeat,
   onBearing,
 }: {
   ownPose: RefObject<Group | null>
   ringing: boolean
   hanging: boolean
+  drinkSeat?: Snack['spot']
+  teaSeat?: Snack['spot']
+  benchSeat?: Snack['spot']
   onBearing: (bearing: number) => void
 }) {
   const viewCamera = useThree((state) => state.camera)
@@ -228,6 +236,7 @@ function VisitorCamera({
   const controls = useRef<OrbitControlsImpl>(null)
   const followed = useRef<{ x: number; y: number; z: number } | null>(null)
   const lowered = useRef(0)
+  const lastBenchSeat = useRef<Snack['spot'] | undefined>(undefined)
   const fortuneBlend = useRef(0)
   const fortuneCamera = useMemo(() => {
     const camera = viewCamera.clone()
@@ -257,6 +266,11 @@ function VisitorCamera({
     camera.lookAt(x, y + 2.5, z)
     return camera
   }, [compact, viewCamera])
+  const sipBlend = useRef(0)
+  const sipFrame = useMemo(
+    () => ({ camera: viewCamera.clone(), focus: new Vector3() }),
+    [viewCamera],
+  )
   const bellBlend = useRef(0)
   const bellCamera = useMemo(() => viewCamera.clone(), [viewCamera])
   /** 사진 모드에 들어갈 때 캐릭터 기준 시선(target) 위치. 나올 때 옮긴 화면을 여기로 되돌린다. */
@@ -377,8 +391,31 @@ function VisitorCamera({
       camera.position.setLength(distance - pull)
       camera.position.add(orbit.target)
     }
+    if (benchSeat !== lastBenchSeat.current) {
+      lastBenchSeat.current = benchSeat
+      if (benchSeat && !selfie) {
+        const radius = camera.position.distanceTo(orbit.target)
+        const yaw =
+          benchSeat === CHERRY_VIEW_BENCH ? Math.PI - 0.31 : benchSeat.yaw
+        // Start at the highest viewing angle allowed by the regular orbit.
+        const pitch = Math.PI / 2 - VIEW_POLAR
+        const horizontal = radius * Math.cos(pitch)
+        camera.position
+          .set(
+            horizontal * Math.sin(yaw),
+            radius * Math.sin(pitch),
+            horizontal * Math.cos(yaw),
+          )
+          .add(orbit.target)
+        camera.lookAt(orbit.target)
+      }
+    }
     viewCamera.position.copy(camera.position)
     viewCamera.quaternion.copy(camera.quaternion)
+    if (benchSeat === CHERRY_VIEW_BENCH && !photo) {
+      // Leave the seat and character on the left, keeping the orbit zoom intact.
+      viewCamera.translateX(2.8)
+    }
     padding.current += ((photo ? 0 : 1) - padding.current) * blend
     if (compact && mode === 0 && !tea && padding.current > 0.001) {
       mobileOffset
@@ -428,17 +465,48 @@ function VisitorCamera({
     const fortune = mode === 0 && !tea && insideFortuneFloor(pose.x, pose.z)
     const bell = compact && ringing && viewCamera instanceof PerspectiveCamera
     // 사진 모드에서는 체험용 고정 카메라도 풀어 어디서든 구도를 잡게 한다.
-    const fixed = !photo && (fortune || bell || hanging)
+    const sipSeat = photo ? undefined : (teaSeat ?? drinkSeat)
+    if (sipSeat) {
+      const { x, y, z, yaw } = sipSeat
+      const sin = Math.sin(yaw)
+      const cos = Math.cos(yaw)
+      const side = teaSeat ? (compact ? 3.4 : 2.85) : compact ? -5.0 : -4.4
+      const ahead = teaSeat ? 0.65 : 0.9
+      sipFrame.focus.set(
+        x - ahead * sin,
+        y + (teaSeat ? 0.8 : 1.2),
+        z - ahead * cos,
+      )
+      sipFrame.camera.position.set(
+        x + side * cos - 0.55 * sin,
+        y + (teaSeat ? 2.0 : 2.5),
+        z - side * sin - 0.55 * cos,
+      )
+      // 다실에서는 벽 안쪽까지만 이동해 손과 찻상이 가려지지 않게 한다.
+      if (teaSeat)
+        TEA_CAMERA_BOUNDS.clampPoint(
+          sipFrame.camera.position,
+          sipFrame.camera.position,
+        )
+      sipFrame.camera.lookAt(sipFrame.focus)
+      castleView.firstPerson = false
+    }
+    const fixed = !photo && (fortune || bell || hanging || !!sipSeat)
     if (orbit.enabled === fixed) {
       orbit.enabled = !fixed
       onBearing(
-        fortune
-          ? FORTUNE_YAW
-          : hanging
-            ? HANG_SPOT.yaw
-            : bell
-              ? BELL_YAW
-              : orbit.getAzimuthalAngle(),
+        sipSeat
+          ? Math.atan2(
+              sipFrame.camera.position.x - sipFrame.focus.x,
+              sipFrame.camera.position.z - sipFrame.focus.z,
+            )
+          : fortune
+            ? FORTUNE_YAW
+            : hanging
+              ? HANG_SPOT.yaw
+              : bell
+                ? BELL_YAW
+                : orbit.getAzimuthalAngle(),
       )
     }
     fortuneBlend.current += ((fortune ? 1 : 0) - fortuneBlend.current) * blend
@@ -454,6 +522,12 @@ function VisitorCamera({
     if (wishBlend.current > 0.001) {
       viewCamera.position.lerp(wishCamera.position, wishBlend.current)
       viewCamera.quaternion.slerp(wishCamera.quaternion, wishBlend.current)
+    }
+
+    sipBlend.current += ((sipSeat ? 1 : 0) - sipBlend.current) * blend
+    if (!photo && sipBlend.current > 0.001) {
+      viewCamera.position.lerp(sipFrame.camera.position, sipBlend.current)
+      viewCamera.quaternion.slerp(sipFrame.camera.quaternion, sipBlend.current)
     }
 
     bellBlend.current += ((bell ? 1 : 0) - bellBlend.current) * blend
@@ -905,7 +979,7 @@ export function PlazaScene({
       <Suspense fallback={null}>
         <MovementGeometry>
           <StaticPlaza />
-          <Zones onSelect={onOpenZone} visitor={visitor} />
+          <Zones onSelect={onOpenZone} visitor={snack ? undefined : visitor} />
           <Castle visitor={visitor} />
         </MovementGeometry>
         <AfterFirstFrame />
@@ -1008,6 +1082,22 @@ export function PlazaScene({
         ownPose={ownPose}
         ringing={snack?.pose === 'ring' && snack.arrived}
         hanging={snack?.pose === 'hang' && snack.arrived}
+        drinkSeat={
+          snack?.arrived && snack.pose === 'drink' ? snack.spot : undefined
+        }
+        teaSeat={
+          snack?.arrived && (snack.pose === 'pour' || snack.pose === 'tea')
+            ? snack.spot
+            : undefined
+        }
+        benchSeat={
+          snack?.arrived &&
+          snack.pose === 'sit' &&
+          (PLAZA_SEATS.includes(snack.spot) ||
+            PICNIC_SEATS.some(({ seat }) => seat === snack.spot))
+            ? snack.spot
+            : undefined
+        }
         onBearing={onCameraBearing}
       />
       <CameraFade visitor={visitor} />

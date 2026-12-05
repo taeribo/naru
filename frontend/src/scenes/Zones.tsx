@@ -1,9 +1,13 @@
 import { ContactShade } from './ContactShade'
 import { Html } from '@react-three/drei'
+import {
+  keepNearbyActionVisible,
+  nearbyActionPosition,
+} from './nearbyActionPosition'
 import type { ThreeEvent } from '@react-three/fiber'
 import type { WorldPlayer } from '../services/world'
 import type { ReactNode } from 'react'
-import { ISLAND_BELL_APPROACH, ISLAND_TOP } from './waterGardenLayout'
+import { ISLAND_BELL, ISLAND_TOP } from './waterGardenLayout'
 import { BellHall, EmaRack, OmikujiBox, OmikujiRack } from './Halls'
 import { BellTower, EmaHall, FortuneHall } from './ExperienceHalls'
 import {
@@ -12,7 +16,10 @@ import {
   FORTUNE_SCALE,
   FORTUNE_YAW,
   WISH_SCALE,
+  BELL_COL_X,
+  BELL_COL_Z,
   WISH_YAW,
+  WISH_HALL_FOOTPRINT,
   FORTUNE_BOX_Z,
   FORTUNE_HALL,
 } from './hallLayout'
@@ -30,12 +37,15 @@ export const ZONE_LABELS = {
   bell: '종울리기',
   wish: '소원패',
   fortune: '운세뽑기',
-  rest: '온천',
 } as const
 
 export type ZoneId = keyof typeof ZONE_LABELS
 
-const INTERACTION_DISTANCE = 4.5
+const FORTUNE_APPROACH_DISTANCE = 7
+const WISH_APPROACH_DISTANCE = 6
+const BELL_APPROACH_DISTANCE = 3.5
+// Measure the front from the stone platform, where the two entrance steps begin.
+const BELL_FRONT_EXTENSION = ISLAND_BELL.halfDepth / BELL_SCALE - BELL_COL_Z
 
 function Zone({
   position,
@@ -47,7 +57,8 @@ function Zone({
   padColor,
   onSelect,
   bare = false,
-  labelAt = [0, 1.1, 4.35],
+  footprint,
+  approachDistance,
   lift = 0.1,
   children,
 }: {
@@ -61,22 +72,25 @@ function Zone({
   onSelect: () => void
   /** 받침돌과 접지 그림자 없이 큰 구조물만 놓는 구역. */
   bare?: boolean
-  labelAt?: [number, number, number]
+  footprint: { z: number; halfW: number; halfD: number }
+  approachDistance: number
   /** 안쪽 부품을 띄우는 높이. 기단을 직접 깐 체험 건물은 0으로 땅에 앉힌다. */
   lift?: number
   children: ReactNode
 }) {
-  // Measure from the entrance marker, including its offset on rotated structures.
-  const [offsetX, , offsetZ] = labelAt
-  const entranceX =
-    position[0] + offsetX * Math.cos(yaw) + offsetZ * Math.sin(yaw)
-  const entranceZ =
-    position[2] - offsetX * Math.sin(yaw) + offsetZ * Math.cos(yaw)
-  const nearby =
-    visitor !== undefined &&
-    visitor.floor === 0 &&
-    Math.hypot(visitor.x - entranceX, visitor.z - entranceZ) <=
-      INTERACTION_DISTANCE
+  let nearby = false
+  if (visitor?.floor === 0) {
+    const dx = visitor.x - position[0]
+    const dz = visitor.z - position[2]
+    const localX = dx * Math.cos(yaw) - dz * Math.sin(yaw)
+    const localZ = dx * Math.sin(yaw) + dz * Math.cos(yaw)
+    const outsideX = Math.max(0, Math.abs(localX) - footprint.halfW * scale)
+    const outsideZ = Math.max(
+      0,
+      Math.abs(localZ - footprint.z * scale) - footprint.halfD * scale,
+    )
+    nearby = Math.hypot(outsideX, outsideZ) <= approachDistance
+  }
 
   function select(event: ThreeEvent<MouseEvent>) {
     if (!nearby || event.delta > 5) return
@@ -109,10 +123,15 @@ function Zone({
         </mesh>
       )}
       {nearby && (
-        <Html position={labelAt} center zIndexRange={[2, 0]}>
+        <Html
+          center
+          calculatePosition={nearbyActionPosition}
+          onOcclude={keepNearbyActionVisible}
+          zIndexRange={[12, 10]}
+        >
           <button
             type="button"
-            className="zone-label zone-label--nearby"
+            className="zone-label zone-label--nearby nearby-action"
             onClick={onSelect}
           >
             {label}
@@ -145,6 +164,8 @@ export function Zones({
         label={ZONE_LABELS.fortune}
         visitor={visitor}
         scale={FORTUNE_SCALE}
+        footprint={FORTUNE_HALL}
+        approachDistance={FORTUNE_APPROACH_DISTANCE}
         accent="#837d89"
         padColor="#686477"
         bare
@@ -165,6 +186,8 @@ export function Zones({
         label={ZONE_LABELS.wish}
         visitor={visitor}
         scale={WISH_SCALE}
+        footprint={WISH_HALL_FOOTPRINT}
+        approachDistance={WISH_APPROACH_DISTANCE}
         accent="#987d62"
         padColor="#78665b"
         bare
@@ -178,7 +201,12 @@ export function Zones({
         position={[ZONES.bell[0], ISLAND_TOP, ZONES.bell[1]]}
         yaw={BELL_YAW}
         label={ZONE_LABELS.bell}
-        labelAt={[0, 1.1, ISLAND_BELL_APPROACH.z - ZONES.bell[1]]}
+        footprint={{
+          z: BELL_FRONT_EXTENSION / 2,
+          halfW: BELL_COL_X,
+          halfD: BELL_COL_Z + BELL_FRONT_EXTENSION / 2,
+        }}
+        approachDistance={BELL_APPROACH_DISTANCE}
         visitor={visitor}
         scale={BELL_SCALE}
         accent="#a49171"
@@ -190,28 +218,13 @@ export function Zones({
         <BellTower />
         <BellHall />
       </Zone>
-      <Zone
-        position={[ZONES.rest[0], ONSEN_HEIGHT, ZONES.rest[1]]}
-        label={ZONE_LABELS.rest}
-        visitor={visitor}
-        accent="#738879"
-        padColor="#6b756a"
-        bare
-        labelAt={[0, 1.6, 11]}
-        onSelect={() => onSelect('rest')}
+      <group
+        position={[ONSEN_HOUSE.x, ONSEN_HEIGHT + 0.1, ONSEN_HOUSE.z]}
+        rotation-y={ONSEN_HOUSE.yaw}
+        scale={ONSEN_HOUSE_SCALE}
       >
-        <group
-          position={[
-            ONSEN_HOUSE.x - ZONES.rest[0],
-            0,
-            ONSEN_HOUSE.z - ZONES.rest[1],
-          ]}
-          rotation-y={ONSEN_HOUSE.yaw}
-          scale={ONSEN_HOUSE_SCALE}
-        >
-          <OnsenHouse />
-        </group>
-      </Zone>
+        <OnsenHouse />
+      </group>
     </>
   )
 }
