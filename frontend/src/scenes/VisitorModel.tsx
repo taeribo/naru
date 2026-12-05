@@ -22,7 +22,7 @@ import {
 } from 'three'
 import type { Group, Mesh } from 'three'
 import { bellArmMotion } from '../features/bellGame'
-import { FoodProp } from './FoodProp'
+import { Chopsticks, FoodProp, FoodTray, foodGrip } from './FoodProp'
 import type { ShopKind } from './shopStyles'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
@@ -1196,6 +1196,8 @@ export type VisitorPose =
   | 'stand'
   | 'sit'
   | 'eat'
+  /** 노점 앞에 선 채로 받은 음식을 먹는다. */
+  | 'nibble'
   | 'ladle'
   | 'hang'
   | 'ring'
@@ -1302,18 +1304,85 @@ function pourMotion(time: number) {
 /** 대나무 국자로 샘물을 떠 마시는 동작 길이(초). */
 export const DRINK_SECONDS = 3.6
 
-/** 샘물 마시기: 팔 각도, 국자 꺾임(입으로 가져올 때 손목을 젖힌다), 몸 기울기. */
+/*
+ * 먹고 마실 때 손이 가는 자리(팔 각도 arm: 0.15 = 차렷, 1.57 = 앞으로 수평 / inward: 몸 가운데로 모으는 정도).
+ * 머리가 큰 인형 비례(어깨 높이 0.76, 입 0.956·앞 0.24)에 맞춰 손이 얼굴 옆이 아니라 입 바로 앞에 오게 잡았다.
+ * - 가슴 앞: 손이 명치 높이 앞에 온다(음식을 들고 씹는 동안).
+ * - 입 앞: 손이 입 바로 아래 앞에 와서 꼬치·젓가락 끝이 입에 닿는다.
+ * - 입술 앞: 국자 머리 바로 뒤를 짧게 쥔 손이 입 높이 앞에 와서 국자 머리를 입술에 댄다.
+ */
+const HOLD_CHEST = { arm: 1.05, inward: 0.34 }
+// 팔은 굽지 않는 한 토막(어깨~손 0.36)이라, 손이 닿는 구면 위에서 입 바로 아래(0.1)·앞(0.08)을 고른다.
+const HOLD_MOUTH = { arm: 1.86, inward: 0.54 }
+const HOLD_SIP = { arm: 2.06, inward: 0.49 }
+/** 왼손으로 접시를 가슴 앞에 받쳐 든다. */
+const HOLD_PLATE = { arm: 0.98, inward: 0.32 }
+
+/** 한 입 먹는 주기(초): 가슴 앞에서 들고 있다가 입으로 가져가 베어 물고, 내려서 씹는다. */
+const BITE_CYCLE = 3.2
+
+/** 먹기: 오른팔 각도·모으기, 입에 닿아 있는 정도(lift), 음식 쪽으로 고개(상체)를 숙이는 정도. */
+function biteMotion(time: number) {
+  const phase = time % BITE_CYCLE
+  // 처음 0.4초는 차렷에서 가슴 앞으로 든다.
+  const ready = smoothStep(time / 0.4)
+  const lift =
+    smoothStep((phase - 0.5) / 0.5) * (1 - smoothStep((phase - 1.4) / 0.5))
+  const mix = (from: number, to: number) => from + (to - from) * lift
+  return {
+    arm: 0.15 + (mix(HOLD_CHEST.arm, HOLD_MOUTH.arm) - 0.15) * ready,
+    inward: mix(HOLD_CHEST.inward, HOLD_MOUTH.inward) * ready,
+    lift,
+    nod: 0.07 * lift,
+  }
+}
+
+/** 국자를 입에 댈 때 손이 쥐는 자리: 국자 머리에서 이만큼(m). 머리 바로 뒤를 짧게 쥔다. */
+const HISHAKU_SIP_GRIP = 0.08
+
+/**
+ * 샘물 마시기: 국자를 수반에 담가 뜬 뒤(0.6~1.2초), 입 앞으로 가져와 국자 머리를 입술에 대고 마신다.
+ * 마실 때는 국자 머리 바로 뒤를 쥐고 머리를 얼굴 쪽으로, 손잡이는 앞으로 뻗게 돌린다(머리가 위를 보며
+ * 입 쪽으로 살짝 기운다). wrist는 그 손목 각도, grip은 머리 쪽을 짧게 쥐도록 국자를 손 쪽으로 당기는
+ * 거리, support는 받쳐 드는 왼손.
+ */
 function drinkMotion(time: number) {
   const reach = smoothStep(time / 0.6)
   const dip =
     smoothStep((time - 0.6) / 0.4) * (1 - smoothStep((time - 1.2) / 0.3))
   const lift =
     smoothStep((time - 1.4) / 0.6) * (1 - smoothStep((time - 2.9) / 0.6))
-  const arm = 0.15 + 1.05 * reach * (1 - lift) - 0.2 * dip + 2.2 * lift
+  const scoop = 0.15 + 1.05 * reach - 0.2 * dip
+  const arm = scoop + (HOLD_SIP.arm - scoop) * lift
+  // 손에서 국자 머리 쪽이 얼굴(뒤)을 향하고(3π/2), 입 쪽으로 조금 더 기울인 각도.
+  const toLips = (Math.PI * 3) / 2 + 0.35 - HOLD_SIP.arm
   return {
-    arm: lift > 0 ? Math.max(arm, 0.15) : arm,
-    wrist: -1.9 * lift,
+    arm,
+    inward: HOLD_SIP.inward * lift,
+    wrist: toLips * lift,
+    grip: (HISHAKU_LENGTH - HISHAKU_SIP_GRIP) * lift,
+    support: 0.15 + 1.1 * lift,
+    supportInward: 0.36 * lift,
     lean: 0.16 * dip * (1 - lift) - 0.05 * lift,
+  }
+}
+
+/** 찻집에서 잔으로 차 마시기: 잔을 입술로 가져와 살짝 기울여 마시고 내린다(국자 뜨기는 없다). */
+function teaMotion(time: number) {
+  const lift =
+    smoothStep((time - 0.2) / 0.7) * (1 - smoothStep((time - 2.6) / 0.7))
+  const tilt =
+    smoothStep((time - 0.9) / 0.4) * (1 - smoothStep((time - 2.3) / 0.4))
+  const arm = 0.45 + (HOLD_MOUTH.arm + 0.08 - 0.45) * lift
+  return {
+    arm,
+    inward: HOLD_MOUTH.inward * lift,
+    // 잔은 똑바로 세우고, 입에 댄 동안만 얼굴 쪽으로 기울인다.
+    wrist: -arm + 0.55 * tilt,
+    grip: 0,
+    support: 0.45 + 0.75 * lift,
+    supportInward: 0.34 * lift,
+    lean: -0.05 * tilt,
   }
 }
 
@@ -1494,6 +1563,7 @@ export function VisitorModel({
   playAngle = 1.2,
   tap = 0.25,
   food = null,
+  tray = null,
 }: {
   look: VisitorLook
   motion?: RefObject<number>
@@ -1501,6 +1571,8 @@ export function VisitorModel({
   emote?: VisitorEmote | null
   /** 노점에서 받은 음식. 걸을 때는 앞으로 들고, 먹을 때는 입으로 가져간다. */
   food?: ShopKind | null
+  /** 여러 개 담은 음식. 있으면 서 있거나 걸을 때 두 손으로 쟁반을 받쳐 든다. */
+  tray?: ShopKind[] | null
   /** 악기를 연주하는 자세(play)에서 두 팔을 앞으로 드는 각도(rad)와 오른팔이 두드리는 폭. */
   playAngle?: number
   tap?: number
@@ -1543,6 +1615,11 @@ export function VisitorModel({
   const push = useRef(0)
   const lastPose = useRef(pose)
   const hishaku = useRef<Group>(null)
+  const hishakuGrip = useRef<Group>(null)
+  /** 오른손에 든 음식(꼬치·잔·접시), 먹을 때 왼손에 받친 접시, 접시 음식을 집는 젓가락. */
+  const foodHand = useRef<Mesh>(null)
+  const foodPlate = useRef<Mesh>(null)
+  const sticks = useRef<Mesh>(null)
   const omikuji = useRef<Group>(null)
   const [holdingPlaque, setHoldingPlaque] = useState(true)
   const [holdingEgg, setHoldingEgg] = useState(true)
@@ -1587,11 +1664,13 @@ export function VisitorModel({
       !reaction &&
       !wasWaving &&
       !food &&
+      !tray?.length &&
       !twisted.current
     )
       return
     phase.current = speed === 0 ? 0 : phase.current + delta * 9 * speed
-    bite.current = pose === 'eat' ? bite.current + delta : 0
+    bite.current =
+      pose === 'eat' || pose === 'nibble' ? bite.current + delta : 0
     ladleTime.current = pose === 'ladle' ? ladleTime.current + delta : 0
     hangTime.current = pose === 'hang' ? hangTime.current + delta : 0
     ringTime.current = pose === 'ring' ? ringTime.current + delta : 0
@@ -1615,11 +1694,20 @@ export function VisitorModel({
     push.current = gliding > 0 ? push.current + delta * 6.5 : 0
     const stroke = Math.max(0, Math.sin(push.current)) * gliding
     const ring = bellArmMotion(ringTime.current)
-    const drink = drinkMotion(drinkTime.current)
+    const drink =
+      pose === 'tea'
+        ? teaMotion(drinkTime.current)
+        : drinkMotion(drinkTime.current)
+    const eating = pose === 'eat' || pose === 'nibble'
+    const meal = eating ? biteMotion(bite.current) : null
+    const grip = food ? foodGrip(food) : null
+    // 접시 음식은 왼손에 접시를 받치고 오른손 젓가락으로 집어 먹는다.
+    const plateMeal = eating && grip === 'plate'
     const pour = pourMotion(pourTime.current)
     if (pot.current) pot.current.rotation.x = pour.wrist
     const draw = drawMotion(drawTime.current)
     if (hishaku.current) hishaku.current.rotation.x = drink.wrist
+    if (hishakuGrip.current) hishakuGrip.current.position.y = drink.grip
     if (omikuji.current) omikuji.current.rotation.x = -1.2 * draw.tilt
     const released = hangTime.current >= HANG_RELEASE
     if (pose === 'hang' && released === holdingPlaque)
@@ -1645,7 +1733,7 @@ export function VisitorModel({
       }
     })
     // 먹을 때는 한쪽 팔을 입가로 올렸다 내렸다 한다.
-    const chew = pose === 'eat' ? 2.35 + Math.sin(bite.current * 3) * 0.18 : 0
+    const holdingTray = !!tray?.length && pose === 'stand'
     arms.current.forEach((limb, index) => {
       if (!limb) return
       const walking = swing * 0.5 * (index === 0 ? -1 : 1) * (1 - sit)
@@ -1676,6 +1764,27 @@ export function VisitorModel({
           index === 1 ? 0.15 + 1.15 * reach - 0.45 * back : 0.15 + 0.3 * reach
         return
       }
+      // 쟁반은 두 손으로 가슴 앞에 받쳐 든다(걸어도 흔들지 않는다).
+      if (holdingTray) {
+        limb.rotation.x = 0.95
+        limb.rotation.z = (index === 0 ? 1 : -1) * 0.12
+        return
+      }
+      // 먹을 때: 오른손은 가슴 앞과 입 앞을 오가며 한 입씩 먹는다.
+      // 왼손은 접시를 받치거나, 서 있으면 가슴 앞에 가볍게, 앉아 있으면 무릎 위에 둔다.
+      if (meal) {
+        if (index === 1) {
+          limb.rotation.x = meal.arm
+          limb.rotation.z = -meal.inward
+        } else if (plateMeal) {
+          limb.rotation.x = HOLD_PLATE.arm
+          limb.rotation.z = HOLD_PLATE.inward
+        } else {
+          limb.rotation.x = pose === 'nibble' ? 0.45 : 0.45 * sit
+          limb.rotation.z = pose === 'nibble' ? 0.15 : 0
+        }
+        return
+      }
       // 음식을 들고 걸을 때 오른손은 가슴 앞에 든다.
       if (food && pose === 'stand' && index === 1) {
         limb.rotation.x = 0.8
@@ -1686,7 +1795,8 @@ export function VisitorModel({
         return
       }
       if (pose === 'drink' || pose === 'tea') {
-        limb.rotation.x = index === 1 ? drink.arm : 0.15
+        limb.rotation.x = index === 1 ? drink.arm : drink.support
+        limb.rotation.z = index === 1 ? -drink.inward : drink.supportInward
         return
       }
       if (pose === 'pour') {
@@ -1722,12 +1832,28 @@ export function VisitorModel({
         limb.rotation.x = index === 1 ? ladleAngle(ladleTime.current) : 0.15
         return
       }
-      const seatedArm = index === 1 && pose === 'eat' ? chew : 0.45
-      limb.rotation.x = walking + seatedArm * sit
+      limb.rotation.x = walking + 0.45 * sit
     })
+    // 들고 있는 음식은 팔 각도를 거슬러 기울여 늘 자연스럽게 보이게 한다.
+    // (팔 각도 θ에 음식 기울기 r을 더한 값이 0이면 똑바로 서고, +이면 위쪽이 얼굴 쪽으로 눕는다.)
+    const right = arms.current[1]?.rotation.x ?? 0
+    const left = arms.current[0]?.rotation.x ?? 0
+    const lift = meal?.lift ?? 0
+    if (foodHand.current) {
+      foodHand.current.rotation.x =
+        grip === 'skewer'
+          ? // 베어 물 때는 꼬치 끝을 입 쪽으로 눕혀 맨 위 경단이 입에 닿게 한다.
+            0.3 + 0.75 * lift - right
+          : grip === 'cup'
+            ? 0.7 * lift - right
+            : -right
+    }
+    if (foodPlate.current) foodPlate.current.rotation.x = -left
+    // 젓가락: 가슴 앞에서는 접시를 향해 앞으로 숙이고, 입 앞에서는 끝이 입을 향한다.
+    if (sticks.current) sticks.current.rotation.x = -2 + 3.05 * lift - right
     if (body.current) {
       // 참배 때는 엉덩이를 축으로 허리를 숙인다(몸통을 돌리고 엉덩이 자리가 그대로 있게 옮긴다).
-      const bow = pray?.bow ?? photo?.bow ?? 0
+      const bow = pray?.bow ?? photo?.bow ?? meal?.nod ?? 0
       body.current.rotation.x = -bow
       body.current.position.z = model.hip * Math.sin(bow)
       body.current.position.y =
@@ -1770,6 +1896,11 @@ export function VisitorModel({
       ))}
       <group ref={body}>
         <mesh geometry={model.body} material={model.material} />
+        {!!tray?.length && pose === 'stand' && (
+          <group position={[0, 0.56, -0.31]}>
+            <FoodTray items={tray} />
+          </group>
+        )}
         {model.skirt && (
           <mesh
             ref={skirt}
@@ -1830,12 +1961,12 @@ export function VisitorModel({
                 <mesh
                   geometry={TEA_CUP}
                   material={TEA_CUP_MATERIAL}
-                  position={[0, -0.08, -0.07]}
+                  position={[0, -0.04, -0.04]}
                 />
                 <mesh
                   geometry={TEA_LIQUID}
                   material={TEA_LIQUID_MATERIAL}
-                  position={[0, -0.05, -0.07]}
+                  position={[0, -0.01, -0.04]}
                 />
               </group>
             )}
@@ -1867,17 +1998,19 @@ export function VisitorModel({
             )}
             {index === 1 && pose === 'drink' && (
               <group position-y={-0.38} ref={hishaku}>
-                <mesh
-                  geometry={HISHAKU_HANDLE}
-                  material={HISHAKU_MATERIAL}
-                  position-y={-HISHAKU_LENGTH / 2}
-                />
-                <mesh
-                  geometry={HISHAKU_CUP}
-                  material={HISHAKU_MATERIAL}
-                  position={[0, -HISHAKU_LENGTH, -0.06]}
-                  rotation-x={Math.PI / 2}
-                />
+                <group ref={hishakuGrip}>
+                  <mesh
+                    geometry={HISHAKU_HANDLE}
+                    material={HISHAKU_MATERIAL}
+                    position-y={-HISHAKU_LENGTH / 2}
+                  />
+                  <mesh
+                    geometry={HISHAKU_CUP}
+                    material={HISHAKU_MATERIAL}
+                    position={[0, -HISHAKU_LENGTH, -0.06]}
+                    rotation-x={Math.PI / 2}
+                  />
+                </group>
               </group>
             )}
             {pose === 'sled' && (
@@ -1916,8 +2049,22 @@ export function VisitorModel({
             )}
             {index === 1 &&
               food &&
-              (pose === 'stand' || pose === 'eat' || pose === 'receive') && (
-                <FoodProp kind={food} />
+              !(tray?.length && pose === 'stand') &&
+              (pose === 'stand' ||
+                pose === 'eat' ||
+                pose === 'nibble' ||
+                pose === 'receive') &&
+              ((pose === 'eat' || pose === 'nibble') &&
+              foodGrip(food) === 'plate' ? (
+                <Chopsticks ref={sticks} />
+              ) : (
+                <FoodProp kind={food} ref={foodHand} />
+              ))}
+            {index === 0 &&
+              food &&
+              (pose === 'eat' || pose === 'nibble') &&
+              foodGrip(food) === 'plate' && (
+                <FoodProp kind={food} ref={foodPlate} />
               )}
           </group>
         ))}

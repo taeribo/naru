@@ -109,6 +109,13 @@ const box = (
   z: number,
 ) => new BoxGeometry(w, h, d).translate(x, y, z)
 
+/**
+ * 데미즈야 처마 밑면과 지붕 높이(안쪽 좌표, 세로 배율 1.45). 바로 옆 동쪽 노점 줄 지붕(처마 약 4.8m,
+ * 용마루 약 6.2m)과 높이를 맞춰 줄지어 선 지붕선이 이어지게 한다.
+ */
+const DEMIZUYA_EAVE = 3.28
+const DEMIZUYA_RISE = 0.98
+
 /** 데미즈야: 참배 전에 손을 씻는 지붕 아래 돌물통. 기둥 넷과 들린 처마. */
 function buildDemizuya() {
   const wood: BufferGeometry[] = []
@@ -117,11 +124,21 @@ function buildDemizuya() {
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       stone.push(box(0.36, 0.14, 0.36, sx * 1.2, 0.23, sz * 0.9))
-      wood.push(box(0.17, 2.2, 0.17, sx * 1.2, 1.4, sz * 0.9))
+      wood.push(
+        box(
+          0.17,
+          DEMIZUYA_EAVE - 0.3,
+          0.17,
+          sx * 1.2,
+          (DEMIZUYA_EAVE + 0.3) / 2,
+          sz * 0.9,
+        ),
+      )
     }
   }
-  for (const sz of [-1, 1]) wood.push(box(2.7, 0.17, 0.15, 0, 2.42, sz * 0.9))
-  for (const sx of [-1, 1]) wood.push(box(0.15, 0.17, 1.95, sx * 1.2, 2.42, 0))
+  const beam = DEMIZUYA_EAVE - 0.08
+  for (const sz of [-1, 1]) wood.push(box(2.7, 0.17, 0.15, 0, beam, sz * 0.9))
+  for (const sx of [-1, 1]) wood.push(box(0.15, 0.17, 1.95, sx * 1.2, beam, 0))
   // 물통 받침과 물통.
   stone.push(box(0.95, 0.36, 0.95, 0, 0.34, 0))
   stone.push(new CylinderGeometry(0.46, 0.5, 0.34, 12).translate(0, 0.69, 0))
@@ -137,10 +154,10 @@ function buildDemizuya() {
     roof: projectSurfaceUvs(
       mergeGeometries(
         [
-          new ConeGeometry(1, 0.78, 4, 1)
+          new ConeGeometry(1, DEMIZUYA_RISE, 4, 1)
             .rotateY(Math.PI / 4)
             .scale(2.9, 1, 2.3)
-            .translate(0, 0.39 + 0.1, 0),
+            .translate(0, DEMIZUYA_RISE / 2 + 0.1, 0),
           box(4.1, 0.14, 3.2, 0, 0.07, 0),
         ],
         false,
@@ -187,7 +204,7 @@ function Demizuya({ x, z, yaw }: { x: number; z: number; yaw: number }) {
           <meshStandardMaterial color="#c8b678" roughness={0.8} />
         </mesh>
       </group>
-      <group position-y={2.5}>
+      <group position-y={DEMIZUYA_EAVE}>
         <mesh geometry={parts.roof} castShadow receiveShadow>
           <meshStandardMaterial
             {...roofSurface}

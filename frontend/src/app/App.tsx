@@ -20,6 +20,7 @@ import {
   loadWalkableMap,
   planRoute,
   planBalconyRoute,
+  setSceneCollision,
 } from '../scenes/navigation'
 import { CASTLE_FLOORS, MAP_BOUNDS, inRect } from '../scenes/terrain'
 import { ZONE_LABELS } from '../scenes/Zones'
@@ -99,7 +100,11 @@ export function App() {
     return true
   }
 
-  useEffect(loadWalkableMap, [])
+  useEffect(() => {
+    // 길을 곧게 펼 때 장면 물체에 부딪히는 구간은 펴지 않는다(sendMove가 거절하는 구간).
+    setSceneCollision(movementHitsScene)
+    loadWalkableMap()
+  }, [])
   // 장면이 뜨지 못하는 기기에서도 붓글씨 글꼴은 조금 뒤에 받는다.
   useEffect(() => {
     const later = window.setTimeout(loadBrushFont, 8000)

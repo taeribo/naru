@@ -12,9 +12,9 @@ import { DRINK_SECONDS } from './VisitorModel'
 import { playSpringWater } from '../features/sfx'
 
 /** 돌 수반 앞에서 버튼이 나타나는 거리. */
-const NEAR_DISTANCE = 6
-/** 수반 서쪽 기둥 사이(수반 안쪽 좌표 x -0.95)에 서서 수반을 바라본다. */
-const STAND_LOCAL_X = -0.95
+const NEAR_DISTANCE = 7
+/** 수반 서쪽 기둥 사이(수반 안쪽 좌표 x -0.85, 수반 가장자리에서 약 0.9m)에 서서 수반을 바라본다. */
+const STAND_LOCAL_X = -0.85
 const DRINK_SPOT: Seat = {
   x: DEMIZUYA.x + STAND_LOCAL_X * DEMIZUYA_SCALE[0] * Math.cos(DEMIZUYA.yaw),
   z: DEMIZUYA.z - STAND_LOCAL_X * DEMIZUYA_SCALE[0] * Math.sin(DEMIZUYA.yaw),

@@ -78,6 +78,7 @@ import { HANG_SPOT, WishHang } from './WishHang'
 import { BellRing } from './BellRing'
 import { AmbientZones } from './AmbientZones'
 import type { Snack } from './OnsenTamago'
+import type { ShopKind } from './shopStyles'
 import { PicnicSeating, StallFood } from './StallFood'
 import { StallSeating } from './StallSeating'
 import { StreetStalls } from './StreetStalls'
@@ -948,6 +949,8 @@ export function PlazaScene({
   useEffect(() => {
     if (cancelSignal > 0) setSnack(null)
   }, [cancelSignal])
+  /** 노점에서 여러 개 담은 음식(쟁반). 피크닉 테이블에 앉으면 차례로 먹는다. */
+  const [tray, setTray] = useState<ShopKind[]>([])
   // 셰이더를 미리 컴파일한 뒤에 그리기 시작한다(ShaderWarmUp). PC도 첫 그리기에서 컴파일하느라 멈추던 것을 피한다.
   const [drawing, setDrawing] = useState(false)
   const startDrawing = useCallback(() => setDrawing(true), [])
@@ -1047,12 +1050,16 @@ export function PlazaScene({
           visitor={visitor}
           snack={snack}
           onSnack={setSnack}
+          tray={tray}
+          onTray={setTray}
           onMove={world.arrive ?? world.move}
         />
         <StallFood
           visitor={visitor}
           snack={snack}
           onSnack={setSnack}
+          tray={tray}
+          onTray={setTray}
           onMove={world.arrive ?? world.move}
         />
         <ShrinePrayer
@@ -1077,6 +1084,7 @@ export function PlazaScene({
           ownPose={ownPose}
           onMove={world.move}
           snack={snack}
+          tray={tray}
           sledding={sled === 'riding'}
         />
         <AmbientCrowd />

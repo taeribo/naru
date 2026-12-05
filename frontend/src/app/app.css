@@ -355,6 +355,17 @@ textarea:focus-visible {
   }
 }
 
+/* 노점 앞 버튼 묶음(먹기·담기·테이블에서 먹기) */
+.stall-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.zone-label.nearby-action:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
 .zone-label strong {
   font-size: 0.95rem;
 }

@@ -62,6 +62,14 @@ const BRIDGE_LANE = 1.1
 
 let blocked: Uint8Array | null = null
 /**
+ * 장면 물체(걸상·등롱 기둥 등)에 실제로 부딪히는지 보는 검사. 걷기 지도 칸만 보고 길을 곧게 펴면
+ * 멀리 가는 첫 구간이 물체를 가로질러 이동이 통째로 거절되므로, 길을 펼 때 함께 확인한다.
+ */
+let hitsScene: ((from: Point, to: Point) => boolean) | null = null
+export function setSceneCollision(check: (from: Point, to: Point) => boolean) {
+  hitsScene = check
+}
+/**
  * 탕 안과 탕 돌계단을 막은 격자. 탕은 테두리 돌로 둘러싸여 안에서 곧장 나갈 수 없으므로,
  * 탕이 목적지도 출발점도 아닌 길은 탕을 가로지르지 않게 이 격자로 짠다.
  */
@@ -577,6 +585,10 @@ export function planRoute(
     for (let next = index + 1; next < points.length; next += 1) {
       if (!canWalkStraight(anchor, points[next])) break
       far = next
+    }
+    // 고른 구간이 장면 물체를 가로지르면 반씩 줄여 다시 본다(검사가 무거워 칸마다 하지 않는다).
+    while (far > index && hitsScene?.(anchor, points[far])) {
+      far = index + Math.floor((far - index) / 2)
     }
     smooth.push(points[far])
     anchor = points[far]

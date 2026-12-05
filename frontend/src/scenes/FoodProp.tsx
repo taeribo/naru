@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import type { Ref } from 'react'
+import type { Mesh } from 'three'
 import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three'
 import { bake } from './bakedParts'
 import type { Part } from './bakedParts'
@@ -74,19 +76,104 @@ function foodParts(kind: ShopKind): Part[] {
   }
 }
 
-/** 손에 든 음식. 접시는 손바닥 위에 수평으로, 꼬치는 위로 세워 든다. */
-export function FoodProp({ kind }: { kind: ShopKind }) {
+/** 음식을 쥐는 방식: 꼬치는 세워 들고, 접시는 손바닥에 얹고, 잔은 세워 쥔다. */
+export type FoodGrip = 'skewer' | 'plate' | 'cup'
+export const foodGrip = (kind: ShopKind): FoodGrip =>
+  kind === 'dango' || kind === 'fruit'
+    ? 'skewer'
+    : kind === 'izakaya'
+      ? 'cup'
+      : 'plate'
+
+/**
+ * 손에 든 음식. 접시는 손바닥 위에 수평으로, 꼬치는 위로 세워 든다.
+ * 먹는 동안 VisitorModel이 ref로 팔 각도에 맞춰 기울기(rotation.x)를 매 프레임 바꾼다.
+ */
+export function FoodProp({ kind, ref }: { kind: ShopKind; ref?: Ref<Mesh> }) {
   const geometry = useMemo(() => bake(foodParts(kind)), [kind])
-  const upright = kind === 'dango' || kind === 'fruit'
+  const grip = foodGrip(kind)
+  const upright = grip === 'skewer'
   return (
     <mesh
+      ref={ref}
       geometry={geometry}
-      position={upright ? [0, -0.4, -0.04] : [0, -0.43, -0.07]}
+      // 꼬치는 손에 세워 쥐고, 잔은 손안에 쥐어 입술에 대기 좋게, 접시는 손바닥 위에 얹는다.
+      position={
+        upright
+          ? [0, -0.4, -0.04]
+          : grip === 'cup'
+            ? [0, -0.37, -0.03]
+            : [0, -0.43, -0.07]
+      }
       // 팔이 앞으로 들려도 음식이 대체로 수평으로 보이게, 팔 각도와 반대로 조금 눕힌다.
       rotation-x={upright ? -0.3 : -0.9}
     >
       <meshStandardMaterial vertexColors roughness={0.7} />
     </mesh>
+  )
+}
+
+/** 접시 음식을 집어 먹는 나무젓가락 한 벌과 끝에 집은 한 입(손 안쪽 좌표, 손에서 +y로 뻗는다). */
+function chopstickParts(): Part[] {
+  return [
+    part(STICK, '#e2cfa4', [-0.008, 0.09, 0], [1.4, 0.18, 1.4]),
+    part(STICK, '#e2cfa4', [0.008, 0.09, 0.004], [1.4, 0.18, 1.4]),
+    part(BALL, '#b5783c', [0, 0.18, 0.002], [0.016, 0.013, 0.016]),
+  ]
+}
+
+export function Chopsticks({ ref }: { ref?: Ref<Mesh> }) {
+  const geometry = useMemo(() => bake(chopstickParts()), [])
+  return (
+    <mesh ref={ref} geometry={geometry} position={[0, -0.4, -0.03]}>
+      <meshStandardMaterial vertexColors roughness={0.7} />
+    </mesh>
+  )
+}
+
+/** 쟁반 위에 올린 음식 하나(쟁반 윗면이 원점, 수평으로 놓는다). */
+function TrayItem({
+  kind,
+  position,
+}: {
+  kind: ShopKind
+  position: [number, number, number]
+}) {
+  const geometry = useMemo(() => bake(foodParts(kind)), [kind])
+  return (
+    <mesh geometry={geometry} position={position}>
+      <meshStandardMaterial vertexColors roughness={0.7} />
+    </mesh>
+  )
+}
+
+/** 쟁반 칸(최대 4개): 앞뒤 두 줄로 나눠 놓는다. */
+const TRAY_SLOTS: [number, number, number][] = [
+  [-0.075, 0.012, 0.035],
+  [0.075, 0.012, 0.035],
+  [-0.075, 0.012, -0.045],
+  [0.075, 0.012, -0.045],
+]
+export const TRAY_CAPACITY = TRAY_SLOTS.length
+
+/** 여러 개 담은 음식을 두 손으로 받쳐 드는 나무 쟁반(오본). 원점은 쟁반 바닥 가운데. */
+export function FoodTray({ items }: { items: ShopKind[] }) {
+  return (
+    <group>
+      <mesh position-y={0.006}>
+        <boxGeometry args={[0.34, 0.012, 0.22]} />
+        <meshStandardMaterial color="#7a4a2a" roughness={0.6} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[0, 0.018, side * 0.106]}>
+          <boxGeometry args={[0.34, 0.024, 0.01]} />
+          <meshStandardMaterial color="#5e3820" roughness={0.6} />
+        </mesh>
+      ))}
+      {items.slice(0, TRAY_CAPACITY).map((kind, index) => (
+        <TrayItem key={index} kind={kind} position={TRAY_SLOTS[index]} />
+      ))}
+    </group>
   )
 }
 
