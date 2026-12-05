@@ -330,31 +330,16 @@ function fortuneParts(): Build {
     // 앞 개구부 위 띠벽
     box([halfW * 2, 0.5, 0.12], [0, floor + wall - 0.37, front]),
   ]
-  // 안쪽 초롱과 옆창 너머 불빛, 앞 처마 초롱
+  // 옆창 너머 불빛
   const glow: Part[] = [
-    lantern(-2.2, floor + 2.25, z + 0.2, 0.22),
-    lantern(2.2, floor + 2.25, z + 0.2, 0.22),
     ...[-1, 1].map((side) =>
       box([0.03, 1.1, 2.0], [side * (halfW - 0.12), floor + 1.75, z]),
     ),
-    lantern(-halfW - 0.35, floor + 2.35, front + 0.45),
-    lantern(halfW + 0.35, floor + 2.35, front + 0.45),
   ]
   const ink: Part[] = [
     box([6.6, 0.3, 0.42], [0, FORTUNE_ROOF_Y + 2.15, z]),
     box([0.42, 0.6, 0.5], [-3.3, FORTUNE_ROOF_Y + 2.2, z]),
     box([0.42, 0.6, 0.5], [3.3, FORTUNE_ROOF_Y + 2.2, z]),
-    ...[-1, 1].flatMap((side) => [
-      box(
-        [0.3, 0.06, 0.3],
-        [side * (halfW + 0.35), floor + 2.71, front + 0.45],
-      ),
-      box(
-        [0.3, 0.06, 0.3],
-        [side * (halfW + 0.35), floor + 1.99, front + 0.45],
-      ),
-      box([0.24, 0.05, 0.24], [side * 2.2, floor + 2.55, z + 0.2]),
-    ]),
   ]
   // 개구부 위 붉은·흰 휘장(막): 세로 줄무늬
   const red: Part[] = []
@@ -459,13 +444,6 @@ function emaParts(): Build {
     },
   ]
   const ink: Part[] = [box([9.4, 0.28, 0.4], [0, y0 + wall + 1.95, midZ])]
-  // 앞 처마 아래 초롱 줄
-  const glow: Part[] = Array.from({ length: 7 }, (_, index) => {
-    const t = index / 6
-    const x = -halfW + 0.5 + t * (halfW * 2 - 1)
-    const sag = Math.sin(t * Math.PI) * 0.22
-    return lantern(x, y0 + wall - 0.62 - sag, front + 0.18, 0.15)
-  })
   const gold: Part[] = [
     ...[-halfW, halfW].map((x) =>
       box([0.42, 0.12, 0.42], [x, y0 + 0.06, front]),
@@ -474,7 +452,7 @@ function emaParts(): Build {
       box([0.42, 0.12, 0.42], [x, y0 + 0.06, back]),
     ),
   ]
-  return { stone, vermilion, timber, ink, glow, gold }
+  return { stone, vermilion, timber, ink, gold }
 }
 
 /** 벽에 촘촘히 걸린 소원패: 뒷벽 네 줄과 서쪽 벽 세 줄. */

@@ -13,7 +13,7 @@ import {
 import { Castle } from '../scenes/Castle'
 import { RearGarden } from '../scenes/RearGarden'
 import type { WorldPlayer } from '../services/world'
-import { ChochinStrings } from '../scenes/ChochinStrings'
+import { MarketLanterns } from '../scenes/MarketLanterns'
 import { CherryFence } from '../scenes/CherryFence'
 import { Karesansui } from '../scenes/Karesansui'
 import { AmbientCrowd } from '../scenes/AmbientCrowd'
@@ -72,15 +72,38 @@ const VIEWS: Record<
   seatingTop: { from: [39, 34, 44], at: [39, 0, 26] },
   // 순환길 위에서 남쪽 노점 줄을 바라보는 시점(게임 화면과 비슷하게).
   seating: { from: [37, 9, 12], at: [40, 0, 32] },
+  // 노점 마당과 남쪽·동쪽 노점 뒤 공간을 바로 위에서.
+  marketTop: { from: [36, 40, 16], at: [42, 0, 38] },
+  // 노점 마당 앞쪽(순환길·온천 담장 쪽)까지 넓게.
+  marketWide: { from: [30, 48, -4], at: [38, 0, 30] },
+  // 순환길에서 노점 마당 연등 줄을 올려다보는 걷는 눈높이 시점.
+  marketWalk: { from: [31, 4.4, 13], at: [40, 3.4, 33] },
   bench: { from: [19, 4, 17], at: [19, 1, 25.5] },
   // 광장 북쪽 물가의 작은 돌 사당: 광장에서 바라본 모습과 가까이.
   shrine: { from: [26.7, 4.2, -29.3], at: [28.6, 1.6, -40] },
   shrineNear: { from: [30.5, 3.2, -33.5], at: [28.6, 1.8, -40] },
   torii: { from: [0, 3.4, 40], at: [0, 4.4, TORII_Z] },
+  // 도리이를 막 지나 광장 쪽을 보는 시점(양옆 조명 확인용).
+  pastTorii: { from: [0, 5, TORII_Z - 1], at: [0, 1.5, TORII_Z - 14] },
+  // 벚나무 마당 남쪽에서 벚나무를 바라보는 걷는 눈높이 시점.
+  courtSouth: { from: [-7.8, 4.2, 20], at: [-7.8, 2.4, 2.5] },
   cherry: { from: [6, 6.5, 25], at: [-7.8, 4.6, 2.5] },
   fortune: {
     from: [ZONES.fortune[0] + 12, 4.6, ZONES.fortune[1] + 2],
     at: [ZONES.fortune[0] - 2, 2.8, ZONES.fortune[1]],
+  },
+  fortuneWide: {
+    from: [ZONES.fortune[0] + 20, 6, ZONES.fortune[1] + 6],
+    at: [ZONES.fortune[0] - 2, 2.4, ZONES.fortune[1]],
+  },
+  // 운세 수여소 왼쪽(북쪽) 옆 소나무까지 보이게.
+  fortuneSide: {
+    from: [ZONES.fortune[0] + 22, 7, ZONES.fortune[1] + 20],
+    at: [ZONES.fortune[0] - 1, 2.4, ZONES.fortune[1] + 6],
+  },
+  wishWide: {
+    from: [ZONES.wish[0] + 18, 5.5, ZONES.wish[1] + 6],
+    at: [ZONES.wish[0], 2.2, ZONES.wish[1]],
   },
   wish: {
     from: [ZONES.wish[0] + 12, 4.2, ZONES.wish[1] + 2],
@@ -430,7 +453,7 @@ createRoot(document.getElementById('root')!).render(
       <FestivalRim />
       {!WALKABLE && (
         <>
-          <ChochinStrings />
+          <MarketLanterns />
           <Karesansui />
           <AmbientCrowd />
           <Animals />

@@ -53,7 +53,8 @@ export const HOKORA: Hokora[] = [
     x: -41,
     z: 22,
     yaw: Math.PI / 2 + 0.25,
-    pines: [[-45.4, 15.4, 1.15]],
+    // 운세 수여소를 바라볼 때 왼쪽(북쪽) 옆, 지붕 끝 바로 바깥. 앞마당은 비워 둔다.
+    pines: [[-49, 22.8, 1.15]],
   },
 ]
 
@@ -74,7 +75,8 @@ const polar = (angle: number, radius: number): Point => [
 ]
 /** 벤치 앞면(+z)이 벚나무를 향하도록 yaw를 맞춘다. */
 export const COURT_BENCH_SCALE = [2.36, 2.16, 2.24] as const
-export const COURT_BENCHES = [0.95, 1.32, 1.65].map((turns) => {
+// 서쪽(0.95π) 벤치는 벚나무 앞 시야를 위해 뺐다.
+export const COURT_BENCHES = [1.32, 1.65].map((turns) => {
   const angle = Math.PI * turns
   const [x, z] = polar(angle, 9.4)
   return { x, z, yaw: Math.atan2(-Math.cos(angle), -Math.sin(angle)) }
@@ -85,6 +87,8 @@ export const COURT_LANTERNS = [
   polar(Math.PI * 0.85, 10.6),
   polar(Math.PI * 1.15, 10.6),
   polar(Math.PI * 1.5, 10.6),
+  // 남쪽(입구 쪽) 마당 가장자리
+  polar(Math.PI * 0.5, 10.6),
 ].map(([x, z]) => ({ x, z }))
 
 /**

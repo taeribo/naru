@@ -285,7 +285,8 @@ function Cat() {
 
 /** 벚나무 마당 벤치 한쪽 끝에 앉아 있다. 벤치 앞(+z, 벚나무 쪽)을 보도록 돌린다. */
 function BenchCat() {
-  const bench = COURT_BENCHES[1]
+  // 북서쪽(1.32π) 벤치
+  const bench = COURT_BENCHES[0]
   const seat = 0.05 + 0.55 * COURT_BENCH_SCALE[1]
   return (
     <group position={[bench.x, 0, bench.z]} rotation-y={bench.yaw}>
